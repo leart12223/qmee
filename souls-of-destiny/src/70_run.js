@@ -1,6 +1,7 @@
 // ================= EXPEDITIONS =================
 const NODE = { combat: ['⚔', 'Battle', '#c9cfe8'], elite: ['☠', 'Elite', '#ffc24a'], boss: ['♛', 'Boss', '#ff3b5c'], shop: ['$', 'Shop', '#7fe0a0'], rest: ['✚', 'Rest', '#79b6ff'],
   train: ['▲', 'Training', '#b07bff'], treasure: ['◆', 'Treasure', '#ffd36b'], event: ['?', 'Event', '#ff8ad8'], rare: ['★', 'Rare', '#ffffff'] };
+function actBoss(area) { R.bossPick = R.bossPick || {}; if (!R.bossPick[area]) R.bossPick[area] = ACT_BOSSES[area] ? pick(ACT_BOSSES[area]) : ACT_BOSS[area]; return R.bossPick[area]; }
 function startRun(rank = 0) {
   const acts = RACE_ACTS[P.race].slice();
   if (P.stats.wins > 0 && chance(0.5)) { const other = pick(RACE_IDS.filter(r => r !== P.race)); acts[1] = RACE_ACTS[other][1]; }
@@ -36,7 +37,7 @@ function enterNode(nd) {
   switch (nd.type) {
     case 'combat': return battleRoom(area, false);
     case 'elite': return battleRoom(area, true);
-    case 'boss': return bossIntro(ACT_BOSS[area], () => bossRoom(area));
+    case 'boss': return bossIntro(actBoss(area), () => bossRoom(area));
     case 'shop': return showShop();
     case 'rest': return showRest();
     case 'train': return showTraining();
@@ -62,7 +63,7 @@ function battleRoom(area, elite) {
   startBattle({ area, room: elite ? 'elite' : 'combat', waves: makeWaves(R.act, elite), label: `${AREAS[area].n} · ${elite ? 'Elite' : 'Battle'}`, onEnd: res => afterRoom(res, elite) });
 }
 function bossRoom(area) {
-  hideScreens(); const id = ACT_BOSS[area];
+  hideScreens(); const id = actBoss(area);
   startBattle({ area, room: 'boss', boss: id, label: AREAS[area].n, onEnd: res => afterBoss(res, id) });
 }
 function afterRoom(res, elite) {
@@ -82,6 +83,7 @@ function afterBoss(res, id) {
   if (res.bossTime) { const b = P.stats.fastBoss; if (!b[id] || res.bossTime < b[id]) b[id] = Math.round(res.bossTime); }
   if (SV.slots < 2) { SV.slots = 2; toast('A new character slot is open'); }
   if (R.act === 2 || chance(0.5)) grantItem();
+  P.chests = (P.chests || 0) + 1; R.coinsBoss = (R.coinsBoss || 0) + 40; toast('+1 Spirit Chest');
   if (P.race === 'blade' && P.blade.stage >= 1) P.blade.bond++;
   save();
   if (R.act === 2) return offerUpgrades(2, () => runOver(true), 'Boss defeated');
@@ -114,11 +116,12 @@ function applyUpgrade(u) {
 // ----- end of run -----
 function runOver(won) {
   const kept = won ? 1 : 0.75, shards = Math.round((R.shards + R.kills * 0.2 + (won ? 60 * (1 + R.rank * 0.5) : 0)) * kept);
+  const coins = Math.round(R.gold * 0.5 + R.rooms * 5 + (R.coinsBoss || 0) + (won ? 150 * (1 + R.rank * 0.5) : 0)); P.coins += coins;
   P.shards += shards;
   if (won) { P.stats.wins++; P.stats.bestBuild = R.ups.slice().sort((a, b) => 'leruc'.indexOf(a.r) - 'leruc'.indexOf(b.r)).slice(0, 6).map(u => u.n); unlockAch('win'); allWinCheck(); if (SV.slots < 3) SV.slots = 3; if (P.stats.wins >= 2 && SV.slots < 4) SV.slots = 4; P.maxRank = Math.max(P.maxRank || 0, Math.min(4, R.rank + 1)); }
   else P.stats.deaths++;
   P.stats.bestAct = Math.max(P.stats.bestAct, R.act + (won ? 1 : 0));
-  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, ups: R.ups.slice(), essence: R.essence, area: AREAS[R.acts[R.act]].n, time: Math.round((Date.now() - R.start) / 1000) };
+  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, coins, ups: R.ups.slice(), essence: R.essence, area: AREAS[R.acts[R.act]].n, time: Math.round((Date.now() - R.start) / 1000) };
   R = null; save();
   showRunEnd(summary);
 }
@@ -131,7 +134,7 @@ function startEndless() {
   startBattle({ area: 'rift', room: 'endless', label: 'The Rift', endlessWave: 0,
     waveGen: w => { const pool = ['grunt', 'runner', 'shooter', 'swarm', 'charger', 'caster', 'brute'].slice(0, Math.min(7, 3 + Math.floor(w / 2))); const list = []; const cnt = 4 + Math.floor(w * 0.9);
       if (w % 10 === 0) return []; for (let i = 0; i < cnt; i++) list.push({ t: pick(pool) }); if (w % 5 === 0) for (let i = 0; i < 1 + Math.floor(w / 10); i++) list.push({ t: pick(['brute', 'charger', 'caster']), elite: true, mods: modsAt(w) }); return list; },
-    onWaveStart: w => { E.cfg.endlessWave = w; R.lastWave = w; if (w % 10 === 0) { const ids = Object.keys(ACT_BOSS).map(k => ACT_BOSS[k]); const id = pick(ids); spawnBoss(id); showCry(`Wave ${w}: ${BOSSES[id].n}`); } else showCry(`Wave ${w}`); },
+    onWaveStart: w => { E.cfg.endlessWave = w; R.lastWave = w; SFX.wave(); if (w % 10 === 0) { const ids = Object.keys(ACT_BOSS).map(k => ACT_BOSS[k]).concat(['iren', 'seraphine', 'gorgath', 'choir', 'ratchet']); const id = pick(ids); spawnBoss(id); showCry(`Wave ${w}: ${BOSSES[id].n}`); } else showCry(`Wave ${w}`); },
     onWaveClear: (w, cont) => {
       if (w % 10 === 0) { R.bossesKilled++; P.stats.bossKills++; }
       if (w > P.stats.endlessWave) P.stats.endlessWave = w;
@@ -144,8 +147,8 @@ function startEndless() {
 }
 function endlessOver(res) {
   const wave = R.lastWave || 0;
-  P.stats.endlessKills += R.kills; const shards = Math.round(R.shards + R.kills * 0.2); P.shards += shards;
-  const sum_ = { endless: true, kills: R.kills, shards, ups: R.ups.slice(), bosses: R.bossesKilled, best: P.stats.endlessWave };
+  P.stats.endlessKills += R.kills; const shards = Math.round(R.shards + R.kills * 0.2); P.shards += shards; const coins = Math.round(R.kills * 1.5 + (R.lastWave || 0) * 8 + R.gold * 0.5); P.coins += coins;
+  const sum_ = { endless: true, kills: R.kills, shards, coins, ups: R.ups.slice(), bosses: R.bossesKilled, best: P.stats.endlessWave };
   R = null; save(); showRunEnd(sum_);
 }
 // ----- practice -----

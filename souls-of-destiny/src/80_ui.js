@@ -139,16 +139,15 @@ function showHub(tab) {
   if (!E || E.cfg.room !== 'hub') { hideScreens(); startBattle({ area: 'threshold', room: 'hub', label: 'The Threshold', onEnd: () => {} }); }
   if (tab && tab !== 'home') openStation(tab);
 }
-const STATION_TITLES = { gate: 'Expedition Gate', status: 'Mentor · Training', skills: 'Skill Shrine', power: 'Altar of Awakening', gear: 'Armory', records: 'Record Obelisk', ach: 'Record Obelisk', chars: 'Soul Registry', settings: 'Settings', rift: 'The Rift', practice: 'Practice Yard', look: 'Mirror Pool' };
+const STATION_TITLES = { shop: 'Emporium', chest: 'Spirit Chests', gate: 'Expedition Gate', status: 'Mentor · Training', skills: 'Skill Shrine', power: 'Altar of Awakening', gear: 'Armory', records: 'Record Obelisk', ach: 'Record Obelisk', chars: 'Soul Registry', settings: 'Settings', rift: 'The Rift', practice: 'Practice Yard', look: 'Mirror Pool' };
 function openStation(id) {
-  if (id === 'look') return creationLook(true);
   if (!E || E.cfg.room !== 'hub') return showHub(id);
   E.paused = true; E.joy = { on: false }; E.btn.atk = false;
   HUB_TAB = id;
-  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="stClose">‹ Back</button><h2>${esc(STATION_TITLES[id] || '')}</h2><div class="shards"><b>${P.shards}</b><span>shards</span></div></div><main id="hubBody"></main>`);
+  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="stClose">‹ Back</button><h2>${esc(STATION_TITLES[id] || '')}</h2><div class="wallet"><b>${P.coins}</b><span>coins</span><b class="sh">${P.shards}</b><span>shards</span></div></div><main id="hubBody"></main>`);
   on('stClose', closeStation);
   const body = $('#hubBody');
-  const fn = { gate: hubHome, status: hubStatus, skills: hubSkills, power: hubPower, gear: hubGear, records: b => { hubRecords(b); const d = document.createElement('div'); b.appendChild(d); d.innerHTML = '<h3 class="h3">Trophies</h3>'; const e2 = document.createElement('div'); b.appendChild(e2); hubAch(e2); }, ach: hubAch, chars: hubChars, settings: hubSettings,
+  const fn = { shop: hubShop, chest: hubChest, look: hubWardrobe, gate: hubHome, status: hubStatus, skills: hubSkills, power: hubPower, gear: hubGear, records: b => { hubRecords(b); const d = document.createElement('div'); b.appendChild(d); d.innerHTML = '<h3 class="h3">Trophies</h3>'; const e2 = document.createElement('div'); b.appendChild(e2); hubAch(e2); }, ach: hubAch, chars: hubChars, settings: hubSettings,
     rift: b => { b.innerHTML = `<p class="quote" style="--rc:#ff6fd0">A wound in the world. Things keep crawling out of it, stronger every time.</p><div class="statgrid"><div><span>Your best wave</span><b>${P.stats.endlessWave}</b></div><div><span>Rift kills</span><b>${P.stats.endlessKills}</b></div></div><p class="muted">Endless waves. Elites every 5 waves, a boss every 10. You pick an Echo every second wave.</p>${btn('rfGo', 'Enter the Rift', 'btn-pri wide')}`; on('rfGo', () => startEndless()); },
     practice: b => { b.innerHTML = `<p class="muted">Training dummies and weak enemies. You can't be hurt here. Leave from the pause menu.</p>${btn('prGo', 'Start practising', 'btn-pri wide')}`; on('prGo', () => startPractice()); } }[id];
   if (fn) fn(body);
@@ -176,17 +175,18 @@ function hubHome(b) {
       <button class="act" id="hEnd"><b>The Rift</b><span>Endless waves · best: wave ${P.stats.endlessWave}</span></button>
       <button class="act" id="hPrac"><b>Practice</b><span>Dummies and weak enemies, no damage taken</span></button>
     </div>
-    <div class="card"><h3>Your build</h3><p>${ATTR.map(k => `${ATTR_N[k]} <b>${attrVal(k)}</b>`).join(' · ')}</p><p class="muted">Special: ${esc(SPECIALS[r][P.special])} · Ultimate: ${esc(ultName())}</p></div>`;
+    <div class="card"><h3>Your build</h3><p>${Object.entries(TRACKS).map(([k, T]) => `${T.n} <b>Lv ${P.track[k]}</b>`).join(' · ')}</p><p class="muted">Special: ${esc(SPECIALS[r][P.special])} · Ultimate: ${esc(ultName())}</p></div>`;
   on('hRun', () => { $('#scr').hidden = true; leaveHubWorld(); startRun(P.rank || 0); }); on('hEnd', () => startEndless()); on('hPrac', () => startPractice());
   onAll('[data-rank]', e => { P.rank = +e.dataset.rank; save(); openStation('gate'); });
 }
 function hubStatus(b) {
   const st = calcStats();
-  b.innerHTML = `<p class="muted">Spend Spirit Shards to train attributes. Training is permanent.</p>
-    <div class="attrs">${ATTR.map(k => `<div class="attr"><div><b>${ATTR_N[k]}</b><small>${ATTR_D[k]}</small></div><span class="val">${attrVal(k)}</span><button class="btn btn-sm" data-tr="${k}" ${P.shards < trainCost(k) ? 'disabled' : ''}>+1 · ${trainCost(k)}</button></div>`).join('')}</div>
+  b.innerHTML = `<p class="quote" style="--rc:${RACES[P.race].col}">${esc(RACES[P.race].mentor)}: "Three things win fights. Power, Vitality, Spirit. Pick one and I'll drill you."</p>
+    <div class="tracks">${Object.entries(TRACKS).map(([k, T]) => { const lv = P.track[k], c = trackCost(lv); return `<div class="track" style="--tc:${T.col}"><div class="tr-ic">${T.icon}</div><div class="tr-b"><b>${T.n} <span>Lv ${lv}</span></b><small>${T.d}</small><div class="pips">${[...Array(10)].map((_, i) => `<i class="${i < lv % 10 || (lv >= 10 && lv % 10 === 0) ? 'on' : ''}"></i>`).join('')}</div></div><button class="btn btn-sm btn-pri" data-tr="${k}" ${P.shards < c ? 'disabled' : ''}>Train · ${c}</button></div>`; }).join('')}</div>
+    <p class="fine">Training costs Spirit Shards and is permanent.</p>
     <div class="statgrid"><div><span>Max HP</span><b>${st.maxHp}</b></div><div><span>Move speed</span><b>${Math.round(st.spd)}</b></div><div><span>Melee power</span><b>${Math.round(st.melee * 100)}%</b></div><div><span>Ranged power</span><b>${Math.round(st.ranged * 100)}%</b></div>
     <div><span>Spirit power</span><b>${Math.round(st.spirit * 100)}%</b></div><div><span>Crit chance</span><b>${Math.round(st.crit * 100)}%</b></div><div><span>${RACES[P.race].res}</span><b>${st.resMax}</b></div><div><span>Cooldowns</span><b>-${Math.round(st.cdr * 100)}%</b></div></div>`;
-  onAll('[data-tr]', e => { const k = e.dataset.tr, c = trainCost(k); if (P.shards >= c) { P.shards -= c; P.trained[k]++; save(); showHub('status'); } });
+  onAll('[data-tr]', e => { const k = e.dataset.tr, c = trackCost(P.track[k]); if (P.shards >= c) { P.shards -= c; P.track[k]++; SFX.confirm(); save(); showHub('status'); } });
 }
 function hubSkills(b) {
   const tree = TREES[P.race], specs = SPECIALS[P.race];
@@ -267,9 +267,9 @@ function chooseMark() {
   onAll('[data-mark]', e => { P.light.mark = e.dataset.mark; P.light.stage = Math.max(1, P.light.stage); unlockAch('mark'); save(); celebrate('MARK: ' + MARK_POWERS[P.light.mark].n.toUpperCase()); });
 }
 function hubGear(b) {
-  const slots = [['weapon', 'Race weapon'], ['charm', 'Charm'], ['relic', 'Artefact']];
+  const slots = [['armor', 'Armour'], ['weapon', 'Race weapon'], ['charm', 'Charm'], ['relic', 'Artefact']];
   b.innerHTML = slots.map(([s, n]) => { const own = ITEMS.filter(i => i.slot === s && P.items.includes(i.id) && (!i.race || i.race === P.race));
-    return `<h3 class="h3">${n}</h3><div class="gear">${own.length ? own.map(i => `<button class="gitem ${P.equip[s] === i.id ? 'on' : ''}" data-eq="${s}:${i.id}"><b>${esc(i.n)}</b><span>${esc(i.d)}</span></button>`).join('') : '<p class="muted">Nothing yet. Gear drops from elites, bosses and treasure rooms.</p>'}</div>`; }).join('')
+    return `<h3 class="h3">${n}</h3><div class="gear">${own.length ? own.map(i => `<button class="gitem ${P.equip[s] === i.id ? 'on' : ''}" data-eq="${s}:${i.id}"><b>${esc(i.n)}</b><span>${esc(i.d)}</span></button>`).join('') : '<p class="muted">Nothing yet. Find gear on expeditions, buy it at the Emporium or win it from Spirit Chests.</p>'}</div>`; }).join('')
     + `<p class="fine">Tap equipped gear again to unequip. Found ${P.items.length} of ${ITEMS.filter(i => !i.race || i.race === P.race).length} pieces.</p>`;
   onAll('[data-eq]', e => { const [s, id] = e.dataset.eq.split(':'); P.equip[s] = P.equip[s] === id ? null : id; save(); showHub('gear'); });
 }
@@ -322,7 +322,7 @@ function showMap() {
 }
 function showBuild(back, inScr) {
   const html = `<div class="eyebrow">Current build</div><h1 class="h1">Echoes</h1>${R && R.ups.length ? `<div class="list">${R.ups.map(u => `<div><span style="color:${RAR[u.r].col}">${esc(u.n)}${u.lvl > 1 ? ' ×' + u.lvl : ''}</span><b>${RAR[u.r].n}</b></div>`).join('')}</div>` : '<p class="muted">No Echoes yet.</p>'}
-    ${R && Object.keys(R.attr).length ? `<p>Training: ${Object.entries(R.attr).map(([k, v]) => `${ATTR_N[k]} +${v}`).join(', ')}</p>` : ''}${btn('bdBack', 'Back', 'btn-pri wide')}`;
+    ${R && Object.keys(R.attr).length ? `<p class="muted">Run training is active.</p>` : ''}${btn('bdBack', 'Back', 'btn-pri wide')}`;
   inScr ? setScr(html) : setApp(`<div class="cre">${html}</div>`); on('bdBack', back);
 }
 // ----- rewards -----
@@ -361,9 +361,8 @@ function showRest() {
     onAll('[data-h]', e => { applyUpgrade(own[+e.dataset.h]); showMap(); }); });
 }
 function showTraining() {
-  const opts = shuffle(ATTR.slice()).slice(0, 3);
-  setApp(`<div class="cre"><div class="eyebrow">Training grounds</div><h1 class="h1">Train</h1><p class="muted">+2 to one attribute for the rest of this expedition.</p><div class="cards">${opts.map(k => `<button class="ucard" data-at="${k}"><b>${ATTR_N[k]} +2</b><span>${ATTR_D[k]}</span></button>`).join('')}</div></div>`);
-  onAll('[data-at]', e => { const k = e.dataset.at; R.attr[k] = (R.attr[k] || 0) + 2; if (k === 'end') R.hp += 16; showMap(); });
+  setApp(`<div class="cre"><div class="eyebrow">Training grounds</div><h1 class="h1">Train</h1><p class="muted">Two levels in one track for the rest of this expedition.</p><div class="cards">${Object.entries(TRACKS).map(([k, T]) => `<button class="ucard" data-at="${k}" style="--rr:${T.col}"><b>${T.icon} ${T.n} +2</b><span>${T.d}</span></button>`).join('')}</div></div>`);
+  onAll('[data-at]', e => { const k = e.dataset.at; TRACKS[k].a.forEach(a => (R.attr[a] = (R.attr[a] || 0) + 2)); if (k === 'vitality') R.hp += 16; showMap(); });
 }
 function showTreasure() {
   const it = grantItem(); const g = randi(40, 90); R.gold += g; R.shards += 6;
@@ -387,7 +386,7 @@ function eventOutcome(code, ev) {
     case 'robGold': R.gold += 80; R.mods.frail += 0.1; return done('+80 gold. You feel watched.');
     case 'bloodEpic': R.mods.maxHpPct -= 0.2; R.hp = Math.min(R.hp, calcStats().maxHp); return offerUpgrades(4, () => showMap(), 'The altar accepts');
     case 'gamble': if (R.gold < 40) return done('You cannot afford the bet'); if (chance(0.5)) { R.gold += 40; return done('You win! +40 gold'); } R.gold -= 40; return done('You lose 40 gold');
-    case 'trainAttr': { const k = pick(ATTR); R.attr[k] = (R.attr[k] || 0) + 2; return done(`${ATTR_N[k]} +2`); }
+    case 'trainAttr': { const k = pick(Object.keys(TRACKS)); TRACKS[k].a.forEach(a => (R.attr[a] = (R.attr[a] || 0) + 2)); return done(`${TRACKS[k].n} +2`); }
     case 'cacheFight': hideScreens(); return startBattle({ area: R.acts[R.act], room: 'combat', waves: [[{ t: 'brute', elite: true, mods: ['shielded'] }, { t: 'grunt' }, { t: 'shooter' }]], label: 'Cache guards', onEnd: res => { R.hp = res.hp; if (!res.won) return runOver(false); grantItem(); R.gold += 60; offerUpgrades(1, () => showMap(), 'Cache opened'); } });
     case 'dupe': { if (!R.ups.length) return done('The mirror shows nothing'); const u = UPGRADES.find(x => x.id === pick(R.ups).id); if (u && !(u.max && R.ups.find(x => x.id === u.id).lvl >= u.max)) applyUpgrade(u); return done(u ? u.n + ' strengthened' : ''); }
     case 'gold60': R.gold += 60; return done('+60 gold');
@@ -407,7 +406,7 @@ function eventOutcome(code, ev) {
 // ----- boss intro, end screens, pause -----
 function bossIntro(id, go) {
   const B = BOSSES[id];
-  setApp(`<div class="bossi" style="--bc:${B.col2}"><canvas id="bossPort" width="720" height="560"></canvas><div class="bossi-t"><div class="eyebrow">${esc(B.t)}</div><h1 class="h1 big">${esc(B.n)}</h1><p class="quote">"${esc(B.q)}"</p><p class="fine">Three phases. Red areas show where attacks will land.</p>${btn('biGo', 'Fight', 'btn-hot wide')}</div></div>`);
+  setApp(`<div class="bossi" style="--bc:${B.col2}"><canvas id="bossPort" width="720" height="560"></canvas><div class="bossi-t"><div class="eyebrow">${esc(B.t)}</div><h1 class="h1 big">${esc(B.n)}</h1><p class="quote">"${esc(B.q)}"</p>${B.sig ? `<p class="sig">${esc(B.sig)}</p>` : ''}<p class="fine">Three phases. Red areas show where attacks will land.</p>${btn('biGo', 'Fight', 'btn-hot wide')}</div></div>`);
   drawBossPortrait($('#bossPort'), id); SFX.roar();
   on('biGo', go);
 }
@@ -415,7 +414,7 @@ function showRunEnd(s) {
   SFX[s.won || s.endless ? 'win' : 'hurt']();
   const title = s.endless ? 'The Rift closes' : s.won ? 'Destiny claimed' : 'You fell';
   setApp(`<div class="cre end"><div class="eyebrow">${s.endless ? 'Endless' : s.won ? 'Expedition complete' : `Act ${s.act} · ${esc(s.area)}`}</div><h1 class="h1 big">${title}</h1>
-    <div class="statgrid">${s.endless ? `<div><span>Best wave</span><b>${s.best}</b></div><div><span>Bosses</span><b>${s.bosses}</b></div>` : `<div><span>Rooms cleared</span><b>${s.rooms}</b></div><div><span>Time</span><b>${Math.floor(s.time / 60)}m</b></div>`}<div><span>Enemies</span><b>${s.kills}</b></div><div><span>Shards earned</span><b>${s.shards}</b></div>${s.essence ? `<div><span>Essence kept</span><b>${s.essence}</b></div>` : ''}</div>
+    <div class="statgrid">${s.endless ? `<div><span>Best wave</span><b>${s.best}</b></div><div><span>Bosses</span><b>${s.bosses}</b></div>` : `<div><span>Rooms cleared</span><b>${s.rooms}</b></div><div><span>Time</span><b>${Math.floor(s.time / 60)}m</b></div>`}<div><span>Enemies</span><b>${s.kills}</b></div><div><span>Shards earned</span><b>${s.shards}</b></div><div><span>Coins earned</span><b>${s.coins || 0}</b></div>${s.essence ? `<div><span>Essence kept</span><b>${s.essence}</b></div>` : ''}</div>
     <p class="muted">${s.won ? 'Your build is recorded. Harder danger ranks are now open.' : 'Echoes and gold are lost. Shards, gear, essence and unlocks are kept.'}</p>
     <h3 class="h3">Build</h3><p>${s.ups.length ? s.ups.map(u => `<span class="tag" style="border-color:${RAR[u.r].col}">${esc(u.n)}${u.lvl > 1 ? ' ×' + u.lvl : ''}</span>`).join(' ') : '<span class="muted">No Echoes</span>'}</p>
     ${btn('reHub', 'Return to the Threshold', 'btn-pri wide')}</div>`);
@@ -429,4 +428,56 @@ function openPause() {
   on('psRes', () => { $('#scr').hidden = true; E.paused = false; E.last = performance.now(); });
   on('psSnd', () => { SV.settings.sound = !SV.settings.sound; save(); openPause(); });
   let armed = practice; on('psQuit', () => { if (!armed) { armed = true; $('#psQuit').textContent = 'Tap again to confirm'; return; } $('#scr').hidden = true; E.paused = false; if (practice) { endBattleUI(); E = null; showHub('home'); } else { E.p.hp = 0; endBattle(false); } });
+}
+
+// ----- Emporium -----
+let SHOP_TAB = 'armor';
+function hubShop(b) {
+  const tabs = [['armor', 'Armour'], ['charm', 'Charms'], ['hat', 'Headwear'], ['cape', 'Capes'], ['trail', 'Trails'], ['aura', 'Auras']];
+  const isCos = !['armor', 'charm'].includes(SHOP_TAB);
+  const list = isCos ? COSMETICS.filter(c => c.slot === SHOP_TAB) : ITEMS.filter(i => i.slot === SHOP_TAB && !i.secret && (!i.race || i.race === P.race));
+  b.innerHTML = `<p class="quote" style="--rc:#ffc24a">Merchant Bao: "Coins in, power out. Or at least a very nice hat."</p>
+    <div class="chips sh-tabs">${tabs.map(([k, l]) => `<button class="chip ${SHOP_TAB === k ? 'on' : ''}" data-st="${k}">${l}</button>`).join('')}</div>
+    ${isCos ? `<div class="cos-pv">${previewCanvas('pvShop', 120, 130)}</div>` : ''}
+    <div class="wares">${list.map(it => { const r = isCos ? it.r : itemRar(it), price = isCos ? it.price : itemPrice(it), own = isCos ? P.cos.owned.includes(it.id) : P.items.includes(it.id), eq = isCos ? P.cos[it.slot] === it.id : P.equip[it.slot] === it.id;
+      return `<div class="ware" style="--rr:${RAR[r].col}"><div class="w-b"><small>${RAR[r].n}</small><b>${esc(it.n)}</b><span>${esc(isCos ? 'Cosmetic' : it.d)}</span></div>
+      ${own ? `<button class="btn btn-sm ${eq ? '' : 'btn-pri'}" data-eqs="${it.id}">${eq ? 'Equipped' : 'Equip'}</button>` : `<button class="btn btn-sm" data-buy="${it.id}" ${P.coins < price ? 'disabled' : ''}>${price} c</button>`}
+      ${isCos && !own ? `<button class="btn btn-sm btn-ghost" data-try="${it.id}">Try</button>` : ''}</div>`; }).join('')}</div>`;
+  const pv = $('#pvShop'); if (pv) pv._ch = Object.assign({}, P, { cos: Object.assign({}, P.cos) });
+  onAll('[data-st]', e => { SHOP_TAB = e.dataset.st; openStation('shop'); });
+  onAll('[data-try]', e => { const c = cosById(e.dataset.try); if (pv) pv._ch.cos[c.slot] = c.id; });
+  onAll('[data-buy]', e => { const id = e.dataset.buy, cos = cosById(id), it = cos || ITEMS.find(i => i.id === id), price = cos ? cos.price : itemPrice(it); if (P.coins < price) return; P.coins -= price;
+    if (cos) { P.cos.owned.push(id); P.cos[cos.slot] = id; } else { P.items.push(id); P.equip[it.slot] = id; } SFX.win(); toast(`Bought ${it.n}`); save(); openStation('shop'); });
+  onAll('[data-eqs]', e => { const id = e.dataset.eqs, cos = cosById(id); if (cos) P.cos[cos.slot] = P.cos[cos.slot] === id ? null : id; else { const it = ITEMS.find(i => i.id === id); P.equip[it.slot] = P.equip[it.slot] === id ? null : id; } save(); openStation('shop'); });
+}
+// ----- Spirit Chests -----
+function hubChest(b) {
+  b.innerHTML = `<p class="muted">Every chest holds one prize: armour, charms, gear for your race, cosmetics, coins or shards. Duplicates turn into shards. Bosses drop free chests.</p>
+    ${P.chests ? `<div class="card free-chest"><b>${P.chests} free Spirit Chest${P.chests > 1 ? 's' : ''}</b>${btn('chFree', 'Open one', 'btn-pri')}</div>` : ''}
+    <div class="chests">${Object.entries(CHESTS).map(([k, C]) => `<div class="chestc" style="--cc:${C.col}">${chestSVG(C.col, 64)}<b>${C.n}</b><small>${C.d}</small><div class="odds-row">${['c', 'r', 'e', 'l'].map(r => `<span style="color:${RAR[r].col}">${C.w[r]}%</span>`).join('')}</div><button class="btn btn-sm" data-chest="${k}" ${P.coins < C.price ? 'disabled' : ''}>${C.price} coins</button></div>`).join('')}</div>
+    <p class="fine">Odds shown are common / rare / epic / legendary. Chests cost in-game coins only.</p>`;
+  on('chFree', () => { P.chests--; openChest('basic'); });
+  onAll('[data-chest]', e => { const k = e.dataset.chest; if (P.coins < CHESTS[k].price) return; P.coins -= CHESTS[k].price; openChest(k); });
+}
+function chestSVG(col, w) { return `<svg viewBox="0 0 64 56" width="${w}" height="${w * 0.875}" aria-hidden="true"><rect x="8" y="24" width="48" height="28" rx="3" fill="#3a2418"/><path d="M6 26 Q32 2 58 26 Z" fill="#5a3a22"/><rect x="6" y="24" width="52" height="4" fill="${col}"/><rect x="29" y="22" width="6" height="12" rx="1" fill="${col}"/><rect x="8" y="40" width="48" height="2" fill="rgba(0,0,0,.35)"/></svg>`; }
+function openChest(type) {
+  save(); SFX.init();
+  const res = rollChest(type), C = CHESTS[type], rc = RAR[res.r].col; save();
+  setScr(`<div class="chest-open" style="--cc:${C.col};--rc:${rc}"><div class="eyebrow">${esc(C.n)}</div><div class="chest-stage"><div class="chest-shake">${chestSVG(C.col, 150)}</div><div class="chest-burst"></div>
+    <div class="loot-card r-${res.r}"><small>${RAR[res.r].n}</small>${res.kind === 'cos' ? previewCanvas('pvLoot', 120, 130) : `<div class="loot-ic">${res.kind === 'coins' ? '🪙' : res.kind === 'shards' ? '💠' : res.slot === 'armor' ? '🛡' : '✦'}</div>`}
+    <b>${esc(res.n)}${res.amt ? ' · ' + res.amt : ''}</b><span>${res.kind === 'item' ? esc(ITEMS.find(i => i.id === res.id).d) : res.kind === 'cos' ? 'Cosmetic · ' + res.slot : res.kind === 'coins' ? 'Coins added' : 'Shards added'}</span>${res.dupe ? `<em>Duplicate · +${res.dupe} shards</em>` : ''}</div></div>
+    <div class="row2">${btn('lcAgain', 'Open another', '')}${btn('lcDone', 'Done', 'btn-pri')}</div></div>`);
+  if (res.kind === 'cos') { const pv = $('#pvLoot'); pv._ch = Object.assign({}, P, { cos: Object.assign({}, P.cos, { [res.slot]: res.id }) }); }
+  [0, 250, 500, 750].forEach(t => setTimeout(() => SFX.click(), t));
+  setTimeout(() => { res.r === 'l' || res.r === 'e' ? SFX.ult() : SFX.win(); }, 1100);
+  on('lcDone', () => openStation('chest'));
+  on('lcAgain', () => { if (P.chests > 0) { P.chests--; openChest('basic'); } else if (P.coins >= C.price) { P.coins -= C.price; openChest(type); } else toast('Not enough coins'); });
+}
+// ----- Mirror Pool: wardrobe -----
+function hubWardrobe(b) {
+  const slots = [['hat', 'Headwear'], ['cape', 'Cape'], ['trail', 'Trail'], ['aura', 'Aura']];
+  b.innerHTML = `<div class="cos-pv">${previewCanvas('pvWard', 150, 170)}</div>${btn('wdLook', 'Change face, hair and clothes', 'btn-ghost wide')}
+    ${slots.map(([k, l]) => { const own = COSMETICS.filter(c => c.slot === k && P.cos.owned.includes(c.id)); return `<h3 class="h3">${l}</h3><div class="chips"><button class="chip ${!P.cos[k] ? 'on' : ''}" data-wd="${k}:">None</button>${own.map(c => `<button class="chip ${P.cos[k] === c.id ? 'on' : ''}" data-wd="${k}:${c.id}" style="border-color:${RAR[c.r].col}">${esc(c.n)}</button>`).join('')}${own.length ? '' : '<span class="fine">Buy at the Emporium or win from chests.</span>'}</div>`; }).join('')}`;
+  on('wdLook', () => { $('#scr').hidden = true; creationLook(true); });
+  onAll('[data-wd]', e => { const [k, id] = e.dataset.wd.split(':'); P.cos[k] = id || null; save(); openStation('look'); });
 }

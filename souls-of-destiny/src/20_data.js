@@ -173,6 +173,7 @@ const ENEMY_T = {
   brute: { hp: 120, spd: 46, dmg: 18, r: 20, ai: 'slam', reach: 90, wind: 0.85, cd: 2.3, gold: 9 },
   charger: { hp: 56, spd: 62, dmg: 14, r: 14, ai: 'charge', range: 300, wind: 0.62, cd: 2.7, gold: 6 },
   caster: { hp: 36, spd: 56, dmg: 12, r: 12, ai: 'caster', range: 270, wind: 1.0, cd: 3.2, gold: 6 },
+  crystal: { hp: 90, spd: 0, dmg: 0, r: 14, ai: 'none', reach: 0, wind: 1, cd: 99, gold: 0 },
   swarm: { hp: 14, spd: 112, dmg: 5, r: 8, ai: 'melee', reach: 15, wind: 0.22, cd: 0.7, gold: 1 },
 };
 const ELITE_MODS = { shielded: 'Shielded', hasted: 'Hasted', volatile: 'Volatile', regen: 'Regenerating', giant: 'Giant' };
@@ -180,29 +181,39 @@ const ELITE_MODS = { shielded: 'Shielded', hasted: 'Hasted', volatile: 'Volatile
 // ----- Bosses (original characters) -----
 const BOSSES = {
   gorrow: { n: 'Gorrow', t: 'The Unbound Blade', q: 'Finally, someone worth cutting.', area: 'lantern', hp: 900, r: 24, spd: 120, col: '#c9c2d8', col2: '#ff9b5a', kind: 'sword',
-    phases: [['dash', 'spin', 'slam'], ['dash3', 'spin', 'waves', 'slam'], ['dash3', 'waves', 'spin', 'summon', 'fan']] },
+    phases: [['dash', 'spin', 'slam'], ['dash3', 'bladestorm', 'waves', 'slam'], ['dash3', 'bladestorm', 'waves', 'spin', 'fan']], sig: 'Blade Storm: spinning swords orbit him. Keep your distance.' },
   saye: { n: 'Captain Saye Venn', t: 'Warden of the Frozen Gate', q: 'Stand still. It will hurt less.', area: 'citadel', hp: 1250, r: 20, spd: 110, col: '#9fe8ff', col2: '#2b3f73', kind: 'sword',
-    phases: [['fan', 'zone', 'dash'], ['ring', 'zone', 'rain', 'dash'], ['spiral', 'rain', 'ring', 'beam']] },
+    phases: [['fan', 'icefloor', 'dash'], ['ring', 'icefloor', 'rain', 'dash'], ['spiral', 'icefloor', 'ring', 'beam']], sig: 'Frozen Ground: ice patches slow you to a crawl.' },
   morrow: { n: 'Archivist Morrow', t: 'Keeper of Forbidden Seals', q: 'Every move you make is already written.', area: 'spire', hp: 1650, r: 20, spd: 100, col: '#e8d7a8', col2: '#d0233a', kind: 'caster',
-    phases: [['beam', 'teleport', 'fan'], ['clones', 'beam', 'rain', 'teleport'], ['sweep', 'clones', 'spiral', 'pull']] },
+    phases: [['beam', 'seal', 'fan'], ['clones', 'seal', 'rain', 'teleport'], ['sweep', 'clones', 'seal', 'spiral', 'pull']], sig: 'Seal: locks your special ability for a few seconds.' },
   gnash: { n: 'Gnash', t: 'Alpha of the White Sands', q: '*a hungry, rattling howl*', area: 'bone', hp: 950, r: 26, spd: 140, col: '#ece6d2', col2: '#3a3530', kind: 'beast',
-    phases: [['dash', 'summon', 'slam'], ['dash3', 'summon', 'waves'], ['dash3', 'fan', 'summon', 'beam']] },
+    phases: [['dash', 'pack', 'slam'], ['dash3', 'pack', 'waves'], ['dash3', 'fan', 'pack', 'beam']], sig: 'The Pack: hounds circle you, then strike together.' },
   elder: { n: 'The Elder Colossus', t: 'Shadow Under the Canopy', q: '...SMALL...THING...', area: 'underwood', hp: 1500, r: 40, spd: 55, col: '#2a2a33', col2: '#f6f4ee', kind: 'giant',
-    phases: [['slam', 'beam', 'waves'], ['sweep', 'waves', 'rain', 'summon'], ['sweep', 'ring', 'slam', 'pull']] },
+    phases: [['slam', 'beam', 'debris'], ['sweep', 'waves', 'debris', 'summon'], ['sweep', 'debris', 'slam', 'pull']], sig: 'Canopy Fall: branches crash down all over the arena.' },
   vesper: { n: 'Queen Vesper', t: 'Sovereign of the Moonless Palace', q: 'Kneel, and I may let you serve.', area: 'palace', hp: 1750, r: 19, spd: 150, col: '#f6f4ee', col2: '#7a3a9a', kind: 'sword',
-    phases: [['dash', 'fan', 'spin'], ['dash3', 'waves', 'teleport', 'fan'], ['transform', 'spiral', 'dash3', 'sweep']] },
+    phases: [['dash', 'fan', 'afterimage'], ['afterimage', 'waves', 'teleport', 'fan'], ['transform', 'spiral', 'afterimage', 'sweep']], sig: 'Afterimages: every step she takes leaves a copy that explodes.' },
   ilse: { n: 'Captain Ilse Harrow', t: 'First Bow of the Bastion', q: 'Your stance is sloppy. Let me correct it.', area: 'shard', hp: 900, r: 18, spd: 120, col: '#7ff0ff', col2: '#f4f4f4', kind: 'archer',
-    phases: [['fan', 'rain', 'teleport'], ['rain', 'fan', 'zone', 'teleport'], ['spiral', 'rain', 'fan', 'beam']] },
+    phases: [['fan', 'arrowwall', 'teleport'], ['rain', 'arrowwall', 'zone', 'teleport'], ['spiral', 'arrowwall', 'fan', 'beam']], sig: 'Arrow Wall: a wall of arrows sweeps the arena. Find the gap.' },
   twins: { n: 'Rook & Wren', t: 'The Crossfire Twins', q: 'Left or right? Wrong answer.', area: 'bastion', hp: 1300, r: 18, spd: 130, col: '#2a3a5a', col2: '#ffd23f', kind: 'archer', twin: true,
     phases: [['fan', 'dash', 'ring'], ['fan', 'dash3', 'rain'], ['spiral', 'fan', 'dash3', 'ring']] },
   auren: { n: 'High Templar Auren', t: 'Voice of the Radiant Choir', q: 'Light does not forgive.', area: 'sanctum', hp: 1700, r: 22, spd: 90, col: '#fff6c8', col2: '#b8a85a', kind: 'caster',
-    phases: [['beam', 'rain', 'ring'], ['sweep', 'rain', 'shield', 'summon'], ['sweep', 'spiral', 'rain', 'shield']] },
+    phases: [['beam', 'rain', 'ring'], ['sweep', 'rain', 'crystals', 'summon'], ['sweep', 'spiral', 'rain', 'crystals']], sig: 'Choir Crystals: he is untouchable until you break his crystals.' },
   vex: { n: 'Vex', t: 'The Scrapyard Magnet', q: 'Ooh, shiny. Mine now.', area: 'downtown', hp: 950, r: 22, spd: 110, col: '#ffc24a', col2: '#3a414b', kind: 'collector',
-    phases: [['throw', 'pull', 'dash'], ['throw', 'pull', 'waves', 'summon'], ['throw', 'spiral', 'pull', 'dash3']] },
+    phases: [['throw', 'magnet', 'dash'], ['throw', 'magnet', 'waves', 'summon'], ['throw', 'spiral', 'magnet', 'dash3']], sig: 'Magnet: drags you and every object in the arena toward him.' },
   tallow: { n: 'Ms. Tallow', t: 'The Clockwork Governess', q: 'You are late. Again.', area: 'subway', hp: 1350, r: 18, spd: 150, col: '#3a3a5a', col2: '#ffe7a8', kind: 'sword',
-    phases: [['dash', 'teleport', 'fan'], ['dash3', 'teleport', 'waves'], ['clones', 'dash3', 'spiral', 'teleport']] },
+    phases: [['dash', 'clockstop', 'fan'], ['dash3', 'clockstop', 'waves'], ['clones', 'dash3', 'clockstop', 'spiral']], sig: 'Clockstop: when the clock chimes, dodge — or freeze in place.' },
   crane: { n: 'Silas Crane', t: 'The Tower Architect', q: 'Every soul is a brick in my tower.', area: 'tower', hp: 1750, r: 21, spd: 110, col: '#a07bff', col2: '#1a1a26', kind: 'collector',
-    phases: [['throw', 'beam', 'summon'], ['mirror', 'throw', 'rain', 'pull'], ['mirror', 'sweep', 'spiral', 'throw']] },
+    phases: [['throw', 'beam', 'boxin'], ['mirror', 'boxin', 'rain', 'pull'], ['mirror', 'sweep', 'boxin', 'throw']], sig: 'Masonry: builds walls around you, then fills the box with attacks.' },
+  iren: { n: 'Iren of a Hundred Lanterns', t: 'Keeper of the Night Market', q: 'Walk carefully. The dark here is hungry.', area: 'lantern', hp: 950, r: 20, spd: 115, col: '#ffb36b', col2: '#2a1f30', kind: 'caster', deco: 'lanterns',
+    phases: [['fan', 'darkness', 'rain'], ['darkness', 'spiral', 'teleport', 'pack'], ['darkness', 'sweep', 'spiral', 'rain']], sig: 'Lights Out: the arena goes dark except around you.' },
+  seraphine: { n: 'Seraphine Holt', t: 'The Paper Puppeteer', q: 'Dance with my dolls. They never tire.', area: 'citadel', hp: 1300, r: 18, spd: 120, col: '#efe8d4', col2: '#c43030', kind: 'caster', deco: 'strings',
+    phases: [['puppets', 'fan', 'teleport'], ['puppets', 'boxin', 'rain'], ['puppets', 'spiral', 'boxin', 'sweep']], sig: 'Puppets: she takes half damage while her dolls stand.' },
+  gorgath: { n: 'Gorgath', t: 'Leviathan of the Dunes', q: '*the ground trembles*', area: 'bone', hp: 1000, r: 34, spd: 90, col: '#b89a6a', col2: '#3a2a1e', kind: 'giant', deco: 'spines',
+    phases: [['burrow', 'waves', 'fan'], ['burrow', 'debris', 'pack'], ['burrow', 'burrow', 'spiral', 'waves']], sig: 'Burrow: it swims under the sand and erupts beneath you.' },
+  choir: { n: 'The Choirless', t: 'A Silence Given Form', q: '...', area: 'sanctum', hp: 1700, r: 22, spd: 100, col: '#f4f4f4', col2: '#111111', kind: 'caster', deco: 'blank',
+    phases: [['arrowwall', 'ring', 'teleport'], ['arrowwall', 'pillars', 'clockstop'], ['pillars', 'arrowwall', 'spiral', 'clockstop']], sig: 'Pillars of Silence: four beams turn around it like clock hands.' },
+  ratchet: { n: 'Doc Ratchet', t: 'The Junkyard Golem', q: 'Spare parts! Everywhere! Wonderful!', area: 'subway', hp: 1400, r: 28, spd: 80, col: '#8a7a5a', col2: '#ff8a2e', kind: 'giant', deco: 'junk',
+    phases: [['assemble', 'throw', 'slam'], ['magnet', 'assemble', 'throw', 'waves'], ['magnet', 'bladestorm', 'throw', 'assemble']], sig: 'Rebuild: it heals by absorbing objects. Smash them first.' },
   // trials & rares
   spirit: { n: 'Your Blade Spirit', t: 'Trial of Unsheathing', q: 'Prove you can hear me.', area: 'citadel', hp: 1000, r: 20, spd: 130, col: '#79b6ff', col2: '#ffffff', kind: 'sword', trial: true,
     phases: [['dash', 'fan', 'spin'], ['dash3', 'ring', 'waves'], ['spiral', 'dash3', 'beam']] },
@@ -229,6 +240,7 @@ const BOSSES = {
   apexw: { n: 'Kesra the Dune Wyrm', t: 'Wandering Apex (rare)', q: '*the sand itself begins to hiss*', area: 'bone', hp: 2400, r: 22, spd: 160, col: '#6b4a2a', col2: '#ffb347', kind: 'beast', rare: true,
     phases: [['dash3', 'beam', 'fan'], ['dash3', 'sweep', 'waves'], ['transform', 'spiral', 'dash3', 'beam']] },
 };
+const ACT_BOSSES = { lantern: ['gorrow', 'iren'], citadel: ['saye', 'seraphine'], bone: ['gnash', 'gorgath'], sanctum: ['auren', 'choir'], subway: ['tallow', 'ratchet'] };
 const ACT_BOSS = { lantern: 'gorrow', citadel: 'saye', spire: 'morrow', bone: 'gnash', underwood: 'elder', palace: 'vesper', shard: 'ilse', bastion: 'twins', sanctum: 'auren', downtown: 'vex', subway: 'tallow', tower: 'crane' };
 
 // ----- Equipment (permanent unlocks) -----

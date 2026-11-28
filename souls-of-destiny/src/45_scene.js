@@ -299,6 +299,11 @@ function drawStation(x, s, t) {
     case 'mirror': { x.fillStyle = '#2a2a38'; x.beginPath(); x.ellipse(0, 0, 36, 14, 0, 0, 7); x.fill(); const g = x.createLinearGradient(0, -14, 0, 14); g.addColorStop(0, '#9fd8ff'); g.addColorStop(1, '#2b3f73'); x.fillStyle = g; x.beginPath(); x.ellipse(0, -2, 30, 11, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.5)'; x.beginPath(); x.ellipse(-8 + Math.sin(t) * 4, -5, 9, 2, 0, 0, 7); x.fill(); break; }
     case 'obelisk': { x.fillStyle = '#2f2f40'; x.beginPath(); x.moveTo(-14, 0); x.lineTo(-10, -90); x.lineTo(0, -102); x.lineTo(10, -90); x.lineTo(14, 0); x.fill(); x.fillStyle = hexA('#ffc24a', glow); for (let i = 0; i < 5; i++) x.fillRect(-4, -84 + i * 14, 8, 2); break; }
     case 'lectern': { x.fillStyle = '#4a3424'; x.fillRect(-4, -36, 8, 36); x.fillStyle = '#6a4a2a'; x.beginPath(); x.moveTo(-22, -40); x.lineTo(22, -46); x.lineTo(22, -38); x.lineTo(-22, -32); x.fill(); x.fillStyle = '#efe8d4'; x.fillRect(-18, -44, 16, 8); x.fillRect(2, -46, 16, 8); break; }
+    case 'stall': { x.fillStyle = '#4a3424'; x.fillRect(-40, -30, 80, 30); x.fillStyle = '#6a4a2a'; x.fillRect(-44, -34, 88, 6); x.fillStyle = '#3a2418'; x.fillRect(-38, -70, 4, 40); x.fillRect(34, -70, 4, 40);
+      for (let i = 0; i < 6; i++) { x.fillStyle = i % 2 ? '#c43030' : '#f2e6c8'; x.beginPath(); x.moveTo(-46 + i * 15.3, -72); x.lineTo(-46 + (i + 1) * 15.3, -72); x.lineTo(-46 + (i + 0.5) * 15.3, -62); x.fill(); }
+      x.fillStyle = '#ffd36b'; x.shadowColor = '#ffd36b'; x.shadowBlur = 8 * glow; x.beginPath(); x.arc(-20, -38, 5, 0, 7); x.arc(0, -40, 5, 0, 7); x.arc(20, -38, 5, 0, 7); x.fill(); x.shadowBlur = 0; break; }
+    case 'chest': { const bob = Math.sin(t * 2) * 1.5; x.fillStyle = '#3a2418'; x.fillRect(-24, -26 + bob, 48, 26); x.fillStyle = '#5a3a22'; x.beginPath(); x.moveTo(-26, -26 + bob); x.quadraticCurveTo(0, -46 + bob, 26, -26 + bob); x.fill();
+      x.fillStyle = '#ffc24a'; x.fillRect(-26, -27 + bob, 52, 3); x.fillRect(-3, -30 + bob, 6, 12); x.fillStyle = hexA('#b07bff', glow); x.shadowColor = '#b07bff'; x.shadowBlur = 18; x.fillRect(-20, -27 + bob, 40, 2); x.shadowBlur = 0; break; }
     case 'mentor': { x.restore(); drawMentor(x, s, t); x.save(); x.translate(s.x, s.y); break; }
   }
   x.restore();

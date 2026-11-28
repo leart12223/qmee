@@ -7,6 +7,7 @@ function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); } ca
 function load() {
   try { const s = localStorage.getItem(SAVE_KEY); if (s) { SV = Object.assign(defaultSave(), JSON.parse(s)); } } catch (e) { SV = null; }
   if (!SV) SV = defaultSave();
+  SV.chars.forEach(migrateChar);
   P = SV.chars[SV.active] || null;
 }
 function resetSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} SV = defaultSave(); P = null; }
@@ -14,7 +15,7 @@ function resetSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} S
 function newCharacter(look, name) {
   return {
     id: 'c' + Date.now().toString(36), name, look, race: null, trained: { str: 0, spd: 0, end: 0, rei: 0, tec: 0, ctl: 0 },
-    shards: 0, tree: {}, special: null, equip: { weapon: null, charm: null, relic: null }, items: ['oak'],
+    shards: 0, coins: 150, chests: 1, track: { power: 0, vitality: 0, spirit: 0 }, cos: { owned: [], hat: null, cape: null, trail: null, aura: null }, tree: {}, special: null, equip: { weapon: null, charm: null, relic: null, armor: null }, items: ['oak'],
     blade: { name: 'Hoshikage', cry: 'Wake, and cut the night', element: 'lightning', persona: 'proud', spiritCol: '#79b6ff', hilt: 'Ring guard', bladeCol: '#dfe8ff', shape: 'longblade', ascForm: 'armor', ascCol: '#79b6ff', stage: 0, bond: 0 },
     mask: { mask: 'Skull', marks: 'Stripes', markCol: '#d0233a', horns: 'Ram', claws: 'Long', bodyCol: '#1e1b22', beamCol: '#ff3b5c', auraCol: '#ff5470', stage: 0, path: null, essence: 0, mutations: [], form: 'panther', relName: 'Nightfang', relCry: 'Hunt', bladeCol: '#d8d2c0', eclipse: false },
     light: { weapon: 'bow', col: '#7ff0ff', shape: 'Arrow', fire: 'single', mark: null, stage: 0, wings: 'Feather', halo: 'Ring', auraCol: '#7ff0ff' },
@@ -27,13 +28,14 @@ function setRace(ch, race) {
   ch.race = race; ch.special = Object.keys(SPECIALS[race])[0];
   ch.equip.charm = 'oak';
 }
-function attrVal(k, R) { return RACES[P.race].base[k] + P.trained[k] + (R && R.attr ? R.attr[k] || 0 : 0) + (P.race === 'mask' && P.mask.path === 'swift' && k === 'spd' ? 2 : 0); }
+function trackBonus(k) { let n = 0; for (const t in TRACKS) if (TRACKS[t].a.includes(k)) n += (P.track ? P.track[t] : 0); return n; }
+function attrVal(k, R) { return RACES[P.race].base[k] + P.trained[k] + trackBonus(k) + (R && R.attr ? R.attr[k] || 0 : 0) + (P.race === 'mask' && P.mask.path === 'swift' && k === 'spd' ? 2 : 0); }
 function trainCost(k) { return 30 + P.trained[k] * 22 + Math.max(0, P.trained[k] - 5) * 20; }
 // permanent modifier bundle: tree + equipment
 function permMods() {
   const m = baseMods();
   for (const n of TREES[P.race]) if (P.tree[n.id] && n.m) for (const k in n.m) m[k] = (m[k] || 0) + n.m[k];
-  for (const slot of ['weapon', 'charm', 'relic']) { const it = ITEMS.find(i => i.id === P.equip[slot]); if (it) for (const k in it.m) m[k] = (m[k] || 0) + it.m[k]; }
+  for (const slot of ['weapon', 'charm', 'relic', 'armor']) { const it = ITEMS.find(i => i.id === P.equip[slot]); if (it) for (const k in it.m) m[k] = (m[k] || 0) + it.m[k]; }
   if (P.race === 'mask') { const st = MASK_STAGES[P.mask.stage]; m.maxHp += st.hp; m.dmg += st.dmg; if (P.mask.path === 'brute') m.maxHp += 30; if (P.mask.path === 'mender') m.regen += 1.5; if (P.mask.mutations.includes('longclaw')) m.clawReach = 0.35; if (P.mask.mutations.includes('eye')) m.woundCrit = 0.12; }
   if (P.race === 'light' && P.light.mark === 'percept') m.maxHpPct = -0.1;
   if (P.race === 'light' && P.light.mark === 'element') m.dmg -= 0.1;
