@@ -1,15 +1,13 @@
 // ================= EXPEDITIONS =================
-const NODE = { combat: ['⚔', 'Battle', '#c9cfe8'], elite: ['☠', 'Elite', '#ffc24a'], boss: ['♛', 'Boss', '#ff3b5c'], shop: ['$', 'Shop', '#7fe0a0'], rest: ['✚', 'Rest', '#79b6ff'],
+const NODE = { trial: ['⚡', 'Trial', '#ffc24a'], combat: ['⚔', 'Battle', '#c9cfe8'], elite: ['☠', 'Elite', '#ffc24a'], boss: ['♛', 'Boss', '#ff3b5c'], shop: ['$', 'Shop', '#7fe0a0'], rest: ['✚', 'Rest', '#79b6ff'],
   train: ['▲', 'Training', '#b07bff'], treasure: ['◆', 'Treasure', '#ffd36b'], event: ['?', 'Event', '#ff8ad8'], rare: ['★', 'Rare', '#ffffff'] };
 function actBoss(area) { R.bossPick = R.bossPick || {}; if (!R.bossPick[area]) R.bossPick[area] = ACT_BOSSES[area] ? pick(ACT_BOSSES[area]) : ACT_BOSS[area]; return R.bossPick[area]; }
 function startRun(rank = 0) {
-  const acts = RACE_ACTS[P.race].slice();
-  if (P.stats.wins > 0 && chance(0.5)) { const other = pick(RACE_IDS.filter(r => r !== P.race)); acts[1] = RACE_ACTS[other][1]; }
+  const acts = [];
   R = { act: 0, rank, acts, map: null, at: null, hp: null, gold: 0, mods: runMods(), ups: [], attr: {}, kills: 0, essence: 0, rooms: 0, start: Date.now(), revived: false, riftUsed: false, carryUlt: 0, shards: 0, bossTimes: [], curse: 0 };
   P.stats.runs++; save();
-  R.map = genMap(0);
   R.hp = calcStats().maxHp;
-  showMap();
+  chooseRegion(0, () => { R.map = genMap(0); showMap(); });
 }
 function genMap(act) {
   const rows = [];
@@ -22,6 +20,7 @@ function genMap(act) {
     if (nd.type === 'event' && chance(0.09 + (P.stats.runs > 3 ? 0.03 : 0))) nd.type = 'rare';
   }
   if (!rows[4].some(n => n.type === 'rest' || n.type === 'shop')) rows[4][0].type = chance(0.5) ? 'rest' : 'shop';
+  const aw = P && nextAwakening(); if (aw && aw.ready && R && !R.trialDone) rows[3][0].type = 'trial';
   rows[6][0].type = 'boss';
   for (let r = 0; r < 6; r++) {
     for (const nd of rows[r]) { const nx = rows[r + 1].filter(m => Math.abs(m.col - nd.col) <= 1.6); (nx.length ? nx : [rows[r + 1].reduce((a, b) => (Math.abs(a.col - nd.col) < Math.abs(b.col - nd.col) ? a : b))]).forEach(m => nd.next.push(m.id)); }
@@ -38,6 +37,7 @@ function enterNode(nd) {
     case 'combat': return battleRoom(area, false);
     case 'elite': return battleRoom(area, true);
     case 'boss': return bossIntro(actBoss(area), () => bossRoom(area));
+    case 'trial': { const s = nextAwakening(); if (!s || !s.ready) return showMap(); return bossIntro(s.trial, () => { hideScreens(); startBattle({ area, room: 'boss', boss: s.trial, label: 'Trial · ' + s.n, onEnd: res => { R.hp = res.hp; if (!res.won) return runOver(false); R.trialDone = true; P.defeated[s.trial] = true; save(); s.win(() => showMap()); save(); } }); }); }
     case 'shop': return showShop();
     case 'rest': return showRest();
     case 'train': return showTraining();
@@ -80,14 +80,16 @@ function afterBoss(res, id) {
   R.hp = res.hp; R.carryUlt = 0;
   if (!res.won) return runOver(false);
   P.defeated[id] = true; P.stats.bossKills++; R.shards += 25 * (R.act + 1); unlockAch('boss1');
+  P.actsCleared = P.actsCleared || []; const newAct = !P.actsCleared[R.act]; P.actsCleared[R.act] = true;
+  if (newAct) { const un = REGIONS.filter(g => g.req && g.req.act === R.act && (g.races === 'all' || g.races.includes(P.race))); if (un.length) setTimeout(() => toast('New region unlocked: ' + un.map(g => AREAS[g.a].n).join(', ')), 600); }
   if (res.bossTime) { const b = P.stats.fastBoss; if (!b[id] || res.bossTime < b[id]) b[id] = Math.round(res.bossTime); }
   if (SV.slots < 2) { SV.slots = 2; toast('A new character slot is open'); }
   if (R.act === 2 || chance(0.5)) grantItem();
   P.chests = (P.chests || 0) + 1; R.coinsBoss = (R.coinsBoss || 0) + 40; toast('+1 Spirit Chest');
   if (P.race === 'blade' && P.blade.stage >= 1) P.blade.bond++;
   save();
-  if (R.act === 2) return offerUpgrades(2, () => runOver(true), 'Boss defeated');
-  offerUpgrades(2, () => { R.act++; R.map = genMap(R.act); R.at = null; R.hp = Math.min(calcStats().maxHp, R.hp + calcStats().maxHp * 0.3); showMap(); toast(`Act ${R.act + 1}: ${AREAS[R.acts[R.act]].n}`); }, 'Boss defeated');
+  if (R.act === 4) return offerUpgrades(3, () => runOver(true), 'The throne falls');
+  offerUpgrades(2, () => { R.act++; R.hp = Math.min(calcStats().maxHp, R.hp + calcStats().maxHp * 0.3); chooseRegion(R.act, () => { R.map = genMap(R.act); R.at = null; showMap(); }); }, 'Boss defeated');
 }
 function grantItem(forceAny) {
   const pool = ITEMS.filter(i => !i.secret && !P.items.includes(i.id) && (!i.race || i.race === P.race));
@@ -163,4 +165,14 @@ function startPractice() {
 function startTrial(id, onWin) {
   R = null; hideScreens();
   bossIntro(id, () => { hideScreens(); startBattle({ area: BOSSES[id].area, room: 'trial', boss: id, label: BOSSES[id].t, onEnd: res => { if (res.won) { P.defeated[id] = true; onWin(); save(); } else { toast('Trial failed. You can try again any time.'); showHub('power'); } } }); });
+}
+
+function chooseRegion(act, cb) {
+  const opts = regionsFor(act);
+  const open = opts.filter(regionOk);
+  if (open.length === 1 && opts.length === 1) { R.acts[act] = open[0].a; return cb(); }
+  setApp(`<div class="cre"><div class="eyebrow">Act ${act + 1} of 5 · ${ACT_NAMES[act]}</div><h1 class="h1">Choose your path</h1><p class="muted">Each region has its own enemies and its own boss. Clear deeper acts to unlock more.</p>
+    <div class="regions">${opts.map(g => { const A = AREAS[g.a], ok = regionOk(g), bosses = (ACT_BOSSES[g.a] || [ACT_BOSS[g.a]]).map(b => BOSSES[b].n).join(' or '); const T = THEME[g.a] || THEME.rift;
+      return `<button class="region ${ok ? '' : 'locked'}" data-rg="${g.a}" ${ok ? '' : 'disabled'} style="--ac:${(T.lights[0] || '#ffffff')};--bg1:${T.st[0]}"><b>${esc(A.n)}</b><small>${g.races === 'all' ? 'Shared realm' : RACES[P.race].n + ' realm'} · Boss: ${esc(ok ? bosses : '???')}</small><span>${ok ? esc(Object.values(A.en).slice(0, 4).map(e => e[0]).join(', ')) : esc(reqText(g))}</span></button>`; }).join('')}</div></div>`);
+  onAll('[data-rg]', e => { R.acts[act] = e.dataset.rg; save(); cb(); toast(`Act ${act + 1}: ${AREAS[e.dataset.rg].n}`); });
 }

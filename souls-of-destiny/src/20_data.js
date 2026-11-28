@@ -93,7 +93,7 @@ const MUTATIONS = {
   barbs: { n: 'Barbed Hide', d: 'Attackers take 30% of the damage back.' }, quills: { n: 'Quill Spray', d: 'Dodging fires a spray of quills.' },
   acid: { n: 'Acid Blood', d: 'When hurt, splash acid that burns nearby enemies.' }, twinmaw: { n: 'Twin Maw', d: 'Maw Beam fires two beams.' },
   longclaw: { n: 'Long Claws', d: '+35% claw reach.' }, eye: { n: "Hunter's Eye", d: '+12% crit chance on wounded enemies.' },
-  gorge: { n: 'Gorge', d: 'Devouring gives a 6s frenzy: +30% damage.' }, shell: { n: 'Bone Shell', d: 'Block reduces 90% instead of 70%.' },
+  gorge: { n: 'Gorge', d: 'Devouring gives a 6s frenzy: +30% damage.' }, shell: { n: 'Bone Shell', d: 'Take 15% less damage.' },
 };
 // ----- Lightwright -----
 const LIGHT_WEAPONS = {
@@ -107,7 +107,7 @@ const FIRE_MODES = { single: 'Single shot', split: 'Split into three (weaker)', 
 const MARK_POWERS = {
   prob: { n: 'Probability', d: 'Crits deal triple damage.', w: 'Non-crit hits deal 15% less.' },
   accel: { n: 'Acceleration', d: 'Each hit in a row adds 4% attack speed, up to 60%.', w: 'The stack resets whenever you are hit.' },
-  absorb: { n: 'Absorption', d: 'Blocking projectiles heals you and refunds Motes.', w: 'Blocking melee costs double Motes.' },
+  absorb: { n: 'Absorption', d: 'Perfect dodges through projectiles refund Motes and heal you.', w: 'Your Mote regeneration is halved.' },
   percept: { n: 'Perception', d: 'Enemy warnings last 50% longer for you; perfect dodges slow time.', w: '-10% max HP.' },
   space: { n: 'Spatial fold', d: 'Your dodge becomes a teleport that leaves an exploding echo.', w: 'Dodge cooldown +40%.' },
   element: { n: 'Prism', d: 'Shots cycle burn, chill and shock.', w: '-10% base damage.' },
@@ -118,7 +118,7 @@ const HALOS = ['Ring', 'Crown', 'Cross', 'Star'];
 // ----- Relickin -----
 const RELICS = {
   watch: { n: 'Watch', d: 'Time. Dodging slows enemies around you.', atk: 'melee', w: 'Shorter reach.' },
-  necklace: { n: 'Necklace', d: 'Protection. Orbiting shields absorb hits; blocking raises a dome.', atk: 'melee', w: 'Lower damage.' },
+  necklace: { n: 'Necklace', d: 'Protection. Orbiting shields absorb hits; perfect dodges add another.', atk: 'melee', w: 'Lower damage.' },
   ring: { n: 'Ring', d: 'Telekinesis. Attacks fling debris; you can lift objects from far away.', atk: 'ranged', w: 'Weak up close.' },
   phone: { n: 'Phone', d: 'Signals. Pulse attacks and a decoy echo that draws enemies.', atk: 'ranged', w: 'Low HP.' },
   sword: { n: 'Heirloom sword', d: 'Constructs. A soul blade grows longer as Resonance builds.', atk: 'melee', w: 'Slow to build Resonance.' },
@@ -255,7 +255,7 @@ const ITEMS = [
   { id: 'thorn', n: 'Thorn Seed', slot: 'relic', d: 'Attackers take 8 damage', m: { thorns: 8 } },
   { id: 'tsuba', n: 'Ember Guard', slot: 'weapon', race: 'blade', d: 'Sword hits have a 15% chance to burn', m: { burn: 0.15 } },
   { id: 'silk', n: 'Silk-wrapped Hilt', slot: 'weapon', race: 'blade', d: '+12% attack speed', m: { atkSpd: 0.12 } },
-  { id: 'moonsteel', n: 'Moonsteel Edge', slot: 'weapon', race: 'blade', d: '+15% melee damage, parries also heal 5', m: { meleeDmg: 0.15, parryHeal: 5 } },
+  { id: 'moonsteel', n: 'Moonsteel Edge', slot: 'weapon', race: 'blade', d: '+15% melee damage, perfect dodges heal 5', m: { meleeDmg: 0.15, parryHeal: 5 } },
   { id: 'fangcap', n: 'Iron Fangcaps', slot: 'weapon', race: 'mask', d: 'Bites heal 50% more and claws bleed', m: { biteHeal: 0.5, bleed: 0.12 } },
   { id: 'ivory', n: 'Ivory Plating', slot: 'weapon', race: 'mask', d: '+12% damage reduction', m: { armor: 0.12 } },
   { id: 'maw', n: 'Glutton Maw', slot: 'weapon', race: 'mask', d: 'Devouring grants +40% essence', m: { essence: 0.4 } },
@@ -274,11 +274,11 @@ const TREES = {
   blade: [
     { id: 'combo1', n: 'Sword Mastery I', d: '+10% sword damage', cost: 40, m: { meleeDmg: 0.1 } },
     { id: 'flash', n: 'Flash Step', d: 'Dodge goes 40% farther and gets a second charge', cost: 70, m: { dodgeCharges: 1, dodgeDist: 0.4 } },
-    { id: 'riposte', n: 'Riposte', d: 'A perfect block counters with a heavy slash', cost: 50, flag: 'riposte' },
+    { id: 'riposte', n: 'Riposte', d: 'A perfect dodge counters with a heavy slash', cost: 50, flag: 'riposte' },
     { id: 'bind', n: 'Binding Sigil', d: 'Unlock the Binding Sigil', cost: 60, sigil: 'bind' },
     { id: 'lance', n: 'Flame Lance Sigil', d: 'Unlock the Flame Lance Sigil', cost: 80, sigil: 'lance', req: 'bind' },
     { id: 'ward', n: 'Ward Sigil', d: 'Unlock the Ward Sigil', cost: 80, sigil: 'ward', req: 'bind' },
-    { id: 'palm', n: 'Hand Arts', d: 'Releasing block fires a palm strike that staggers', cost: 60, flag: 'palm', req: 'riposte' },
+    { id: 'palm', n: 'Hand Arts', d: 'Dash strikes hit twice, harder, and stagger', cost: 60, flag: 'palm', req: 'riposte' },
     { id: 'pressure', n: 'Pressure Control', d: '+40% Focus regen', cost: 60, m: { resRegen: 0.4 } },
     { id: 'combo2', n: 'Sword Mastery II', d: 'Every fourth swing releases a spirit wave', cost: 120, flag: 'wave4', req: 'combo1' },
     { id: 'bond', n: 'Spirit Bond', d: 'Release gauge fills 30% faster', cost: 90, m: { ultGain: 0.3 } },
@@ -286,7 +286,7 @@ const TREES = {
   mask: [
     { id: 'claw1', n: 'Predator Claws', d: '+10% claw damage', cost: 40, m: { meleeDmg: 0.1 } },
     { id: 'bone', n: 'Bone Shot', d: 'Unlock Bone Shot: rapid small blasts', cost: 60, spec: 'boneshot' },
-    { id: 'iron', n: 'Iron Hide', d: 'Blocking reflects 25% damage', cost: 60, m: { blockReflect: 0.25 } },
+    { id: 'iron', n: 'Iron Hide', d: 'Take 12% less damage', cost: 60, m: { armor: 0.12 } },
     { id: 'echo', n: 'Echo Sense', d: 'See elite and treasure rooms ahead; wounded enemies show weak spots (+8% crit)', cost: 50, flag: 'echo' },
     { id: 'regen', n: 'Regrowth', d: 'Regenerate 1 HP per second', cost: 80, m: { regen: 1 } },
     { id: 'hunger', n: 'Bottomless Hunger', d: '+30% Hunger gain', cost: 60, m: { resGain: 0.3 } },
@@ -298,7 +298,7 @@ const TREES = {
   light: [
     { id: 'aim1', n: 'Steady Aim', d: '+10% ranged damage', cost: 40, m: { rangedDmg: 0.1 } },
     { id: 'drift', n: 'Driftstep II', d: 'A second dodge charge', cost: 70, m: { dodgeCharges: 1 } },
-    { id: 'glass', n: 'Glassvein', d: 'Blocking reduces 85% damage', cost: 60, flag: 'glassvein' },
+    { id: 'glass', n: 'Glassvein', d: 'Perfect dodges harden your skin: the next hit is absorbed', cost: 60, flag: 'glassvein' },
     { id: 'seal', n: 'Starburst Seal', d: 'Unlock the Starburst Seal: thrown explosive seals', cost: 60, spec: 'seal' },
     { id: 'siphon', n: 'Siphon Field', d: 'Unlock Siphon Field: drain Motes and life from enemies in an area', cost: 90, spec: 'siphon', req: 'seal' },
     { id: 'breath', n: 'Particle Breath', d: '+40% Mote gain', cost: 60, m: { moteGain: 0.4 } },
@@ -310,7 +310,7 @@ const TREES = {
   relic: [
     { id: 'grip', n: 'Firm Grip', d: '+10% relic attack damage', cost: 40, m: { meleeDmg: 0.1, rangedDmg: 0.1 } },
     { id: 'throw2', n: 'Kinetic Storm', d: 'Thrown objects explode on impact', cost: 70, m: { propExplode: 1 } },
-    { id: 'wall', n: 'Reinforce', d: 'Blocking near an object turns it into a wall that blocks shots', cost: 60, flag: 'reinforce' },
+    { id: 'wall', n: 'Reinforce', d: 'Dashing past an object turns it into a wall that blocks shots', cost: 60, flag: 'reinforce' },
     { id: 'forge', n: 'Forge Weapon', d: 'Unlock Forge: build a spinning construct blade', cost: 60, spec: 'forge' },
     { id: 'shell', n: 'Echo Shell', d: 'Unlock Echo Shell: a decoy that taunts and explodes', cost: 80, spec: 'shell', req: 'forge' },
     { id: 'step', n: 'Bringer Step', d: 'Dodges travel farther and leave a damaging trail', cost: 70, m: { dodgeDist: 0.3, dodgeDmg: 12 } },
@@ -358,8 +358,8 @@ const UPGRADES = [
   { id: 'feast', n: 'Feast', d: 'Killing an enemy heals 2 HP', r: 'c', a: m => (m.killHeal += 2) },
   { id: 'greed', n: 'Greed', d: '+40% gold', r: 'c', a: m => (m.gold += 0.4) },
   { id: 'thorns', n: 'Spite', d: 'Attackers take 12 damage', r: 'c', a: m => (m.thorns += 12) },
-  { id: 'parry', n: 'Perfect Guard', d: 'Perfect-block window doubled; perfect blocks heal 4', r: 'r', a: m => { m.parryWindow += 0.15; m.parryHeal += 4; } },
-  { id: 'reflect', n: 'Mirror Guard', d: 'Blocking reflects 40% damage', r: 'r', a: m => (m.blockReflect += 0.4) },
+  { id: 'parry', n: 'Flash Mastery', d: 'Perfect-dodge window much wider; perfect dodges heal 4', r: 'r', a: m => { m.parryWindow += 0.15; m.parryHeal += 4; } },
+  { id: 'reflect', n: 'Afterimage', d: 'Every dash leaves an afterimage that explodes for 30', r: 'r', a: m => (m.afterBoom = (m.afterBoom || 0) + 30) },
   { id: 'glass', n: 'Glass Cannon', d: '+35% damage, +20% damage taken', r: 'e', a: m => { m.dmg += 0.35; m.frail += 0.2; } },
   { id: 'phoenix', n: 'Phoenix Ember', d: 'Once per expedition, revive at 40% HP', r: 'l', a: m => (m.revive = 1), max: 1 },
   { id: 'avatar', n: 'Avatar', d: 'Your ultimate lasts 50% longer', r: 'e', a: m => (m.ultDur += 0.5) },
@@ -393,7 +393,7 @@ const UPGRADES = [
   { id: 'l_motes', n: 'Particle Harvest', d: '+50% Mote gain; Motes heal 1 HP each pickup', r: 'r', race: 'light', a: m => { m.moteGain += 0.5; m.moteHeal = 1; } },
   { id: 'l_drift', n: 'Radiant Drift', d: 'Driftstep leaves a line of light that damages', r: 'r', race: 'light', a: m => (m.dodgeDmg += 14) },
   { id: 'l_charge', n: 'Overcharge', d: 'Lumen Lance and seals deal +60% damage', r: 'r', race: 'light', a: m => (m.specialDmg += 0.6) },
-  { id: 'l_barrier', n: 'Prism Barrier', d: 'Blocking also fires shots back', r: 'e', race: 'light', a: m => (m.blockShots = 1), max: 1 },
+  { id: 'l_barrier', n: 'Prism Step', d: 'Perfect dodges fire a fan of light', r: 'e', race: 'light', a: m => (m.blockShots = 1), max: 1 },
   { id: 'l_precise', n: 'Precision', d: 'Hits from over 250px deal +35%', r: 'r', race: 'light', a: m => (m.farDmg += 0.35) },
   { id: 'l_wing', n: 'Choir of Wings', d: 'Halcyon fires twice as many homing shots', r: 'l', race: 'light', q: () => P.light.stage >= 2, a: m => (m.wingShots += 1) },
   // Relickin

@@ -263,7 +263,7 @@ function drawEnemy(x, e, t) {
   const fr = e.face != null ? (Math.cos(e.face) >= 0 ? 1 : -1) : 1;
   const dark = shade(c, -0.35);
   x.fillStyle = c; x.strokeStyle = dark; x.lineWidth = 1.4;
-  switch (e.t) {
+  if (!(['grunt', 'runner', 'shooter', 'brute', 'charger', 'caster', 'swarm'].includes(e.t) && typeof drawCreature === 'function' && drawCreature(x, e, t, fr))) switch (e.t) {
     case 'grunt': x.beginPath(); x.moveTo(-r * 0.8, r * 0.7); x.quadraticCurveTo(-r, -r * 0.6, 0, -r); x.quadraticCurveTo(r, -r * 0.6, r * 0.8, r * 0.7); x.lineTo(r * 0.4, r * 0.4); x.lineTo(0, r * 0.8); x.lineTo(-r * 0.4, r * 0.4); x.closePath(); x.fill(); x.stroke(); maskFace(x, 0, -r * 0.35, r * 0.45, fr); break;
     case 'runner': x.beginPath(); x.ellipse(0, 0, r * 1.25, r * 0.7, 0, 0, 7); x.fill(); x.stroke(); x.beginPath(); x.ellipse(fr * r, -r * 0.35, r * 0.55, r * 0.5, 0, 0, 7); x.fill(); maskFace(x, fr * r * 1.1, -r * 0.4, r * 0.35, fr); break;
     case 'shooter': x.beginPath(); x.arc(0, -r * 0.2, r, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(fr * 2, -r * 0.25, r * 0.5, 0, 7); x.fill(); x.fillStyle = '#c4204a'; x.beginPath(); x.arc(fr * 3.5, -r * 0.25, r * 0.25, 0, 7); x.fill(); break;

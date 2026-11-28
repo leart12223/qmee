@@ -81,4 +81,5 @@ function migrateChar(c) {
   if (!c.cos) c.cos = { owned: [], hat: null, cape: null, trail: null, aura: null };
   if (c.chests == null) c.chests = 1;
   if (c.equip && !('armor' in c.equip)) c.equip.armor = null;
+  if (!c.actsCleared) { c.actsCleared = []; for (const id in c.defeated) for (const k in RACE_ACTS) { const i = RACE_ACTS[k].findIndex(a => ACT_BOSS[a] === id || (ACT_BOSSES[a] || []).includes(id)); if (i >= 0) c.actsCleared[i] = true; } }
 }

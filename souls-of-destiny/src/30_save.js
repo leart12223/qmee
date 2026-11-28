@@ -36,7 +36,7 @@ function permMods() {
   const m = baseMods();
   for (const n of TREES[P.race]) if (P.tree[n.id] && n.m) for (const k in n.m) m[k] = (m[k] || 0) + n.m[k];
   for (const slot of ['weapon', 'charm', 'relic', 'armor']) { const it = ITEMS.find(i => i.id === P.equip[slot]); if (it) for (const k in it.m) m[k] = (m[k] || 0) + it.m[k]; }
-  if (P.race === 'mask') { const st = MASK_STAGES[P.mask.stage]; m.maxHp += st.hp; m.dmg += st.dmg; if (P.mask.path === 'brute') m.maxHp += 30; if (P.mask.path === 'mender') m.regen += 1.5; if (P.mask.mutations.includes('longclaw')) m.clawReach = 0.35; if (P.mask.mutations.includes('eye')) m.woundCrit = 0.12; }
+  if (P.race === 'mask') { const st = MASK_STAGES[P.mask.stage]; m.maxHp += st.hp; m.dmg += st.dmg; if (P.mask.path === 'brute') m.maxHp += 30; if (P.mask.path === 'mender') m.regen += 1.5; if (P.mask.mutations.includes('longclaw')) m.clawReach = 0.35; if (P.mask.mutations.includes('eye')) m.woundCrit = 0.12; if (P.mask.mutations.includes('shell')) m.armor += 0.15; }
   if (P.race === 'light' && P.light.mark === 'percept') m.maxHpPct = -0.1;
   if (P.race === 'light' && P.light.mark === 'element') m.dmg -= 0.1;
   if (P.race === 'relic' && P.relic.stage >= 3) { m.dmg += 0.1; m.armor += 0.08; }

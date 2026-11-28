@@ -76,7 +76,7 @@ const SFX = {
   // ----- ambience -----
   ambient(key) {
     if (!this.ok()) return; this.stopAmbient();
-    const c = this.c, t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.32, t + 2);
+    const c = this.c, t = c.currentTime, g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 2);
     const nodes = [];
     const T = THEME[key] || THEME.rift;
     const s = c.createBufferSource(); s.buffer = this.nb; s.loop = true; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.6;
@@ -85,7 +85,7 @@ const SFX = {
     const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.08; lg.gain.value = f.frequency.value * 0.4; lfo.connect(lg).connect(f.frequency); lfo.start();
     s.connect(f).connect(sg).connect(g); s.start(); nodes.push(s, lfo);
     const root = { lantern: 110, citadel: 98, spire: 87, bone: 73, underwood: 82, palace: 104, shard: 130, bastion: 117, sanctum: 131, downtown: 92, subway: 65, tower: 98, rift: 55, threshold: 110 }[key] || 98;
-    [1, 1.5, 2.01].forEach((k, i) => { const o = c.createOscillator(); o.type = i === 2 ? 'sine' : 'triangle'; o.frequency.value = root * k; o.detune.value = (i - 1) * 7; const og = c.createGain(); og.gain.value = 0.028 / (i + 1); const of = c.createBiquadFilter(); of.type = 'lowpass'; of.frequency.value = 900; o.connect(of).connect(og).connect(g); o.start(); nodes.push(o); });
+    // tonal drones were replaced by the music engine (52_music.js)
     g.connect(this.m); const sw = c.createGain(); sw.gain.value = 0.4; g.connect(sw).connect(this.rv);
     this.amb = { g, nodes };
   },

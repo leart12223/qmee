@@ -1,0 +1,91 @@
+// ================= REGIONS & EXPEDITION GRAPH =================
+// Five acts per expedition. After each boss you choose the next region from those you have unlocked.
+// Every area carries an enemy "style" that decides what its creatures look like.
+const STYLE = { lantern: 'spirit', citadel: 'soldier', spire: 'soldier', bone: 'beast', underwood: 'beast', palace: 'beast', shard: 'construct', bastion: 'soldier', sanctum: 'construct', downtown: 'street', subway: 'street', tower: 'street', rift: 'elemental', threshold: 'spirit' };
+Object.assign(AREAS, {
+  bamboo: { n: 'Whispering Bamboo Shrine', race: 'blade', hazard: 'seal', motes: 0.5, props: 0.3, style: 'spirit', obst2: '#4a6a3a',
+    en: { grunt: ['Shrine Shade', '#cfe8c8'], runner: ['Fox Wisp', '#ffcf7a'], shooter: ['Paper Talisman', '#f2e6c8'], brute: ['Stone Guardian', '#8a8f7a'], charger: ['Ronin Ghost', '#b8c4b0'], caster: ['Bell Priest', '#ffd36b'], swarm: ['Firefly Cloud', '#d6ff7a'] } },
+  archive: { n: 'Flooded Archives', race: 'blade', hazard: 'seal', motes: 0.6, props: 0.4, style: 'spirit', obst2: '#3a5a6a',
+    en: { grunt: ['Ink Wraith', '#2a2a3a'], runner: ['Page Eel', '#c8d8e8'], shooter: ['Scroll Sentinel', '#e8d7a8'], brute: ['Drowned Scholar', '#4a6a7a'], charger: ['Quill Knight', '#d8e0f0'], caster: ['Seal Scribe', '#7ff0ff'], swarm: ['Ink Drops', '#111122'] } },
+  ribs: { n: 'Ribcage Canyon', race: 'mask', hazard: 'pit', motes: 0.3, props: 0.25, style: 'beast', obst2: '#e8e2d0',
+    en: { grunt: ['Canyon Ghoul', '#6a3a2a'], runner: ['Bone Vulture', '#3a2a2a'], shooter: ['Marrow Spitter', '#c8a86a'], brute: ['Rib Crusher', '#ece6d2'], charger: ['Tusk Charger', '#8a4a3a'], caster: ['Bone Shaman', '#ff5470'], swarm: ['Scarab Swarm', '#2a1a10'] } },
+  abyss: { n: 'Black Sand Abyss', race: 'mask', hazard: 'pit', motes: 0.4, props: 0.2, style: 'beast', obst2: '#3a3a4a',
+    en: { grunt: ['Abyss Crawler', '#1a1a22'], runner: ['Shade Stalker', '#2a2a3a'], shooter: ['Glow Lure', '#7ff0ff'], brute: ['Deep Hulk', '#3a3a4a'], charger: ['Sand Serpent', '#5a4a3a'], caster: ['Abyss Eye', '#ff5470'], swarm: ['Void Mites', '#a07bff'] } },
+  foundry: { n: 'Light Foundry', race: 'light', hazard: 'fire', motes: 1.2, props: 0.4, style: 'construct', obst2: '#ffb36b',
+    en: { grunt: ['Forge Golem', '#8a6a4a'], runner: ['Spark Hound', '#ffb36b'], shooter: ['Rivet Turret', '#c8b08a'], brute: ['Anvil Titan', '#5a4a3a'], charger: ['Molten Ram', '#ff7a2e'], caster: ['Furnace Keeper', '#ffd36b'], swarm: ['Ember Sprites', '#ffe36b'] } },
+  observatory: { n: 'Star Observatory', race: 'light', hazard: 'shard', motes: 1.3, props: 0.2, style: 'construct', obst2: '#bfe8ff',
+    en: { grunt: ['Star Sentry', '#bfe8ff'], runner: ['Comet Fox', '#ffffff'], shooter: ['Lens Turret', '#7ff0ff'], brute: ['Orrery Golem', '#c9a24a'], charger: ['Meteor Knight', '#ff9b5a'], caster: ['Astrologer', '#b07bff'], swarm: ['Stardust', '#ffffff'] } },
+  market: { n: 'Night Market', race: 'relic', hazard: 'wire', motes: 0.4, props: 1.0, style: 'street', obst2: '#c43030',
+    en: { grunt: ['Mask Vendor', '#c43030'], runner: ['Lucky Cat', '#ffd36b'], shooter: ['Firework Imp', '#ff6fd0'], brute: ['Stall Golem', '#8a5a3a'], charger: ['Rickshaw Phantom', '#c8a86a'], caster: ['Fortune Teller', '#a07bff'], swarm: ['Paper Lanterns', '#ff9b5a'] } },
+  rooftops: { n: 'Rooftop Sprawl', race: 'relic', hazard: 'wire', motes: 0.5, props: 0.9, style: 'street', obst2: '#8a8f9a',
+    en: { grunt: ['Antenna Shade', '#9aa3b5'], runner: ['Pigeon Swarm', '#c8c8c8'], shooter: ['Billboard Eye', '#7ff0ff'], brute: ['Water-tank Brute', '#5a6470'], charger: ['Parkour Phantom', '#ffc24a'], caster: ['Static Witch', '#fff36b'], swarm: ['Chimney Soot', '#2a2a2a'] } },
+  port: { n: 'Stormwreck Port', race: 'all', hazard: 'pit', motes: 0.6, props: 0.8, style: 'undead', obst2: '#6a5a4a',
+    en: { grunt: ['Drowned Sailor', '#5a7a8a'], runner: ['Gull Wraith', '#e8e8e8'], shooter: ['Harpoon Shade', '#8a6a4a'], brute: ['Anchor Brute', '#3a4a5a'], charger: ['Shark Spirit', '#4a6a8a'], caster: ['Storm Siren', '#7ff0ff'], swarm: ['Crab Swarm', '#c43030'] } },
+  frost: { n: 'Frozen Battlefield', race: 'all', hazard: 'ice', motes: 0.6, props: 0.4, style: 'soldier', obst2: '#cff6ff',
+    en: { grunt: ['Frozen Soldier', '#a8c8e8'], runner: ['Snow Wolf', '#f2f2f2'], shooter: ['Ice Archer', '#9fe8ff'], brute: ['Frost Giant', '#7a9ab8'], charger: ['Lance of Winter', '#cff6ff'], caster: ['Blizzard Witch', '#bfe8ff'], swarm: ['Snow Sprites', '#ffffff'] } },
+  mirror: { n: 'Hall of Mirrors', race: 'all', hazard: 'shard', motes: 0.9, props: 0.2, style: 'elemental', obst2: '#e8e8ff',
+    en: { grunt: ['Glass Double', '#e8e8ff'], runner: ['Shard Hound', '#c8d8ff'], shooter: ['Prism Eye', '#ff6fd0'], brute: ['Mirror Knight', '#a8a8c8'], charger: ['Reflection', '#ffffff'], caster: ['Glass Oracle', '#7ff0ff'], swarm: ['Glints', '#ffffff'] } },
+  ember: { n: 'Ember Wastes', race: 'all', hazard: 'fire', motes: 0.7, props: 0.3, style: 'elemental', obst2: '#5a2a1a',
+    en: { grunt: ['Cinder Husk', '#5a3a2a'], runner: ['Flame Hound', '#ff7a2e'], shooter: ['Magma Spitter', '#ff5a2e'], brute: ['Obsidian Brute', '#2a1a1a'], charger: ['Ash Rider', '#8a6a5a'], caster: ['Pyre Witch', '#ffb36b'], swarm: ['Embers', '#ffd36b'] } },
+  sky: { n: 'Cloud Citadel', race: 'all', hazard: 'seal', motes: 1.0, props: 0.2, style: 'construct', obst2: '#f6f4ee',
+    en: { grunt: ['Cloud Sentinel', '#f6f4ee'], runner: ['Wind Sprite', '#bfe8ff'], shooter: ['Thunder Eye', '#fff36b'], brute: ['Sky Colossus', '#c8c8d8'], charger: ['Gale Knight', '#e8f0ff'], caster: ['Storm Caller', '#79b6ff'], swarm: ['Feathers', '#ffffff'] } },
+  drowned: { n: 'Drowned Temple', race: 'all', hazard: 'pit', motes: 0.8, props: 0.3, style: 'undead', obst2: '#2a4a4a',
+    en: { grunt: ['Temple Drowned', '#3a5a5a'], runner: ['Eel Spirit', '#5fd6c8'], shooter: ['Coral Eye', '#ff8ad8'], brute: ['Bell Warden', '#6a5a3a'], charger: ['Tide Knight', '#4fd2c8'], caster: ['Deep Priest', '#7fffd4'], swarm: ['Bubbles', '#bff4ff'] } },
+  throne: { n: 'The Shattered Throne', race: 'all', hazard: 'fire', motes: 1.0, props: 0.1, style: 'elemental', obst2: '#3a2a4a',
+    en: { grunt: ['Throne Knight', '#d8c8ff'], runner: ['Shard Hound', '#ff6fd0'], shooter: ['Crown Eye', '#ffc24a'], brute: ['Fallen Titan', '#4a3a5a'], charger: ['Royal Lancer', '#ffd36b'], caster: ['Court Sorcerer', '#a07bff'], swarm: ['Crown Shards', '#ffffff'] } },
+});
+for (const k in AREAS) { const a = AREAS[k]; if (!a.style) a.style = STYLE[k] || 'spirit'; if (!a.obst) a.obst = '#3a3a4a'; }
+Object.assign(BOSSES, {
+  sen: { n: 'Master Sen', t: 'The Thousand Cuts', q: 'One cut is enough. I will show you a thousand.', area: 'bamboo', hp: 950, r: 19, spd: 140, col: '#e8e2d0', col2: '#2b3f73', kind: 'sword', deco: 'kasa', sig: 'Thousand Cuts: lines of slashes appear, then all cut at once.',
+    phases: [['dash', 'cuts', 'afterimage'], ['dash3', 'cuts', 'waves'], ['cuts', 'afterimage', 'dash3', 'cuts']] },
+  librarian: { n: 'The Drowned Librarian', t: 'Keeper of Sunken Seals', q: 'Shh. You are disturbing the dead.', area: 'archive', hp: 1300, r: 20, spd: 100, col: '#3a5a6a', col2: '#7ff0ff', kind: 'caster', deco: 'book', sig: 'Flood: the water rises in waves you have to dash through.',
+    phases: [['seal', 'rain', 'flood'], ['flood', 'puppets', 'sweep'], ['flood', 'seal', 'spiral', 'pillars']] },
+  marrowmaw: { n: 'Marrowmaw', t: 'The Canyon That Eats', q: '*bones grind like teeth*', area: 'ribs', hp: 1000, r: 32, spd: 110, col: '#ece6d2', col2: '#6a3a2a', kind: 'beast', deco: 'spines', sig: 'Bone Rain: it tears ribs from the canyon and hurls them.',
+    phases: [['dash', 'debris', 'pack'], ['burrow', 'debris', 'dash3'], ['burrow', 'debris', 'spiral', 'pack']] },
+  tide: { n: 'The Hollow Tide', t: 'What Waits Beneath', q: '...come... down...', area: 'abyss', hp: 1400, r: 40, spd: 60, col: '#1a1a22', col2: '#7ff0ff', kind: 'giant', deco: 'eyes', sig: 'Undertow: the sand pulls you toward its maw.',
+    phases: [['pull', 'waves', 'beam'], ['darkness', 'pull', 'pack', 'waves'], ['darkness', 'sweep', 'pull', 'spiral']] },
+  kael: { n: 'Forgemaster Kael', t: 'Smith of Light', q: 'Let me hammer some shape into you.', area: 'foundry', hp: 1000, r: 26, spd: 90, col: '#8a6a4a', col2: '#ffb36b', kind: 'giant', deco: 'hammer', sig: 'Molten Floor: the forge spills burning metal across the arena.',
+    phases: [['slam', 'throw', 'molten'], ['molten', 'bladestorm', 'slam'], ['molten', 'bladestorm', 'waves', 'throw']] },
+  astra: { n: 'Astra', t: 'Reader of Falling Stars', q: 'The stars told me you would come. And fall.', area: 'observatory', hp: 1350, r: 20, spd: 110, col: '#bfe8ff', col2: '#b07bff', kind: 'caster', deco: 'stars', sig: 'Meteor Storm: huge stars fall in a pattern you can read.',
+    phases: [['rain', 'teleport', 'fan'], ['meteor', 'pillars', 'teleport'], ['meteor', 'spiral', 'pillars', 'rain']] },
+  madame: { n: 'Madame Lantern', t: 'The Market Never Closes', q: 'Every soul has a price, darling.', area: 'market', hp: 1000, r: 22, spd: 110, col: '#c43030', col2: '#ffd36b', kind: 'collector', deco: 'lanterns', sig: 'Bargain: lanterns go dark one by one while she sells your shadow.',
+    phases: [['throw', 'clones', 'fan'], ['darkness', 'throw', 'clones'], ['darkness', 'spiral', 'throw', 'clones']] },
+  kite: { n: 'Kite', t: 'Rooftop Phantom', q: 'Catch me if you can. You cannot.', area: 'rooftops', hp: 1300, r: 18, spd: 170, col: '#ffc24a', col2: '#2a2a33', kind: 'sword', deco: 'scarf', sig: 'Parkour: dashes from wall to wall, leaving trails that explode.',
+    phases: [['dash3', 'afterimage', 'fan'], ['afterimage', 'arrowwall', 'dash3'], ['afterimage', 'dash3', 'spiral', 'arrowwall']] },
+  brine: { n: 'Captain Brine', t: 'Lord of the Wreck', q: 'Every storm needs a captain.', area: 'port', hp: 1500, r: 30, spd: 80, col: '#3a4a5a', col2: '#7ff0ff', kind: 'giant', deco: 'anchor', sig: 'Anchor Swing: a huge anchor sweeps the deck on a chain.',
+    phases: [['anchor', 'waves', 'summon'], ['anchor', 'flood', 'pull'], ['anchor', 'flood', 'sweep', 'summon']] },
+  marshal: { n: 'The Winter Marshal', t: 'Commander of the Frozen Dead', q: 'This battle never ended. Take your post.', area: 'frost', hp: 1600, r: 22, spd: 120, col: '#a8c8e8', col2: '#f2f2f2', kind: 'sword', deco: 'crest', sig: 'Frozen Legion: his soldiers rise from the ice as he advances.',
+    phases: [['icefloor', 'dash3', 'arrowwall'], ['summon', 'icefloor', 'waves'], ['icefloor', 'arrowwall', 'dash3', 'summon']] },
+  reflection: { n: 'The Reflection', t: 'You, But Faster', q: 'I know every move you will make.', area: 'mirror', hp: 1600, r: 18, spd: 150, col: '#ffffff', col2: '#ff6fd0', kind: 'sword', deco: 'mirror', sig: 'Mirror Match: it copies your race, your timing, your tricks.',
+    phases: [['mirror', 'clones', 'dash'], ['mirror', 'afterimage', 'clones'], ['mirror', 'clones', 'spiral', 'afterimage']] },
+  pyre: { n: 'Pyreheart', t: 'The Burning Colossus', q: 'EVERYTHING BURNS.', area: 'ember', hp: 2000, r: 38, spd: 60, col: '#2a1a1a', col2: '#ff7a2e', kind: 'giant', deco: 'flames', sig: 'Eruption: the whole floor cracks and spews fire in rings.',
+    phases: [['molten', 'slam', 'waves'], ['molten', 'pillars', 'rain'], ['molten', 'bladestorm', 'pillars', 'waves']] },
+  zephyra: { n: 'Zephyra', t: 'The High Wind', q: 'You cannot fight the sky.', area: 'sky', hp: 1900, r: 20, spd: 140, col: '#e8f0ff', col2: '#79b6ff', kind: 'archer', deco: 'wings', sig: 'Gale Wall: winds sweep the citadel in walls with a single gap.',
+    phases: [['arrowwall', 'fan', 'teleport'], ['gale', 'arrowwall', 'rain'], ['gale', 'arrowwall', 'spiral', 'sweep']] },
+  bell: { n: 'The Bell Below', t: 'Voice of the Drowned Temple', q: '*a toll so deep you feel it in your teeth*', area: 'drowned', hp: 2000, r: 28, spd: 70, col: '#6a5a3a', col2: '#7fffd4', kind: 'caster', deco: 'bell', sig: 'Tolling: each chime freezes time unless you dash through it.',
+    phases: [['clockstop', 'waves', 'flood'], ['clockstop', 'darkness', 'flood'], ['clockstop', 'flood', 'spiral', 'pillars']] },
+  aurelion: { n: 'Aurelion', t: 'The Shattered Sovereign', q: 'You climbed all this way to kneel before me?', area: 'throne', hp: 3400, r: 26, spd: 130, col: '#f2f2f2', col2: '#a07bff', kind: 'sword', deco: 'crown', final: true, sig: 'Sovereign: he uses the techniques of every boss you have beaten.',
+    phases: [['cuts', 'dash3', 'pillars', 'teleport'], ['meteor', 'afterimage', 'boxin', 'anchor', 'clockstop'], ['transform', 'molten', 'gale', 'cuts', 'spiral', 'darkness']] },
+});
+Object.assign(ACT_BOSSES, { bamboo: ['sen'], archive: ['librarian'], ribs: ['marrowmaw'], abyss: ['tide'], foundry: ['kael'], observatory: ['astra'], market: ['madame'], rooftops: ['kite'],
+  port: ['brine'], frost: ['marshal'], mirror: ['reflection'], ember: ['pyre'], sky: ['zephyra'], drowned: ['bell'], throne: ['aurelion'] });
+// act: 0..4 · races: which races can pick it · req: unlock rule
+const REGIONS = [
+  { a: 'lantern', act: 0, races: ['blade'] }, { a: 'bamboo', act: 0, races: ['blade'], req: { act: 0 } },
+  { a: 'bone', act: 0, races: ['mask'] }, { a: 'ribs', act: 0, races: ['mask'], req: { act: 0 } },
+  { a: 'shard', act: 0, races: ['light'] }, { a: 'foundry', act: 0, races: ['light'], req: { act: 0 } },
+  { a: 'downtown', act: 0, races: ['relic'] }, { a: 'market', act: 0, races: ['relic'], req: { act: 0 } },
+  { a: 'citadel', act: 1, races: ['blade'] }, { a: 'archive', act: 1, races: ['blade'], req: { act: 1 } },
+  { a: 'underwood', act: 1, races: ['mask'] }, { a: 'abyss', act: 1, races: ['mask'], req: { act: 1 } },
+  { a: 'bastion', act: 1, races: ['light'] }, { a: 'observatory', act: 1, races: ['light'], req: { act: 1 } },
+  { a: 'subway', act: 1, races: ['relic'] }, { a: 'rooftops', act: 1, races: ['relic'], req: { act: 1 } },
+  { a: 'port', act: 1, races: 'all', req: { act: 0 } },
+  { a: 'spire', act: 2, races: ['blade'] }, { a: 'palace', act: 2, races: ['mask'] }, { a: 'sanctum', act: 2, races: ['light'] }, { a: 'tower', act: 2, races: ['relic'] },
+  { a: 'frost', act: 2, races: 'all', req: { act: 1 } }, { a: 'mirror', act: 2, races: 'all', req: { act: 2 } },
+  { a: 'ember', act: 3, races: 'all' }, { a: 'sky', act: 3, races: 'all' }, { a: 'drowned', act: 3, races: 'all', req: { act: 3 } },
+  { a: 'throne', act: 4, races: 'all' },
+];
+const ACT_NAMES = ['The Outskirts', 'The Heartlands', 'The Inner Sanctum', 'The Deep Realms', 'The Shattered Throne'];
+function regionOk(g) { if (!g.req) return true; if (g.req.act != null) return !!(P.actsCleared && P.actsCleared[g.req.act]); return true; }
+function regionsFor(act) { return REGIONS.filter(g => g.act === act && (g.races === 'all' || g.races.includes(P.race))); }
+function reqText(g) { return g.req && g.req.act != null ? `Defeat an act ${g.req.act + 1} boss to unlock` : ''; }

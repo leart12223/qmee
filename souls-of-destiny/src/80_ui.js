@@ -126,7 +126,7 @@ const INTRO = {
 function introScene() {
   const r = P.race;
   setApp(`<div class="intro" style="--rc:${RACES[r].col}"><div class="eyebrow">${esc(RACES[r].home)}</div><h1 class="h1">${esc(RACES[r].mentor)}</h1><p class="quote">${esc(INTRO[r])}</p>
-    <div class="card"><h3>Controls</h3><p><b>Left side:</b> drag anywhere to move.</p><p><b>Attack:</b> hold to keep attacking the nearest enemy.</p><p><b>${esc(specialName())}:</b> your race special.</p><p><b>Dodge</b> gives a moment of invincibility. <b>Block</b> right as a hit lands for a perfect block.</p><p><b>${esc(ultName())}:</b> fills as you fight.</p>
+    <div class="card"><h3>Controls</h3><p><b>Left side:</b> drag anywhere to move.</p><p><b>Attack:</b> hold to keep attacking the nearest enemy.</p><p><b>${esc(specialName())}:</b> your race special.</p><p><b>Dash</b> makes you invincible for a moment. Dash right as a hit lands for a <b>Flash</b>: time slows, your hits crit, and you get the dash back. Attack straight out of a dash for a <b>dash strike</b>.</p><p><b>${esc(ultName())}:</b> fills as you fight.</p>
     ${r === 'mask' ? '<p>Stand on a fallen enemy and press Special to <b>devour</b> it. Devouring heals you and builds the essence you need to evolve.</p>' : ''}${r === 'light' ? '<p>Walk through floating spirit particles to collect <b>Motes</b>.</p>' : ''}${r === 'relic' ? '<p>Glowing outlines mark objects you can <b>Hurl</b> with your special.</p>' : ''}</div>
     ${btn('inGo', 'Fight', 'btn-pri wide')}</div>`);
   on('inGo', () => { hideScreens(); R = null; startBattle({ area: RACE_ACTS[r][0], room: 'intro', waves: [[{ t: 'grunt' }, { t: 'runner' }, { t: 'grunt' }], [{ t: 'shooter' }, { t: 'grunt' }, { t: 'runner' }, { t: 'grunt' }]], label: 'First steps', onEnd: res => { P.intro = true; if (res.won) P.shards += 40; save(); setApp(`<div class="intro"><h1 class="h1">${res.won ? 'Well fought.' : 'Get up.'}</h1><p class="quote">${esc(RACES[r].mentor)}: "${res.won ? 'Good. Now the real work starts. Take these shards and train.' : 'Everyone falls the first time. Here, take these and train.'}"</p><p>+40 Spirit Shards</p>${btn('inHub', 'Go to the Threshold', 'btn-pri wide')}</div>`); if (!res.won) P.shards += 40; on('inHub', () => showHub()); } }); });
@@ -136,7 +136,7 @@ let HUB_TAB = 'home';
 function showHub(tab) {
   if (!P) return showTitle();
   R = null;
-  if (!E || E.cfg.room !== 'hub') { hideScreens(); startBattle({ area: 'threshold', room: 'hub', label: 'The Threshold', onEnd: () => {} }); }
+  if (!E || E.cfg.room !== 'hub') { hideScreens(); startBattle({ area: 'hub_' + P.race, room: 'hub', label: HUB_NAMES[P.race], onEnd: () => {} }); }
   if (tab && tab !== 'home') openStation(tab);
 }
 const STATION_TITLES = { shop: 'Emporium', chest: 'Spirit Chests', gate: 'Expedition Gate', status: 'Mentor · Training', skills: 'Skill Shrine', power: 'Altar of Awakening', gear: 'Armory', records: 'Record Obelisk', ach: 'Record Obelisk', chars: 'Soul Registry', settings: 'Settings', rift: 'The Rift', practice: 'Practice Yard', look: 'Mirror Pool' };
@@ -170,7 +170,7 @@ function hubHome(b) {
   const r = P.race, ranks = P.maxRank || 0;
   b.innerHTML = `<div class="hero-card" style="--rc:${RACES[r].col}"><div><div class="eyebrow">${esc(RACES[r].mentor)}</div><p class="quote">"${esc(pick(MENTOR_TIPS[r]))}"</p></div></div>
     <div class="actions">
-      <button class="act act-main" id="hRun"><b>Begin Expedition</b><span>${RACE_ACTS[r].map(a => AREAS[a].n).join(' → ')}</span></button>
+      <button class="act act-main" id="hRun"><b>Begin Expedition</b><span>Five acts · ${REGIONS.filter(g => (g.races === 'all' || g.races.includes(r)) && regionOk(g)).length} of ${REGIONS.filter(g => g.races === 'all' || g.races.includes(r)).length} regions unlocked</span></button>
       ${ranks ? `<div class="opt"><label>Danger rank</label><div class="chips">${[0, 1, 2, 3, 4].filter(k => k <= ranks).map(k => `<button class="chip ${(P.rank || 0) === k ? 'on' : ''}" data-rank="${k}">${k === 0 ? 'Normal' : 'Rank ' + k}</button>`).join('')}</div><p class="fine">Higher ranks: tougher enemies, more shards.</p></div>` : ''}
       <button class="act" id="hEnd"><b>The Rift</b><span>Endless waves · best: wave ${P.stats.endlessWave}</span></button>
       <button class="act" id="hPrac"><b>Practice</b><span>Dummies and weak enemies, no damage taken</span></button>
@@ -269,7 +269,7 @@ function chooseMark() {
 function hubGear(b) {
   const slots = [['armor', 'Armour'], ['weapon', 'Race weapon'], ['charm', 'Charm'], ['relic', 'Artefact']];
   b.innerHTML = slots.map(([s, n]) => { const own = ITEMS.filter(i => i.slot === s && P.items.includes(i.id) && (!i.race || i.race === P.race));
-    return `<h3 class="h3">${n}</h3><div class="gear">${own.length ? own.map(i => `<button class="gitem ${P.equip[s] === i.id ? 'on' : ''}" data-eq="${s}:${i.id}"><b>${esc(i.n)}</b><span>${esc(i.d)}</span></button>`).join('') : '<p class="muted">Nothing yet. Find gear on expeditions, buy it at the Emporium or win it from Spirit Chests.</p>'}</div>`; }).join('')
+    return `<h3 class="h3">${n}</h3><div class="gear">${own.length ? own.map(i => `<button class="gitem ${P.equip[s] === i.id ? 'on' : ''}" data-eq="${s}:${i.id}"><b>${esc(i.n)}</b><span>${esc(i.d)}</span>${i.set ? `<small class="setinfo">${esc(setInfo(i))}</small>` : ''}</button>`).join('') : '<p class="muted">Nothing yet. Find gear on expeditions, buy it at the Emporium or win it from Spirit Chests.</p>'}</div>`; }).join('')
     + `<p class="fine">Tap equipped gear again to unequip. Found ${P.items.length} of ${ITEMS.filter(i => !i.race || i.race === P.race).length} pieces.</p>`;
   onAll('[data-eq]', e => { const [s, id] = e.dataset.eq.split(':'); P.equip[s] = P.equip[s] === id ? null : id; save(); showHub('gear'); });
 }
@@ -296,9 +296,10 @@ function hubChars(b) {
 function hubSettings(b) {
   const S = SV.settings;
   b.innerHTML = `<div class="opt"><label>Sound</label><div class="chips"><button class="chip ${S.sound ? 'on' : ''}" data-set="sound:1">On</button><button class="chip ${!S.sound ? 'on' : ''}" data-set="sound:0">Off</button></div></div>
+    <div class="opt"><label>Music</label><div class="chips"><button class="chip ${S.music !== false ? 'on' : ''}" data-set="music:1">On</button><button class="chip ${S.music === false ? 'on' : ''}" data-set="music:0">Off</button></div></div>
     <div class="opt"><label>Screen shake</label><div class="chips"><button class="chip ${S.shake ? 'on' : ''}" data-set="shake:1">On</button><button class="chip ${!S.shake ? 'on' : ''}" data-set="shake:0">Off</button></div></div>
     <h3 class="h3">Danger zone</h3><p class="muted">Deletes every character, unlock and record on this device.</p>${btn('rsBtn', 'Reset all progress', 'btn-hot')}<p id="rsNote" class="fine"></p>`;
-  onAll('[data-set]', e => { const [k, v] = e.dataset.set.split(':'); S[k] = v === '1'; save(); if (k === 'sound' && !S[k]) { SFX.stopAmbient(); } openStation('settings'); });
+  onAll('[data-set]', e => { const [k, v] = e.dataset.set.split(':'); S[k] = v === '1'; save(); if (k === 'sound' && !S[k]) { SFX.stopAmbient(); SFX.stopSong(); } if (k === 'music') { if (!S[k]) SFX.stopSong(); else if (E) SFX.play(E.cfg.area, 0); } openStation('settings'); });
   b.insertAdjacentHTML('beforeend', btn('toTitle', 'Title screen', 'btn-ghost wide'));
   on('toTitle', () => { $('#scr').hidden = true; leaveHubWorld(); showTitle(); });
   let armed = false; on('rsBtn', () => { if (!armed) { armed = true; $('#rsBtn').textContent = 'Tap again to delete everything'; $('#rsNote').textContent = 'This cannot be undone.'; return; } $('#scr').hidden = true; leaveHubWorld(); resetSave(); showTitle(); });
@@ -310,7 +311,7 @@ function showMap() {
     const T = NODE[nd.type], hidden = nd.type === 'rare' && !hasFlag('echo') && P.race === 'mask' ? false : false, show = nd.type === 'rare' && !(P.race === 'mask' && hasFlag('echo')) ? NODE.event : T;
     const can = av.includes(nd.id), cur = R.at === nd.id;
     return `<div class="mcell ${nd.col === 1.5 ? 'wide' : ''}"><button class="mnode ${can ? 'can' : ''} ${nd.done ? 'done' : ''} ${cur ? 'cur' : ''}" style="--nc:${show[2]}" data-node="${nd.id}" ${can ? '' : 'disabled'} aria-label="${show[1]}"><i>${show[0]}</i><span>${show[1]}</span></button></div>`; }).join('')}</div>`).join('');
-  setApp(`<div class="map" style="--ac:${area.acc}"><div class="map-h"><div><div class="eyebrow">Act ${R.act + 1} of 3${R.rank ? ' · Rank ' + R.rank : ''}</div><h1 class="h1">${esc(area.n)}</h1></div><button class="btn btn-sm btn-ghost" id="mBuild">Build</button></div>
+  setApp(`<div class="map" style="--ac:${area.acc}"><div class="map-h"><div><div class="eyebrow">Act ${R.act + 1} of 5 · ${ACT_NAMES[R.act]}${R.rank ? ' · Rank ' + R.rank : ''}</div><h1 class="h1">${esc(area.n)}</h1></div><button class="btn btn-sm btn-ghost" id="mBuild">Build</button></div>
     <div class="runbar"><span>HP <b>${Math.ceil(R.hp)}/${st.maxHp}</b></span><span>Gold <b>${R.gold}</b></span><span>Echoes <b>${R.ups.length}</b></span>${P.race === 'mask' ? `<span>Essence <b>+${R.essence}</b></span>` : ''}</div>
     <div class="mgrid">${rowsHTML}</div>
     <p class="fine tc">Pick a connected room. Elites are harder but drop better rewards.</p>
