@@ -1,6 +1,7 @@
 // ================= INTERFACE =================
 function toast(msg) { const box = $('#toasts'); if (!box) return; while (box.children.length >= 3) box.firstChild.remove(); const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; box.appendChild(t); setTimeout(() => t.classList.add('out'), 2400); setTimeout(() => t.remove(), 2900); }
-function setApp(html) { $('#scr').hidden = true; const a = $('#app'); a.hidden = false; a.innerHTML = html; window.scrollTo(0, 0); bindPreviews(a); }
+function leaveHubWorld() { if (E && E.cfg.room === 'hub') { endBattleUI(); E = null; SFX.stopAmbient(); } }
+function setApp(html) { leaveHubWorld(); $('#scr').hidden = true; const a = $('#app'); a.hidden = false; a.innerHTML = html; window.scrollTo(0, 0); bindPreviews(a); }
 function setScr(html) { const s = $('#scr'); s.hidden = false; s.innerHTML = `<div class="scr-in">${html}</div>`; bindPreviews(s); }
 function hideScreens() { $('#app').hidden = true; $('#scr').hidden = true; }
 const btn = (id, label, cls = '') => `<button class="btn ${cls}" id="${id}">${label}</button>`;
@@ -54,8 +55,8 @@ function creationLook(editing) {
     $('#pvCre')._ch = ch;
     const nm = $('#crName'); if (nm) nm.oninput = e => (ch.name = e.target.value.trim());
     onAll('[data-k]', b => { const k = b.dataset.k; L[k] = b.dataset.v; if (k === 'gender' && !editing) { L.hair = b.dataset.v === 'Female' ? 'Long' : b.dataset.v === 'Male' ? 'Spiky' : 'Messy'; } const y = scrollY; draw(); scrollTo(0, y); if (editing) save(); });
-    on('crBack', () => (editing ? showHub('look') : showTitle()));
-    on('crNext', () => { if (editing) { save(); return showHub('look'); } if (!ch.name) { ch.name = pick(['Akira', 'Rin', 'Kaede', 'Soren', 'Mio', 'Daichi', 'Yue', 'Ren']); } creationRace(); });
+    on('crBack', () => (editing ? showHub() : showTitle()));
+    on('crNext', () => { if (editing) { save(); return showHub(); } if (!ch.name) { ch.name = pick(['Akira', 'Rin', 'Kaede', 'Soren', 'Mio', 'Daichi', 'Yue', 'Ren']); } creationRace(); });
   };
   draw();
 }
@@ -134,16 +135,26 @@ function introScene() {
 let HUB_TAB = 'home';
 function showHub(tab) {
   if (!P) return showTitle();
-  R = null; HUB_TAB = tab || HUB_TAB || 'home';
-  const tabs = [['home', 'Expedition'], ['status', 'Status'], ['skills', 'Skills'], ['power', 'Power'], ['gear', 'Gear'], ['look', 'Look'], ['records', 'Records'], ['ach', 'Trophies'], ['chars', 'Characters'], ['settings', 'Settings']];
-  setApp(`<header class="hub-h" style="--rc:${RACES[P.race].col}">${previewCanvas('pvHub', 64, 72, '')}<div class="hub-id"><div class="hub-name">${esc(P.name)}</div><div class="hub-sub">${RACES[P.race].n} · ${stageLabel()}</div></div><div class="shards"><b>${P.shards}</b><span>shards</span></div></header>
-    <nav class="tabs">${tabs.map(([k, l]) => `<button class="tab ${HUB_TAB === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</nav>
-    <main id="hubBody"></main>`);
-  onAll('[data-tab]', b => showHub(b.dataset.tab));
-  const body = $('#hubBody');
-  ({ home: hubHome, status: hubStatus, skills: hubSkills, power: hubPower, gear: hubGear, look: () => creationLook(true), records: hubRecords, ach: hubAch, chars: hubChars, settings: hubSettings })[HUB_TAB](body);
-  bindPreviews($('#app'));
+  R = null;
+  if (!E || E.cfg.room !== 'hub') { hideScreens(); startBattle({ area: 'threshold', room: 'hub', label: 'The Threshold', onEnd: () => {} }); }
+  if (tab && tab !== 'home') openStation(tab);
 }
+const STATION_TITLES = { gate: 'Expedition Gate', status: 'Mentor · Training', skills: 'Skill Shrine', power: 'Altar of Awakening', gear: 'Armory', records: 'Record Obelisk', ach: 'Record Obelisk', chars: 'Soul Registry', settings: 'Settings', rift: 'The Rift', practice: 'Practice Yard', look: 'Mirror Pool' };
+function openStation(id) {
+  if (id === 'look') return creationLook(true);
+  if (!E || E.cfg.room !== 'hub') return showHub(id);
+  E.paused = true; E.joy = { on: false }; E.btn.atk = false;
+  HUB_TAB = id;
+  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="stClose">‹ Back</button><h2>${esc(STATION_TITLES[id] || '')}</h2><div class="shards"><b>${P.shards}</b><span>shards</span></div></div><main id="hubBody"></main>`);
+  on('stClose', closeStation);
+  const body = $('#hubBody');
+  const fn = { gate: hubHome, status: hubStatus, skills: hubSkills, power: hubPower, gear: hubGear, records: b => { hubRecords(b); const d = document.createElement('div'); b.appendChild(d); d.innerHTML = '<h3 class="h3">Trophies</h3>'; const e2 = document.createElement('div'); b.appendChild(e2); hubAch(e2); }, ach: hubAch, chars: hubChars, settings: hubSettings,
+    rift: b => { b.innerHTML = `<p class="quote" style="--rc:#ff6fd0">A wound in the world. Things keep crawling out of it, stronger every time.</p><div class="statgrid"><div><span>Your best wave</span><b>${P.stats.endlessWave}</b></div><div><span>Rift kills</span><b>${P.stats.endlessKills}</b></div></div><p class="muted">Endless waves. Elites every 5 waves, a boss every 10. You pick an Echo every second wave.</p>${btn('rfGo', 'Enter the Rift', 'btn-pri wide')}`; on('rfGo', () => startEndless()); },
+    practice: b => { b.innerHTML = `<p class="muted">Training dummies and weak enemies. You can't be hurt here. Leave from the pause menu.</p>${btn('prGo', 'Start practising', 'btn-pri wide')}`; on('prGo', () => startPractice()); } }[id];
+  if (fn) fn(body);
+  bindPreviews($('#scr'));
+}
+function closeStation() { $('#scr').hidden = true; $('#scr').innerHTML = ''; if (E && E.cfg.room === 'hub') { E.paused = false; E.last = performance.now(); } else showHub(); }
 function stageLabel() {
   if (P.race === 'blade') return ['Sealed blade', 'Unsheathe', 'Ascension'][P.blade.stage];
   if (P.race === 'mask') return MASK_STAGES[P.mask.stage].n + (P.mask.eclipse ? ' · Eclipse' : '') + (P.mask.path ? ' · ' + MASK_PATHS[P.mask.path].n : '');
@@ -166,8 +177,8 @@ function hubHome(b) {
       <button class="act" id="hPrac"><b>Practice</b><span>Dummies and weak enemies, no damage taken</span></button>
     </div>
     <div class="card"><h3>Your build</h3><p>${ATTR.map(k => `${ATTR_N[k]} <b>${attrVal(k)}</b>`).join(' · ')}</p><p class="muted">Special: ${esc(SPECIALS[r][P.special])} · Ultimate: ${esc(ultName())}</p></div>`;
-  on('hRun', () => startRun(P.rank || 0)); on('hEnd', () => startEndless()); on('hPrac', () => startPractice());
-  onAll('[data-rank]', e => { P.rank = +e.dataset.rank; save(); showHub('home'); });
+  on('hRun', () => { $('#scr').hidden = true; leaveHubWorld(); startRun(P.rank || 0); }); on('hEnd', () => startEndless()); on('hPrac', () => startPractice());
+  onAll('[data-rank]', e => { P.rank = +e.dataset.rank; save(); openStation('gate'); });
 }
 function hubStatus(b) {
   const st = calcStats();
@@ -279,16 +290,18 @@ function hubChars(b) {
     <div class="chars">${SV.chars.map((c, i) => `<button class="charc ${i === SV.active ? 'on' : ''}" data-ch="${i}" style="--rc:${RACES[c.race].col}">${previewCanvas('pvC' + i, 70, 80)}<b>${esc(c.name)}</b><small>${RACES[c.race].n}</small></button>`).join('')}</div>
     ${SV.chars.length < SV.slots ? btn('chNew', 'Create a new character', 'btn-pri wide') : ''}`;
   SV.chars.forEach((c, i) => { const cv = $('#pvC' + i); if (cv) cv._ch = c; });
-  onAll('[data-ch]', e => { SV.active = +e.dataset.ch; P = SV.chars[SV.active]; save(); showHub('home'); });
-  on('chNew', () => creationLook(false));
+  onAll('[data-ch]', e => { SV.active = +e.dataset.ch; P = SV.chars[SV.active]; save(); $('#scr').hidden = true; leaveHubWorld(); showHub(); });
+  on('chNew', () => { $('#scr').hidden = true; creationLook(false); });
 }
 function hubSettings(b) {
   const S = SV.settings;
   b.innerHTML = `<div class="opt"><label>Sound</label><div class="chips"><button class="chip ${S.sound ? 'on' : ''}" data-set="sound:1">On</button><button class="chip ${!S.sound ? 'on' : ''}" data-set="sound:0">Off</button></div></div>
     <div class="opt"><label>Screen shake</label><div class="chips"><button class="chip ${S.shake ? 'on' : ''}" data-set="shake:1">On</button><button class="chip ${!S.shake ? 'on' : ''}" data-set="shake:0">Off</button></div></div>
     <h3 class="h3">Danger zone</h3><p class="muted">Deletes every character, unlock and record on this device.</p>${btn('rsBtn', 'Reset all progress', 'btn-hot')}<p id="rsNote" class="fine"></p>`;
-  onAll('[data-set]', e => { const [k, v] = e.dataset.set.split(':'); S[k] = v === '1'; save(); showHub('settings'); });
-  let armed = false; on('rsBtn', () => { if (!armed) { armed = true; $('#rsBtn').textContent = 'Tap again to delete everything'; $('#rsNote').textContent = 'This cannot be undone.'; return; } resetSave(); showTitle(); });
+  onAll('[data-set]', e => { const [k, v] = e.dataset.set.split(':'); S[k] = v === '1'; save(); if (k === 'sound' && !S[k]) { SFX.stopAmbient(); } openStation('settings'); });
+  b.insertAdjacentHTML('beforeend', btn('toTitle', 'Title screen', 'btn-ghost wide'));
+  on('toTitle', () => { $('#scr').hidden = true; leaveHubWorld(); showTitle(); });
+  let armed = false; on('rsBtn', () => { if (!armed) { armed = true; $('#rsBtn').textContent = 'Tap again to delete everything'; $('#rsNote').textContent = 'This cannot be undone.'; return; } $('#scr').hidden = true; leaveHubWorld(); resetSave(); showTitle(); });
 }
 // ----- map -----
 function showMap() {

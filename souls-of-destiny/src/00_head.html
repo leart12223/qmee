@@ -123,6 +123,8 @@ canvas.pv { display: block; max-width: 100%; }
 .cb-blk { width: 58px; height: 58px; right: 92px; bottom: 82px; }
 .cb-ult { width: 64px; height: 64px; right: 84px; bottom: 156px; border-color: var(--gold); font-size: 10px; }
 .cb-ult.ready { background: rgba(255,194,74,.45); box-shadow: 0 0 18px var(--gold); animation: pulse 1s infinite; }
+.cb-use { font-size: 12px; } .cb-use.ready { background: rgba(255,59,92,.55); box-shadow: 0 0 18px var(--pri); }
+.ph { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 2px solid var(--rc); } .ph h2 { flex: 1; font-size: 20px; min-width: 0; }
 .bcry { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-family: var(--fd); font-weight: 700; font-size: clamp(22px, 7vw, 40px); color: #fff; text-shadow: 0 2px 0 #000, 0 0 20px var(--pri); opacity: 0; transform: scale(.8); transition: opacity .25s, transform .3s; pointer-events: none; padding: 0 20px; }
 .bcry.show { opacity: 1; transform: scale(1); }
 #toasts { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + 60px); z-index: 60; display: grid; gap: 6px; width: min(90vw, 400px); pointer-events: none; }

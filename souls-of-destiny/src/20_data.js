@@ -160,6 +160,7 @@ const AREAS = {
     en: { grunt: ['Platform Ghoul', '#a8a090'], runner: ['Tunnel Rat', '#7a6a5a'], shooter: ['Signal Wisp', '#ff8a2e'], brute: ['Train Hulk', '#5a5a5a'], charger: ['Rail Rider', '#c8b08a'], caster: ['Fuse Witch', '#ffe36b'], swarm: ['Spark Bugs', '#ffd36b'] } },
   tower: { n: 'Resonant Tower', race: 'relic', floor: '#1a1a26', floor2: '#1e1e2c', line: '#2c2c40', acc: '#a07bff', obst: '#2f2f48', obst2: '#5a5a8a', hazard: 'wire', motes: 0.6, props: 0.8,
     en: { grunt: ['Echo Servant', '#c8c8ff'], runner: ['Glass Doll', '#ffe7ff'], shooter: ['Ledger Shade', '#a07bff'], brute: ['Clock Golem', '#8a7a5a'], charger: ['Cane Butler', '#3a3a5a'], caster: ['Ink Witch', '#5a3aff'], swarm: ['Paper Cranes', '#ffffff'] } },
+  threshold: { n: 'The Threshold', race: null, floor: '#2a2a36', floor2: '#2e2e3b', line: '#3a3a4a', acc: '#ffc24a', obst: '#3a3a4a', obst2: '#5a5a6e', hazard: 'seal', motes: 0.4, props: 0, en: {} },
   rift: { n: 'The Rift', race: null, floor: '#151320', floor2: '#191626', line: '#2a2540', acc: '#ff6fd0', obst: '#2a2540', obst2: '#4a3f70', hazard: 'fire', motes: 0.8, props: 0.6,
     en: { grunt: ['Rift Walker', '#c8b8ff'], runner: ['Rift Hound', '#ff6fd0'], shooter: ['Rift Eye', '#7ff0ff'], brute: ['Rift Titan', '#6a5a9a'], charger: ['Rift Lancer', '#ffc24a'], caster: ['Rift Seer', '#ff5470'], swarm: ['Rift Mites', '#ffffff'] } },
 };
