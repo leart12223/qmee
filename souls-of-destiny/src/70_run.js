@@ -50,7 +50,7 @@ function makeWaves(act, elite) {
   const pools = [['grunt', 'runner', 'shooter', 'swarm'], ['grunt', 'runner', 'shooter', 'charger', 'caster', 'swarm'], ['grunt', 'shooter', 'charger', 'caster', 'brute', 'runner']];
   const pool = pools[Math.min(2, act)], n = act === 0 ? 2 : 3, waves = [];
   for (let w = 0; w < n; w++) {
-    const cnt = randi(3, 5) + act * 2 + (R ? R.rank : 0), list = [];
+    const cnt = randi(3, 5) + Math.round(act * 1.3) + (R ? R.rank : 0), list = [];
     for (let i = 0; i < cnt; i++) { const t = pick(pool); list.push({ t }); if (t === 'swarm') list.push({ t: 'swarm' }, { t: 'swarm' }); }
     if (act >= 1 && w === n - 1) list.push({ t: 'brute' });
     waves.push(list);

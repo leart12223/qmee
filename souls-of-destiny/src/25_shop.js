@@ -5,7 +5,7 @@ const TRACKS = {
   vitality: { n: 'Vitality', d: 'More health, tougher defence, quicker on your feet.', a: ['end', 'spd'], col: '#5fe08a', icon: '✚' },
   spirit: { n: 'Spirit', d: 'Stronger abilities, a bigger resource pool and faster cooldowns.', a: ['rei', 'ctl'], col: '#79b6ff', icon: '✦' },
 };
-const trackCost = lvl => 40 + lvl * 32 + Math.max(0, lvl - 6) * 30;
+const trackCost = lvl => Math.round(50 + lvl * 38 + Math.pow(Math.max(0, lvl - 8), 1.6) * 22);
 
 // Cosmetics: pure looks, no stats.
 const COSMETICS = [

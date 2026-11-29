@@ -253,6 +253,7 @@ function hubSkills(b) {
 // ----- engine hooks for the new mods -----
 { const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) {
   if (!E || !e || e.hp <= 0 || e.t === 'decoy') return he(e, base, kind, o);
+  if (o.dot) return he(e, base, kind, o);
   const m = E.m, p = E.p; let k = 1;
   if (e.boss) k += m.bossDmg; if (e.elite) k += m.eliteDmg;
   if (m.statusDmg && e.st && (e.st.burn > 0 || e.st.chill > 0 || e.st.shock > 0 || e.st.bleed > 0 || e.st.frozen > 0)) k += m.statusDmg;
@@ -260,10 +261,10 @@ function hubSkills(b) {
   if (m.firstHit && !e.touched) k += m.firstHit; e.touched = true;
   if (m.flashDmg && p.flashT > 0) k += m.flashDmg; if (m.formDmg && p.form) k += m.formDmg;
   if (m.goldDmg && R) k += Math.min(0.25, R.gold / 100 * 0.01 * m.goldDmg);
-  if (m.comboDmg) { p.combo = E.t - (p.comboT || 0) < 1.2 ? Math.min(10, (p.combo || 0) + 1) : 0; p.comboT = E.t; k += m.comboDmg * p.combo / 10; }
+  if (m.comboDmg) { p.rhythm = E.t - (p.rhythmT || 0) < 1.2 ? Math.min(10, (p.rhythm || 0) + 1) : 0; p.rhythmT = E.t; k += m.comboDmg * p.rhythm / 10; }
   if (m.crowdDmg) { let c = 0; for (const q of E.enemies) if (q.hp > 0 && !q.boss && dist(q, p) < 160) c++; k += Math.min(6, c) * m.crowdDmg; }
   if (m.soloDmg && E.enemies.filter(q => q.hp > 0 && q.t !== 'decoy').length === 1) k += m.soloDmg;
-  E._crit = false; const d = he(e, base * k, kind, o); const crit = E._crit;
+  k = 1 + softCap(k - 1, 0.6); E._crit = false; const d = he(e, base * k, kind, o); const crit = E._crit;
   if (d && crit) { if (m.critHeal) heal(m.critHeal); if (m.critBoom && !o.noBoom) { for (const q of E.enemies) if (q !== e && q.hp > 0 && dist(q, e) < 70) hitEnemy(q, m.critBoom, 'spirit', { sfx: false, noBoom: true, noGain: true, src: 'Critical bursts' }); fxRing(e.x, e.y, 70, '#ffd23f', 0.25, 2); } }
   if (d && m.chainShock && e.st && e.st.shock > 0 && !o.noChain) { const t = nearestEnemy(e.x, e.y, 160, q => q !== e); if (t) { fxLine(e.x, e.y, t.x, t.y, '#fff36b', 2, 0.12); hitEnemy(t, m.chainShock, 'spirit', { sfx: false, noChain: true, noGain: true, src: 'Lightning arcs' }); } }
   if (d && m.echoStrike && !o.echo) { p.echoN = (p.echoN || 0) + 1; if (p.echoN >= m.echoStrike) { p.echoN = 0; setTimeout(() => { if (E && e.hp > 0) { hitEnemy(e, base * k * 0.5, kind, { echo: true, sfx: false, noGain: true, src: 'Repeated blows' }); fxRing(e.x, e.y, e.r + 10, '#c9cfe8', 0.2, 2); } }, 120); } }
@@ -285,7 +286,7 @@ function hubSkills(b) {
   if (!E._init2) { E._init2 = true; if (m.startShield) p.shieldHp = m.startShield; }
   if (m.stormcall) { E.stormT = (E.stormT == null ? 4 : E.stormT) - dt; if (E.stormT <= 0) { E.stormT = 4; const t = nearestEnemy(p.x, p.y, 420); if (t) { fxLine(t.x, t.y - 300, t.x, t.y, '#fff36b', 4, 0.2); fxRing(t.x, t.y, 40, '#fff36b', 0.3, 3); hitEnemy(t, m.stormcall, 'spirit', { sfx: false, noGain: true, src: 'Stormcall' }); applySt(t, 'shock'); if (SFX.elem) SFX.elem('lightning'); } } }
 }; }
-{ const at = attack; attack = function () { const r = at(); if (E && E.m.bladeWave && E.p && !E.done && E.cfg.room !== 'hub') { const p = E.p; p.bwN = (p.bwN || 0) + 1; if (p.bwN >= E.m.bladeWave) { p.bwN = 0; fireShot(p.face, { dmg: 16, spd: 520, r: 10, kind: 'wave', col: '#e8f0ff', life: 0.6, pierce: 3, kindDmg: 'melee' }); } } return r; }; }
+{ const at = attack; attack = function () { const cd0 = E && E.p ? E.p.atkCd : 0; const r = at(); if (E && E.m.bladeWave && E.p && !E.done && E.cfg.room !== 'hub' && E.p.atkCd > cd0 + 0.01) { const p = E.p; p.bwN = (p.bwN || 0) + 1; if (p.bwN >= E.m.bladeWave) { p.bwN = 0; fireShot(p.face, { dmg: 16, spd: 520, r: 10, kind: 'wave', col: '#e8f0ff', life: 0.6, pierce: 3, kindDmg: 'melee' }); } } return r; }; }
 // shield ring on the player
 { const dp = drawPlayer; drawPlayer = function (x) { dp(x); const p = E.p; if (p.shieldHp > 0) { x.strokeStyle = 'rgba(160,220,255,.7)'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 10, 26, 0, 7); x.stroke(); } }; }
 // race weapons (6 more per race)

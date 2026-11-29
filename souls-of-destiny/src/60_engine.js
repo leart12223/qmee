@@ -146,7 +146,7 @@ function hitEnemy(e, base, kind, o = {}) {
   let crit = st.crit + (e.hp < e.maxHp * 0.5 ? m.woundCrit + (hasFlag('echo') ? 0.08 : 0) : 0);
   if (e.st.mark > 0 && P.race === 'relic' && P.relic.object === 'glasses') crit = 1;
   if (P.race === 'light' && P.light.mark === 'prob') crit += 0;
-  const isCrit = o.crit || p.flashT > 0 || chance(crit);
+  const isCrit = !o.noCrit && (o.crit || p.flashT > 0 || chance(crit));
   let d = base * mul * (isCrit ? st.critDmg + (P.race === 'light' && P.light.mark === 'prob' ? 1.5 : 0) : (P.race === 'light' && P.light.mark === 'prob' ? 0.85 : 1));
   if (m.execute && e.hp < e.maxHp * 0.25) d *= 2;
   if (m.shatter && e.st.frozen > 0) d *= 3;
@@ -223,7 +223,7 @@ function killEnemy(e) {
   if (P.race === 'mask' && !e.boss) E.corpses.push({ x: e.x, y: e.y, r: e.r, t: 6, col: e.col, elite: e.elite });
   if (P.race === 'light') { for (let i = 0; i < (e.elite ? 4 : 1); i++) E.motes.push({ x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 0.6, t: 0, drop: true }); }
   if (P.race === 'relic' && m.killProp && !e.boss) E.props.push({ x: e.x, y: e.y, r: 9, kind: 'shard', hp: 10, maxHp: 10, temp: 12 });
-  if (e.boss) onBossDown(e);
+  if (e.boss && e.bid) onBossDown(e);
 }
 function blast(x, y, r, dmg, col, kind = 'spirit', from = 'p') {
   fxRing(x, y, r, col, 0.35, 4); fxBurst(x, y, col, 10, 200);
@@ -623,8 +623,8 @@ function enemiesStep(dt) {
     e.flash -= dt; if (e.hitT > 0) e.hitT -= dt;
     const s = e.st;
     // statuses
-    if (s.burn) { s.burn.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 15 === 0) hitEnemy(e, 2.5 * s.burn.stk, 'spirit', { sfx: false, noGain: true, noStatus: true, src: 'Burn' }); if (s.burn.t <= 0) s.burn = null; }
-    if (s.bleed) { s.bleed.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 20 === 0) hitEnemy(e, 2 * s.bleed.stk, 'melee', { sfx: false, noGain: true, noStatus: true, src: 'Bleed' }); if (s.bleed && s.bleed.t <= 0) s.bleed = null; }
+    if (s.burn) { s.burn.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 20 === 0) hitEnemy(e, 1.4 * s.burn.stk, 'spirit', { sfx: false, noGain: true, noStatus: true, noCrit: true, dot: true, src: 'Burn' }); if (s.burn.t <= 0) s.burn = null; }
+    if (s.bleed) { s.bleed.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 30 === 0) hitEnemy(e, 1.2 * s.bleed.stk, 'melee', { sfx: false, noGain: true, noStatus: true, noCrit: true, dot: true, src: 'Bleed' }); if (s.bleed && s.bleed.t <= 0) s.bleed = null; }
     if (e.hp <= 0) continue;
     if (s.chillT > 0) { s.chillT -= dt; if (s.chillT <= 0) s.chill = 0; }
     ['frozen', 'shock', 'slow', 'root', 'confuse', 'blind', 'stun', 'mark'].forEach(k => { if (s[k] > 0) s[k] -= dt; });

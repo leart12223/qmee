@@ -186,4 +186,4 @@ function bossStep(b, dt, spdMul) {
 // defeat line
 { const od = onBossDown; onBossDown = function (b) { od(b); if (E.bosses.every(q => q.hp <= 0)) { const l = bossLine(b, 2); if (l) E.cine = { t: 1.8, max: 1.8, name: BOSSES[b.bid].n, line: l, sub: 'DEFEATED', col: '#ffd36b' }; E.darkT = 0; E.hazards = E.hazards.filter(h => !h.fin); } }; }
 // longer, proper boss fights: more health (the final boss most of all)
-{ const sb = spawnBoss; spawnBoss = function (id, extra) { const n0 = E.bosses.length; sb(id, extra); const B = BOSSES[id], m = id === 'aurelion' ? 2.6 : B.trial ? 1.5 : B.rare ? 1.9 : 1.85; for (const b of E.bosses.slice(n0)) { b.maxHp *= m; b.hp = b.maxHp; } }; }
+{ const sb = spawnBoss; spawnBoss = function (id, extra) { const n0 = E.bosses.length; sb(id, extra); const B = BOSSES[id], T = bossTarget(id); for (const b of E.bosses.slice(n0)) { b.maxHp *= T.hp / B.hp; b.hp = b.maxHp; b.dmg = T.dmg; } }; }

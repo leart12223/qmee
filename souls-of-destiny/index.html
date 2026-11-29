@@ -166,6 +166,10 @@ canvas.pv { display: block; max-width: 100%; }
 @media (prefers-reduced-motion: reduce) { .mnode.can, .cb-ult.ready { animation: none; } }
 .branches{display:grid;gap:10px}.branch{background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px}.branch h4{margin:2px 4px 6px;font:800 12px 'Chakra Petch',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#ffd36b}.node.lock{opacity:.5}.setinfo{display:block;color:#ffd36b;font-size:10px;margin-top:3px}
 .dbar{display:grid;grid-template-columns:1fr 1.2fr auto;gap:8px;align-items:center;font-size:12px;margin:4px 0}.dbar i{display:block;height:8px;border-radius:4px}.dbar b{font:700 11px 'Chakra Petch',sans-serif;color:#c9cfe8}.heatline{color:#ff9b5a;font-weight:700}.act.resume{border-color:#5fe08a!important;box-shadow:0 0 0 1px #5fe08a inset}.act.daily{border-color:#ffc24a!important}.opt.heat label{color:#ff9b5a}
+.lvbox{background:rgba(255,194,74,.07);border:1px solid rgba(255,194,74,.3);border-radius:12px;padding:10px;margin:10px 0}.lvh{display:flex;justify-content:space-between;font:700 13px 'Chakra Petch',sans-serif;color:#ffd36b}.lvbar{height:8px;background:rgba(0,0,0,.4);border-radius:4px;margin:6px 0;overflow:hidden}.lvbar i{display:block;height:100%;background:linear-gradient(90deg,#ffc24a,#ff7a2e)}.lvup{margin:4px 0;font-size:12px}.lvup b{color:#ffd36b}
+.cb-item{width:52px;height:52px;right:186px;bottom:16px;border-color:rgba(255,255,255,.2);font-size:18px;display:flex;flex-direction:column;align-items:center;justify-content:center}.cb-item small{font-size:9px;opacity:.8}.cb-item.empty{opacity:.4}
+.plus{color:#ffc24a;font-style:normal}.gitem.fg{border-left:3px solid var(--rr)}.conslist{margin:4px 16px}
+.lore-p{font-family:Inter,sans-serif;line-height:1.6;font-size:15px;color:#e4e6f0}.lore-p.small{font-size:13px;color:#c9cfe8}.intro.lore .h1{margin-bottom:12px}.rg-lore{display:block;font-style:italic;font-size:11px;opacity:.75;margin-top:4px}.bio{font-style:italic;color:#c9cfe8;font-size:13px;max-width:520px}.lorecard.locked{opacity:.45}.lorecard h3 small{font-weight:500;opacity:.7}
 </style>
 <div id="app"></div>
 <div id="battle" hidden><canvas id="bcv"></canvas><button id="bPause" aria-label="Pause">II</button><div id="bBtns"></div><div class="bcry" id="bCry"></div></div>
@@ -766,7 +770,7 @@ const TRACKS = {
   vitality: { n: 'Vitality', d: 'More health, tougher defence, quicker on your feet.', a: ['end', 'spd'], col: '#5fe08a', icon: '✚' },
   spirit: { n: 'Spirit', d: 'Stronger abilities, a bigger resource pool and faster cooldowns.', a: ['rei', 'ctl'], col: '#79b6ff', icon: '✦' },
 };
-const trackCost = lvl => 40 + lvl * 32 + Math.max(0, lvl - 6) * 30;
+const trackCost = lvl => Math.round(50 + lvl * 38 + Math.pow(Math.max(0, lvl - 8), 1.6) * 22);
 
 // Cosmetics: pure looks, no stats.
 const COSMETICS = [
@@ -2300,7 +2304,7 @@ function hitEnemy(e, base, kind, o = {}) {
   let crit = st.crit + (e.hp < e.maxHp * 0.5 ? m.woundCrit + (hasFlag('echo') ? 0.08 : 0) : 0);
   if (e.st.mark > 0 && P.race === 'relic' && P.relic.object === 'glasses') crit = 1;
   if (P.race === 'light' && P.light.mark === 'prob') crit += 0;
-  const isCrit = o.crit || p.flashT > 0 || chance(crit);
+  const isCrit = !o.noCrit && (o.crit || p.flashT > 0 || chance(crit));
   let d = base * mul * (isCrit ? st.critDmg + (P.race === 'light' && P.light.mark === 'prob' ? 1.5 : 0) : (P.race === 'light' && P.light.mark === 'prob' ? 0.85 : 1));
   if (m.execute && e.hp < e.maxHp * 0.25) d *= 2;
   if (m.shatter && e.st.frozen > 0) d *= 3;
@@ -2377,7 +2381,7 @@ function killEnemy(e) {
   if (P.race === 'mask' && !e.boss) E.corpses.push({ x: e.x, y: e.y, r: e.r, t: 6, col: e.col, elite: e.elite });
   if (P.race === 'light') { for (let i = 0; i < (e.elite ? 4 : 1); i++) E.motes.push({ x: e.x + rand(-20, 20), y: e.y + rand(-20, 20), v: 0.6, t: 0, drop: true }); }
   if (P.race === 'relic' && m.killProp && !e.boss) E.props.push({ x: e.x, y: e.y, r: 9, kind: 'shard', hp: 10, maxHp: 10, temp: 12 });
-  if (e.boss) onBossDown(e);
+  if (e.boss && e.bid) onBossDown(e);
 }
 function blast(x, y, r, dmg, col, kind = 'spirit', from = 'p') {
   fxRing(x, y, r, col, 0.35, 4); fxBurst(x, y, col, 10, 200);
@@ -2777,8 +2781,8 @@ function enemiesStep(dt) {
     e.flash -= dt; if (e.hitT > 0) e.hitT -= dt;
     const s = e.st;
     // statuses
-    if (s.burn) { s.burn.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 15 === 0) hitEnemy(e, 2.5 * s.burn.stk, 'spirit', { sfx: false, noGain: true, noStatus: true, src: 'Burn' }); if (s.burn.t <= 0) s.burn = null; }
-    if (s.bleed) { s.bleed.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 20 === 0) hitEnemy(e, 2 * s.bleed.stk, 'melee', { sfx: false, noGain: true, noStatus: true, src: 'Bleed' }); if (s.bleed && s.bleed.t <= 0) s.bleed = null; }
+    if (s.burn) { s.burn.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 20 === 0) hitEnemy(e, 1.4 * s.burn.stk, 'spirit', { sfx: false, noGain: true, noStatus: true, noCrit: true, dot: true, src: 'Burn' }); if (s.burn.t <= 0) s.burn = null; }
+    if (s.bleed) { s.bleed.t -= dt; if ((E.tick + (e.id * 100 | 0)) % 30 === 0) hitEnemy(e, 1.2 * s.bleed.stk, 'melee', { sfx: false, noGain: true, noStatus: true, noCrit: true, dot: true, src: 'Bleed' }); if (s.bleed && s.bleed.t <= 0) s.bleed = null; }
     if (e.hp <= 0) continue;
     if (s.chillT > 0) { s.chillT -= dt; if (s.chillT <= 0) s.chill = 0; }
     ['frozen', 'shock', 'slow', 'root', 'confuse', 'blind', 'stun', 'mark'].forEach(k => { if (s[k] > 0) s[k] -= dt; });
@@ -3433,7 +3437,7 @@ function bossStep(b, dt, spdMul) {
 // defeat line
 { const od = onBossDown; onBossDown = function (b) { od(b); if (E.bosses.every(q => q.hp <= 0)) { const l = bossLine(b, 2); if (l) E.cine = { t: 1.8, max: 1.8, name: BOSSES[b.bid].n, line: l, sub: 'DEFEATED', col: '#ffd36b' }; E.darkT = 0; E.hazards = E.hazards.filter(h => !h.fin); } }; }
 // longer, proper boss fights: more health (the final boss most of all)
-{ const sb = spawnBoss; spawnBoss = function (id, extra) { const n0 = E.bosses.length; sb(id, extra); const B = BOSSES[id], m = id === 'aurelion' ? 2.6 : B.trial ? 1.5 : B.rare ? 1.9 : 1.85; for (const b of E.bosses.slice(n0)) { b.maxHp *= m; b.hp = b.maxHp; } }; }
+{ const sb = spawnBoss; spawnBoss = function (id, extra) { const n0 = E.bosses.length; sb(id, extra); const B = BOSSES[id], T = bossTarget(id); for (const b of E.bosses.slice(n0)) { b.maxHp *= T.hp / B.hp; b.hp = b.maxHp; b.dmg = T.dmg; } }; }
 // ================= EXPEDITIONS =================
 const NODE = { trial: ['⚡', 'Trial', '#ffc24a'], combat: ['⚔', 'Battle', '#c9cfe8'], elite: ['☠', 'Elite', '#ffc24a'], boss: ['♛', 'Boss', '#ff3b5c'], shop: ['$', 'Shop', '#7fe0a0'], rest: ['✚', 'Rest', '#79b6ff'],
   train: ['▲', 'Training', '#b07bff'], treasure: ['◆', 'Treasure', '#ffd36b'], event: ['?', 'Event', '#ff8ad8'], rare: ['★', 'Rare', '#ffffff'] };
@@ -3486,7 +3490,7 @@ function makeWaves(act, elite) {
   const pools = [['grunt', 'runner', 'shooter', 'swarm'], ['grunt', 'runner', 'shooter', 'charger', 'caster', 'swarm'], ['grunt', 'shooter', 'charger', 'caster', 'brute', 'runner']];
   const pool = pools[Math.min(2, act)], n = act === 0 ? 2 : 3, waves = [];
   for (let w = 0; w < n; w++) {
-    const cnt = randi(3, 5) + act * 2 + (R ? R.rank : 0), list = [];
+    const cnt = randi(3, 5) + Math.round(act * 1.3) + (R ? R.rank : 0), list = [];
     for (let i = 0; i < cnt; i++) { const t = pick(pool); list.push({ t }); if (t === 'swarm') list.push({ t: 'swarm' }, { t: 'swarm' }); }
     if (act >= 1 && w === n - 1) list.push({ t: 'brute' });
     waves.push(list);
@@ -4432,6 +4436,7 @@ function hubSkills(b) {
 // ----- engine hooks for the new mods -----
 { const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) {
   if (!E || !e || e.hp <= 0 || e.t === 'decoy') return he(e, base, kind, o);
+  if (o.dot) return he(e, base, kind, o);
   const m = E.m, p = E.p; let k = 1;
   if (e.boss) k += m.bossDmg; if (e.elite) k += m.eliteDmg;
   if (m.statusDmg && e.st && (e.st.burn > 0 || e.st.chill > 0 || e.st.shock > 0 || e.st.bleed > 0 || e.st.frozen > 0)) k += m.statusDmg;
@@ -4439,10 +4444,10 @@ function hubSkills(b) {
   if (m.firstHit && !e.touched) k += m.firstHit; e.touched = true;
   if (m.flashDmg && p.flashT > 0) k += m.flashDmg; if (m.formDmg && p.form) k += m.formDmg;
   if (m.goldDmg && R) k += Math.min(0.25, R.gold / 100 * 0.01 * m.goldDmg);
-  if (m.comboDmg) { p.combo = E.t - (p.comboT || 0) < 1.2 ? Math.min(10, (p.combo || 0) + 1) : 0; p.comboT = E.t; k += m.comboDmg * p.combo / 10; }
+  if (m.comboDmg) { p.rhythm = E.t - (p.rhythmT || 0) < 1.2 ? Math.min(10, (p.rhythm || 0) + 1) : 0; p.rhythmT = E.t; k += m.comboDmg * p.rhythm / 10; }
   if (m.crowdDmg) { let c = 0; for (const q of E.enemies) if (q.hp > 0 && !q.boss && dist(q, p) < 160) c++; k += Math.min(6, c) * m.crowdDmg; }
   if (m.soloDmg && E.enemies.filter(q => q.hp > 0 && q.t !== 'decoy').length === 1) k += m.soloDmg;
-  E._crit = false; const d = he(e, base * k, kind, o); const crit = E._crit;
+  k = 1 + softCap(k - 1, 0.6); E._crit = false; const d = he(e, base * k, kind, o); const crit = E._crit;
   if (d && crit) { if (m.critHeal) heal(m.critHeal); if (m.critBoom && !o.noBoom) { for (const q of E.enemies) if (q !== e && q.hp > 0 && dist(q, e) < 70) hitEnemy(q, m.critBoom, 'spirit', { sfx: false, noBoom: true, noGain: true, src: 'Critical bursts' }); fxRing(e.x, e.y, 70, '#ffd23f', 0.25, 2); } }
   if (d && m.chainShock && e.st && e.st.shock > 0 && !o.noChain) { const t = nearestEnemy(e.x, e.y, 160, q => q !== e); if (t) { fxLine(e.x, e.y, t.x, t.y, '#fff36b', 2, 0.12); hitEnemy(t, m.chainShock, 'spirit', { sfx: false, noChain: true, noGain: true, src: 'Lightning arcs' }); } }
   if (d && m.echoStrike && !o.echo) { p.echoN = (p.echoN || 0) + 1; if (p.echoN >= m.echoStrike) { p.echoN = 0; setTimeout(() => { if (E && e.hp > 0) { hitEnemy(e, base * k * 0.5, kind, { echo: true, sfx: false, noGain: true, src: 'Repeated blows' }); fxRing(e.x, e.y, e.r + 10, '#c9cfe8', 0.2, 2); } }, 120); } }
@@ -4464,7 +4469,7 @@ function hubSkills(b) {
   if (!E._init2) { E._init2 = true; if (m.startShield) p.shieldHp = m.startShield; }
   if (m.stormcall) { E.stormT = (E.stormT == null ? 4 : E.stormT) - dt; if (E.stormT <= 0) { E.stormT = 4; const t = nearestEnemy(p.x, p.y, 420); if (t) { fxLine(t.x, t.y - 300, t.x, t.y, '#fff36b', 4, 0.2); fxRing(t.x, t.y, 40, '#fff36b', 0.3, 3); hitEnemy(t, m.stormcall, 'spirit', { sfx: false, noGain: true, src: 'Stormcall' }); applySt(t, 'shock'); if (SFX.elem) SFX.elem('lightning'); } } }
 }; }
-{ const at = attack; attack = function () { const r = at(); if (E && E.m.bladeWave && E.p && !E.done && E.cfg.room !== 'hub') { const p = E.p; p.bwN = (p.bwN || 0) + 1; if (p.bwN >= E.m.bladeWave) { p.bwN = 0; fireShot(p.face, { dmg: 16, spd: 520, r: 10, kind: 'wave', col: '#e8f0ff', life: 0.6, pierce: 3, kindDmg: 'melee' }); } } return r; }; }
+{ const at = attack; attack = function () { const cd0 = E && E.p ? E.p.atkCd : 0; const r = at(); if (E && E.m.bladeWave && E.p && !E.done && E.cfg.room !== 'hub' && E.p.atkCd > cd0 + 0.01) { const p = E.p; p.bwN = (p.bwN || 0) + 1; if (p.bwN >= E.m.bladeWave) { p.bwN = 0; fireShot(p.face, { dmg: 16, spd: 520, r: 10, kind: 'wave', col: '#e8f0ff', life: 0.6, pierce: 3, kindDmg: 'melee' }); } } return r; }; }
 // shield ring on the player
 { const dp = drawPlayer; drawPlayer = function (x) { dp(x); const p = E.p; if (p.shieldHp > 0) { x.strokeStyle = 'rgba(160,220,255,.7)'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 10, 26, 0, 7); x.stroke(); } }; }
 // race weapons (6 more per race)
@@ -4580,6 +4585,379 @@ function startDaily() { const D = dailySpec(); $('#scr').hidden = true; leaveHub
   onAll('[data-heat]', e => { const k = e.dataset.heat; P.heat = P.heat || []; P.heat = P.heat.includes(k) ? P.heat.filter(q => q !== k) : P.heat.concat(k); save(); openStation('gate'); });
 }; }
 ACHIEVEMENTS.push({ id: 'heat6', n: 'Into the Fire', d: 'Win an expedition at Heat 6 or more', sh: 150 });
+// ================= BALANCE: one power curve for the whole game =================
+// 1) Bonuses from Echoes, gear, the skill tree and training are added up and then softened, so the first few
+//    picks feel big and stacking twenty of the same stat stops snowballing.
+// 2) Training tracks give attributes on a falling curve and stop at level 20.
+// 3) Enemy strength follows act AND depth inside the act. Every boss's health and damage come from its act
+//    (not from hand-typed numbers), with a small per-boss correction measured in test fights.
+// melee races stand in harm's way, so they get innate toughness
+const RACE_ARMOR = { blade: 0.2, mask: 0, light: 0, relic: 0.18 };
+function softCap(x, cap) { return x > 0 ? cap * (1 - Math.exp(-x / cap)) : x; }
+const TRACK_MAX = 20;
+function trackAttr(lv) { return Math.min(lv, 10) * 0.5 + Math.max(0, Math.min(lv, TRACK_MAX) - 10) * 0.25; }
+function trackBonus(k) { let n = 0; for (const t in TRACKS) if (TRACKS[t].a.includes(k)) n += trackAttr(P.track ? P.track[t] : 0); return n; }
+function calcStats() {
+  const m = mergedMods(), a = k => attrVal(k, R);
+  const dmgM = softCap(m.dmg + m.meleeDmg, 1.2), dmgR = softCap(m.dmg + m.rangedDmg, 1.2), dmgS = softCap(m.dmg + m.spiritDmg + m.specialDmg, 1.4);
+  return { m,
+    maxHp: Math.round((80 + a('end') * 8 + softCap(m.maxHp, 260)) * (1 + m.maxHpPct)),
+    spd: (150 + a('spd') * 5) * (1 + softCap(m.moveSpd, 0.55)),
+    melee: (1 + (a('str') - 5) * 0.055) * (1 + dmgM), ranged: (1 + (a('tec') - 5) * 0.045) * (1 + dmgR), spirit: (1 + (a('rei') - 5) * 0.055) * (1 + dmgS),
+    crit: Math.min(0.55, 0.05 + a('tec') * 0.004 + softCap(m.crit, 0.3)), critDmg: 1.5 + softCap(m.critDmg - 0.5, 0.9),
+    atkSpd: (1 + (a('spd') - 5) * 0.025) * (1 + softCap(m.atkSpd, 0.45)), resMax: 100 + a('rei') * 4, resRegen: 1 + (a('ctl') - 5) * 0.07 + softCap(m.resRegen, 1),
+    cdr: clamp(a('ctl') * 0.01 + softCap(m.specialCdr, 0.45), 0, 0.5), armor: clamp(softCap(m.armor + (a('end') - 5) * 0.008, 0.6) + (RACE_ARMOR[P.race] || 0), 0, 0.65) };
+}
+// lifesteal and regen are softened inside the battle copy of the mods
+{ const sb = startBattle; startBattle = function (cfg) { sb(cfg); if (!E || !E.p) return; const m = E.m; m.lifesteal = softCap(m.lifesteal, 0.07); m.regen = softCap(m.regen, 3); m.ultGain = softCap(m.ultGain, 1.2); m.thorns = softCap(m.thorns, 40);
+  const p = E.p; p.dodgeMax = clamp(p.dodgeMax, 1, 4); p.dodgeCh = p.dodgeMax; }; }
+// enemies: act + depth in the act + danger rank + endless wave
+function actScale() {
+  const a = R ? R.act : 0, rank = R ? R.rank || 0 : 0, w = E && E.cfg.endlessWave || 0;
+  let row = 0; try { if (R && R.map && R.at) row = nodeById(R.at).row; } catch (e) {}
+  return { hp: (1 + a * 0.62 + row * 0.07 + rank * 0.3) * (1 + w * 0.1), dmg: (1 + a * 0.32 + row * 0.035 + rank * 0.18) * (1 + w * 0.045) };
+}
+// bosses: health and damage by act
+const BOSS_HP = [4400, 6900, 9000, 15000, 24000], BOSS_DMG = [8, 11, 14, 18, 22];
+const KIND_HP = { giant: 1.15, beast: 1.0, sword: 0.95, caster: 0.9, archer: 0.9, collector: 1.0 };
+// per-boss corrections measured in bot fights (see test/tune.js); 1 = untouched
+const BOSS_TUNE = {iren: {hp: 0.95, dmg: 1.21}, sen: {hp: 0.92, dmg: 1.35}, gnash: {hp: 0.92, dmg: 1.07}, gorgath: {hp: 1.29, dmg: 0.69}, marrowmaw: {hp: 0.98, dmg: 1.07}, ilse: {hp: 1.23, dmg: 0.79}, kael: {hp: 1.1, dmg: 0.83}, madame: {hp: 0.82, dmg: 1.32}, saye: {hp: 0.86, dmg: 1.35}, seraphine: {hp: 1.29, dmg: 0.82}, librarian: {hp: 1.12, dmg: 0.9}, elder: {hp: 1.06, dmg: 1.07}, tide: {hp: 0.92, dmg: 1.07}, twins: {hp: 1.19, dmg: 0.81}, astra: {hp: 1.18, dmg: 0.95}, tallow: {hp: 0.85, dmg: 1.25}, ratchet: {hp: 0.85, dmg: 1.08}, kite: {hp: 0.78, dmg: 1.35}, brine: {hp: 1.31, dmg: 0.7}, morrow: {hp: 0.93, dmg: 1.19}, vesper: {hp: 1.29, dmg: 0.87}, auren: {hp: 0.7, dmg: 1.07}, choir: {hp: 1.4, dmg: 0.68}, crane: {hp: 1.02, dmg: 1.29}, marshal: {hp: 1.09, dmg: 1.07}, reflection: {hp: 1.1, dmg: 1.22}, pyre: {hp: 1.17, dmg: 0.91}, zephyra: {hp: 0.82, dmg: 1.11}, bell: {hp: 1.09, dmg: 1.01}};
+function bossAct(id) {
+  const B = BOSSES[id];
+  if (R && R.endless) return Math.min(4, Math.floor((E.cfg.endlessWave || 0) / 10));
+  if (R && R.acts && !B.trial) return R.act;
+  if (B.trial) { // trials sit at the act their requirement needs, or where you are now
+    const need = { spirit: 0, molt: 0, hollowself: 0, examiner: 1, bondkeeper: 1, spirit2: 2, seraph: 2, oneheart: 2, pale: 3 }[id]; return Math.max(need != null ? need : 1, R && R.acts ? R.act : 0);
+  }
+  return Math.min(4, (P.actsCleared || []).filter(Boolean).length);
+}
+function bossTarget(id) {
+  const B = BOSSES[id], a = bossAct(id), t = BOSS_TUNE[id] || {}, rank = R ? R.rank || 0 : 0, w = E && E.cfg.endlessWave ? 1 + E.cfg.endlessWave * 0.04 : 1;
+  const hp = BOSS_HP[a] * (KIND_HP[B.kind] || 1) * (B.trial ? 0.85 : B.rare ? 1.2 : 1) * (t.hp || 1);
+  const dmg = BOSS_DMG[a] * (B.trial || B.rare ? 1.15 : 1) * (t.dmg || 1) * (1 + rank * 0.15) * w;
+  // trials started from the Altar happen outside an expedition, with no Echoes
+  if (!R && B.trial) return { hp: hp * 0.42, dmg: dmg * 0.8, act: a };
+  return { hp, dmg, act: a };
+}
+// all player damage is scaled down once here so ordinary enemies stop melting
+const PLAYER_DMG = 0.6, RACE_DMG = { blade: 1.12, mask: 0.85, light: 1.05, relic: 1.3 };
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { return he(e, o.echo || o.raw ? base : base * PLAYER_DMG * (RACE_DMG[P.race] || 1), kind, o); }; }
+// race passives for sustain: melee races without devour or motes heal a little on every kill
+const RACE_KILLHEAL = { blade: 0.03, relic: 0.025 };
+{ const ke = killEnemy; killEnemy = function (e) { ke(e); if (E && E.p && RACE_KILLHEAL[P.race] && !e.boss && e.t !== 'clone' && e.t !== 'dummy' && E.cfg.room !== 'hub') { const p = E.p; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * RACE_KILLHEAL[P.race] * (heatOn && heatOn('famine') ? 0.6 : 1)); } }; }
+// first-act elites are a lesson, not a wall
+{ const se = spawnEnemy; spawnEnemy = function (t, o) { const e = se(t, o); if (e.elite && R && !R.endless && (R.act || 0) === 0) { e.maxHp *= 0.72; e.hp = e.maxHp; e.dmg *= 0.85; } return e; }; }
+// ================= PROGRESSION: Soul Level, Echo unlocks, Forge, consumables, more gear =================
+
+// ----- Soul Level (per character) -----
+const LV_MAX = 40;
+const xpNeed = l => Math.round(120 + l * 70 + Math.pow(l, 1.6) * 18);
+// what each level gives; unlock levels are shown in the Records station and on level-up
+const LV_UNLOCKS = {
+  2: 'Rare Echoes can appear', 3: 'Race-specific Echo sets (elements, Marks, objects, weapons)', 4: 'Epic Echoes can appear', 5: 'The Forge opens: upgrade your gear',
+  6: 'Duo Echoes can appear', 7: 'Legendary Echoes can appear', 8: 'Carry a third consumable', 10: 'Legendary gear can drop from chests and treasure',
+  12: 'Shops offer a fourth Echo', 15: 'Start every expedition with a free Echo', 20: 'Forge limit raised to +7', 25: 'Start every expedition with a consumable', 30: 'Cosmetic: Soulfire Aura', 40: 'Cosmetic: Crown of Destiny',
+};
+function migrateLevel() { if (P.lvl == null) { P.lvl = Math.max(1, Math.min(12, 1 + Math.floor((P.stats.runs || 0) * 0.7) + (P.stats.wins || 0) * 2)); P.xp = 0; } if (!P.itemLv) P.itemLv = {}; }
+function lvlReward(l) { const r = { coins: 60 + l * 15, chest: l % 2 === 0 ? 1 : 0, shards: l % 5 === 0 ? 60 + l * 4 : 0, unlock: LV_UNLOCKS[l] || null }; return r; }
+function gainXp(n, why) {
+  if (!P || n <= 0) return; migrateLevel(); if (P.lvl >= LV_MAX) return;
+  P.xp += Math.round(n); if (R) R.xpGain = (R.xpGain || 0) + Math.round(n);
+  while (P.lvl < LV_MAX && P.xp >= xpNeed(P.lvl)) {
+    P.xp -= xpNeed(P.lvl); P.lvl++; const rw = lvlReward(P.lvl); P.coins += rw.coins; P.chests = (P.chests || 0) + rw.chest; P.shards += rw.shards;
+    if (P.lvl === 30 && !P.cos.owned.includes('au_soul')) P.cos.owned.push('au_soul'); if (P.lvl === 40 && !P.cos.owned.includes('hat_destiny')) P.cos.owned.push('hat_destiny');
+    if (R) (R.lvlUps = R.lvlUps || []).push(P.lvl);
+    setTimeout(() => toast(`Soul Level ${P.lvl}! +${rw.coins} coins${rw.chest ? ', +1 chest' : ''}${rw.unlock ? ' · ' + rw.unlock : ''}`), 300);
+    if (SFX.win) SFX.win();
+  }
+  save();
+}
+COSMETICS.push({ id: 'au_soul', n: 'Soulfire Aura', slot: 'aura', col: '#ff7a2e', r: 'l', price: 99999, locked: true }, { id: 'hat_destiny', n: 'Crown of Destiny', slot: 'hat', style: 'crown', col: '#ff3b5c', r: 'l', price: 99999, locked: true });
+// xp sources
+{ const ke = killEnemy; killEnemy = function (e) { ke(e); if (R && E && E.cfg.room !== 'practice' && e.t !== 'dummy' && e.t !== 'clone') gainXp(e.boss ? 0 : e.elite ? 6 : 1.5); }; }
+{ const ar = afterRoom; afterRoom = function (res, elite) { if (res.won) gainXp(elite ? 30 : 14); return ar(res, elite); }; }
+{ const ab = afterBoss; afterBoss = function (res, id) { if (res.won) gainXp(90 + R.act * 60); return ab(res, id); }; }
+{ const ro = runOver; runOver = function (won) { if (R && !R.endless) gainXp(won ? 500 : 40 + R.act * 40); window.__xpRun = R ? R.xpGain || 0 : 0; window.__lvlRun = R ? (R.lvlUps || []).slice() : []; return ro(won); }; }
+// level line on the run summary
+{ const se = showRunEnd; showRunEnd = function (s) { const gain = window.__xpRun || 0, ups = window.__lvlRun || []; se(s); migrateLevel();
+  const el = document.querySelector('#app .statgrid'); if (!el) return;
+  el.insertAdjacentHTML('afterend', `<div class="lvbox"><div class="lvh"><b>Soul Level ${P.lvl}</b><span>+${gain} XP</span></div><div class="lvbar"><i style="width:${P.lvl >= LV_MAX ? 100 : Math.round(P.xp / xpNeed(P.lvl) * 100)}%"></i></div>${ups.map(l => `<p class="lvup">Level ${l}: +${lvlReward(l).coins} coins${lvlReward(l).chest ? ', +1 chest' : ''}${LV_UNLOCKS[l] ? ' · <b>' + esc(LV_UNLOCKS[l]) + '</b>' : ''}</p>`).join('')}${nextUnlockLine()}</div>`); }; }
+function nextUnlockLine() { const n = Object.keys(LV_UNLOCKS).map(Number).find(l => l > P.lvl); return n ? `<p class="fine">Next unlock at level ${n}: ${esc(LV_UNLOCKS[n])}</p>` : ''; }
+
+// ----- Echo unlocks by Soul Level -----
+function echoLevel(u) { if (u.t === 'duo') return 6; if (/^(el_|mk_|ro_|lw_)/.test(u.id)) return 3; return { c: 1, r: 2, e: 4, l: 7 }[u.r] || 1; }
+{ const up = upgradePool; upgradePool = function () { migrateLevel(); const pool = up().filter(u => echoLevel(u) <= P.lvl); return pool; }; }
+// shops show a 4th Echo at level 12; a free Echo at level 15; a free consumable at level 25
+{ const sr = startRun; startRun = function (rank) { sr(rank); migrateLevel(); if (!R) return; R.cons = []; if (P.lvl >= 25) R.cons.push(pick(CONS_COMMON)); if (P.lvl >= 15) { const u = pick(upgradePool().filter(u => u.r === 'r' || u.r === 'c')); if (u) { applyUpgrade(u); setTimeout(() => toast('Soul Level bonus Echo: ' + u.n), 900); } } }; }
+
+// ----- gear drops gated by level, rarer legendaries -----
+{ const gi = grantItem; grantItem = function (forceAny) { migrateLevel(); const pool = ITEMS.filter(i => !i.secret && !P.items.includes(i.id) && (!i.race || i.race === P.race) && (itemRar(i) !== 'l' || P.lvl >= 10));
+  if (!pool.length) { if (R) R.gold += 60; toast('+60 gold'); return null; }
+  const w = { c: 50, r: 32, e: 14, l: 4 }; const it = wpick(pool, i => w[itemRar(i)] * (R && R.act >= 3 && itemRar(i) !== 'c' ? 1.6 : 1)); P.items.push(it.id); save(); toast(`New gear: ${it.n}`); return it; }; }
+
+// ----- Forge: upgrade gear +1 to +5 (+7 at level 20); each level adds 15% of the item's stats -----
+const forgeMax = () => (P.lvl >= 20 ? 7 : 5);
+function forgeCost(it, lv) { const k = { c: 1, r: 1.6, e: 2.4, l: 3.5 }[itemRar(it)]; return { coins: Math.round(90 * (lv + 1) * k), shards: Math.round(25 * (lv + 1) * k) }; }
+{ const pm = permMods; permMods = function () { const m = pm(); if (!P.itemLv) return m; for (const slot of ['weapon', 'charm', 'relic', 'armor']) { const it = ITEMS.find(i => i.id === P.equip[slot]); const lv = it && P.itemLv[it.id]; if (lv) for (const k in it.m) m[k] = (m[k] || 0) + it.m[k] * 0.15 * lv; } return m; }; }
+STATIONS.push({ id: 'forge', label: 'The Forge', art: 'anvil', x: 120, y: 480, r: 28, h: 50, col: '#ff7a2e' }, { id: 'codex', label: 'Lore Stone', art: 'tome', x: 645, y: 460, r: 22, h: 70, col: '#9fe8ff' });
+STATION_TITLES.forge = 'The Forge'; STATION_TITLES.codex = 'Lore Stone';
+{ const ds = drawStation; drawStation = function (x, s, t) {
+  if (s.art === 'anvil') { const glow = 0.6 + Math.sin(t * 3) * 0.3; x.save(); x.translate(s.x, s.y); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 4, 34, 10, 0, 0, 7); x.fill();
+    x.fillStyle = '#3a3a44'; x.fillRect(-10, -26, 20, 26); x.fillStyle = '#55556a'; x.beginPath(); x.moveTo(-30, -26); x.lineTo(26, -26); x.lineTo(34, -38); x.lineTo(-22, -38); x.closePath(); x.fill(); x.fillStyle = '#6a6a80'; x.fillRect(-22, -42, 48, 5);
+    x.fillStyle = '#2a1a12'; x.fillRect(16, -20, 30, 20); const g = x.createRadialGradient(31, -14, 2, 31, -14, 22); g.addColorStop(0, hexA('#ffd36b', glow)); g.addColorStop(1, 'rgba(255,90,30,0)'); x.fillStyle = g; x.beginPath(); x.arc(31, -14, 22, 0, 7); x.fill();
+    for (let i = 0; i < 3; i++) { x.fillStyle = hexA('#ffb36b', 0.8); x.beginPath(); x.arc(26 + i * 5, -24 - ((t * 30 + i * 9) % 26), 1.6, 0, 7); x.fill(); } x.restore(); if (E && E.near === s) { /* label drawn by the hub */ } return; }
+  if (s.art === 'tome') { const glow = 0.6 + Math.sin(t * 2) * 0.3; x.save(); x.translate(s.x, s.y); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 4, 26, 9, 0, 0, 7); x.fill();
+    x.fillStyle = '#4a4e5e'; x.beginPath(); x.moveTo(-16, 0); x.lineTo(-12, -54); x.lineTo(12, -54); x.lineTo(16, 0); x.fill(); x.fillStyle = '#5c6274'; x.fillRect(-18, -60, 36, 8);
+    x.strokeStyle = hexA(s.col, glow); x.lineWidth = 1.5; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(-8, -46 + i * 10); x.lineTo(8, -46 + i * 10); x.stroke(); }
+    x.fillStyle = hexA(s.col, glow * 0.8); x.shadowColor = s.col; x.shadowBlur = 14; x.beginPath(); x.arc(0, -72 + Math.sin(t * 2) * 3, 5, 0, 7); x.fill(); x.shadowBlur = 0; x.restore(); return; }
+  return ds(x, s, t); }; }
+{ const os = openStation; openStation = function (id) { if (id !== 'forge' && id !== 'codex') return os(id); os('records'); const body = $('#hubBody'); const h = document.querySelector('#scr .ph h2'); if (h) h.textContent = STATION_TITLES[id]; HUB_TAB = id; body.innerHTML = ''; (id === 'forge' ? hubForge : hubCodex)(body); }; }
+function hubForge(b) {
+  migrateLevel();
+  if (P.lvl < 5) { b.innerHTML = `<p class="quote" style="--rc:#ff7a2e">"Come back when you've got some miles on you." The forge is cold until Soul Level 5.</p><p class="muted">You are level ${P.lvl}.</p>`; return; }
+  const own = ITEMS.filter(i => P.items.includes(i.id)).sort((a, c) => (Object.values(P.equip).includes(c.id) ? 1 : 0) - (Object.values(P.equip).includes(a.id) ? 1 : 0) || 'lerc'.indexOf(itemRar(a)) - 'lerc'.indexOf(itemRar(c)));
+  b.innerHTML = `<p class="quote" style="--rc:#ff7a2e">"Every blade can be sharper. Every coat can be thicker. It just costs." Each forge level adds 15% of the item's stats (max +${forgeMax()}).</p>
+    <div class="gear">${own.map(it => { const lv = P.itemLv[it.id] || 0, c = forgeCost(it, lv), eq = Object.values(P.equip).includes(it.id), can = lv < forgeMax() && P.coins >= c.coins && P.shards >= c.shards;
+      return `<div class="gitem fg ${eq ? 'on' : ''}" style="--rr:${RAR[itemRar(it)].col}"><b>${esc(it.n)} ${lv ? `<em class="plus">+${lv}</em>` : ''}</b><span>${esc(it.d)}</span>${eq ? '<small class="fine">Equipped</small>' : ''}
+      ${lv >= forgeMax() ? '<small class="fine">Fully forged</small>' : `<button class="btn btn-sm ${can ? 'btn-pri' : ''}" data-forge="${it.id}" ${can ? '' : 'disabled'}>Forge +${lv + 1} · ${c.coins}c ${c.shards}s</button>`}</div>`; }).join('') || '<p class="muted">You own no gear yet.</p>'}</div>`;
+  onAll('[data-forge]', e => { const it = ITEMS.find(i => i.id === e.dataset.forge), lv = P.itemLv[it.id] || 0, c = forgeCost(it, lv); if (P.coins < c.coins || P.shards < c.shards) return; P.coins -= c.coins; P.shards -= c.shards; P.itemLv[it.id] = lv + 1; SFX.confirm(); save(); toast(`${it.n} is now +${lv + 1}`); openStation('forge'); });
+}
+
+// ----- consumables (carried during an expedition, used from the battle button) -----
+const CONS = {
+  draught: { n: 'Healing Draught', d: 'Heal 35% of your max HP', ic: '✚', col: '#5fe08a', r: 'c', price: 45 },
+  tonic: { n: 'Spirit Tonic', d: 'Fill half your ultimate', ic: '✦', col: '#79b6ff', r: 'c', price: 50 },
+  smoke: { n: 'Smoke Bomb', d: '2.5s untouchable; stuns enemies near you', ic: '☁', col: '#c9cfe8', r: 'c', price: 40 },
+  fury: { n: 'Fury Pill', d: '+30% damage for 10s', ic: '⚔', col: '#ff3b5c', r: 'r', price: 60 },
+  iron: { n: 'Iron Tonic', d: 'Take 50% less damage for 10s', ic: '⛨', col: '#cfd6e0', r: 'r', price: 60 },
+  thunder: { n: 'Thunder Scroll', d: 'Lightning hits up to 6 enemies hard', ic: 'ϟ', col: '#fff36b', r: 'r', price: 70 },
+  frost: { n: 'Frost Scroll', d: 'Freeze every enemy for 3s', ic: '❄', col: '#9fe8ff', r: 'r', price: 70 },
+  firebomb: { n: 'Fire Bomb', d: 'Huge explosion around you that burns', ic: '✹', col: '#ff7a2e', r: 'c', price: 55 },
+  swift: { n: 'Swift Charm', d: 'Refill dashes; +30% speed for 8s', ic: '➶', col: '#7fe0a0', r: 'c', price: 40 },
+  ward: { n: 'Mirror Ward', d: 'A shield that absorbs 60 damage', ic: '◈', col: '#a0dcff', r: 'r', price: 65 },
+  elixir: { n: 'Grand Elixir', d: 'Full heal and fill your ultimate', ic: '♛', col: '#ffc24a', r: 'e', price: 140 },
+  hourglass: { n: 'Stopped Hourglass', d: 'Everything but you slows to a crawl for 4s', ic: '⧗', col: '#b07bff', r: 'e', price: 120 },
+};
+const CONS_COMMON = Object.keys(CONS).filter(k => CONS[k].r !== 'e');
+const consMax = () => (P.lvl >= 8 ? 3 : 2);
+function giveCons(k) { if (!R) return false; R.cons = R.cons || []; if (R.cons.length >= consMax()) { toast('Your pouch is full'); return false; } R.cons.push(k); toast('Got ' + CONS[k].n); return true; }
+function useCons() {
+  if (!E || !E.p || E.done || !R || !R.cons || !R.cons.length) { toast('No consumables'); return; }
+  const k = R.cons.shift(), p = E.p, sc = 1 + (R.act || 0) * 0.6; SFX.confirm(); fxText(p.x, p.y - 40, CONS[k].n, CONS[k].col, true);
+  switch (k) {
+    case 'draught': heal(p.maxHp * 0.35); break;
+    case 'tonic': p.ult = Math.min(100, p.ult + 50); break;
+    case 'smoke': p.iframe = Math.max(p.iframe, 2.5); for (const e of E.enemies) if (e.hp > 0 && dist(e, p) < 160) e.st.stun = 1.5; fxRing(p.x, p.y, 160, '#c9cfe8', 0.6, 6); break;
+    case 'fury': p.buffT = Math.max(p.buffT || 0, 10); break;
+    case 'iron': p.ironT = 10; break;
+    case 'thunder': E.enemies.filter(e => e.hp > 0 && e.t !== 'decoy').sort((a, b) => dist(a, p) - dist(b, p)).slice(0, 6).forEach(e => { fxLine(e.x, e.y - 300, e.x, e.y, '#fff36b', 4, 0.25); hitEnemy(e, 70 * sc, 'spirit', { sfx: false, noGain: true, src: 'Consumables' }); applySt(e, 'shock'); }); break;
+    case 'frost': for (const e of E.enemies) if (e.hp > 0) { e.st.frozen = 3; } fxRing(p.x, p.y, 400, '#9fe8ff', 0.6, 6); break;
+    case 'firebomb': for (const e of E.enemies) if (e.hp > 0 && dist(e, p) < 170) { hitEnemy(e, 55 * sc, 'spirit', { sfx: false, noGain: true, src: 'Consumables' }); applySt(e, 'burn'); } fxRing(p.x, p.y, 170, '#ff7a2e', 0.5, 8); E.shake = 8; break;
+    case 'swift': p.dodgeCh = p.dodgeMax; p.momT = 8; break;
+    case 'ward': p.shieldHp = (p.shieldHp || 0) + 60; break;
+    case 'elixir': p.hp = p.maxHp; p.ult = 100; break;
+    case 'hourglass': p.timeT = 4; break;
+  }
+  updConsBtn();
+}
+function updConsBtn() { const b = document.getElementById('cbItem'); if (!b) return; const k = R && R.cons && R.cons[0]; b.innerHTML = k ? `<span>${CONS[k].ic}</span><small>${R.cons.length}</small>` : '<span>·</span>'; b.style.borderColor = k ? CONS[k].col : 'rgba(255,255,255,.2)'; b.classList.toggle('empty', !k); }
+{ const su = setupBattleUI; setupBattleUI = function () { su(); if (!E || E.cfg.room === 'hub' || !R) return; const bb = $('#bBtns'); bb.insertAdjacentHTML('beforeend', '<button class="cb cb-item" id="cbItem" aria-label="Use consumable"></button>'); const b = $('#cbItem'); b.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); useCons(); }; updConsBtn(); }; }
+{ const hp = hurtPlayer; hurtPlayer = function (d, src, srcPos, o) { if (E && E.p && E.p.ironT > 0) d *= 0.5; return hp(d, src, srcPos, o); }; }
+{ const st = step; step = function (dt) { if (E && E.p && E.p.timeT > 0) { E.p.timeT -= dt; const realDt = dt; // slow everything except the player: run enemies at 25%
+    const save_ = E.enemies.map(e => e.spd); for (const e of E.enemies) e.spd *= 0.25; const ps = E.projs.filter(q => q.from === 'e'); ps.forEach(q => { q.vx *= 0.25; q.vy *= 0.25; }); st(realDt); E && E.enemies.forEach((e, i) => { if (save_[i] != null) e.spd = save_[i]; }); ps.forEach(q => { q.vx *= 4; q.vy *= 4; }); if (E && E.p && E.p.ironT > 0) E.p.ironT -= dt; return; }
+  st(dt); if (E && E.p && E.p.ironT > 0) E.p.ironT -= dt; }; }
+// where consumables come from: shops sell two, treasure and elites can drop them
+{ const ss = showShop; showShop = function () { ss(); if (!R) return; R.shopCons = R.shopCons && R.shopCons.at === R.at ? R.shopCons : { at: R.at, list: shuffle(Object.keys(CONS)).slice(0, 2).map(k => ({ k, sold: false })) }; injectConsShop(); }; }
+function injectConsShop() { const app = $('#app'), leave = document.getElementById('shLeave'); if (!leave || document.getElementById('consShop')) return;
+  leave.insertAdjacentHTML('beforebegin', `<div id="consShop"><h3 class="h3">Consumables · ${R.cons.length}/${consMax()} carried</h3><div class="cards">${R.shopCons.list.map((c, i) => c.sold ? '<div class="ucard sold"><b>Sold</b></div>' : `<button class="ucard" data-cons="${i}" style="--rr:${CONS[c.k].col}" ${R.gold < CONS[c.k].price ? 'disabled' : ''}><small>${CONS[c.k].ic} Consumable</small><b>${esc(CONS[c.k].n)}</b><span>${esc(CONS[c.k].d)}</span><em>${CONS[c.k].price} gold</em></button>`).join('')}</div></div>`);
+  onAll('[data-cons]', e => { const c = R.shopCons.list[+e.dataset.cons]; if (R.gold < CONS[c.k].price) return; if (!giveCons(c.k)) return; R.gold -= CONS[c.k].price; c.sold = true; showShop(); }); }
+{ const tr = showTreasure; showTreasure = function () { tr(); if (R && chance(0.6)) { const k = pick(CONS_COMMON); if (giveCons(k)) { const b = document.getElementById('trGo'); if (b) b.insertAdjacentHTML('beforebegin', `<p>Also found: <b>${esc(CONS[k].n)}</b> (${esc(CONS[k].d)})</p>`); } } }; }
+{ const ar = afterRoom; afterRoom = function (res, elite) { if (res.won && R && (elite ? chance(0.5) : chance(0.12))) giveCons(pick(elite ? Object.keys(CONS) : CONS_COMMON)); return ar(res, elite); }; }
+{ const sm = showMap; showMap = function () { sm(); if (!R || !R.cons) return; const h = document.querySelector('.map-h'); if (h && R.cons.length) h.insertAdjacentHTML('afterend', `<p class="fine conslist">Pouch: ${R.cons.map(k => CONS[k].ic + ' ' + esc(CONS[k].n)).join(' · ')}</p>`); }; }
+// shops: a 4th Echo at level 12
+{ const ru = rollUpgrades; rollUpgrades = function (n, boost) { if (n === 3 && boost === 0.6 && P.lvl >= 12) n = 4; return ru(n, boost); }; }
+
+// ----- more gear -----
+ITEMS.push(
+  { id: 'x_bloodoath', n: 'Blood Oath Band', slot: 'charm', r: 'e', d: '+30% damage under 40% HP, heal 3% of damage', m: { lowHpDmg: 0.3, lifesteal: 0.03 } },
+  { id: 'x_pilgrim', n: 'Pilgrim\'s Bell', slot: 'charm', r: 'r', d: 'Heal 12 after every room', m: { roomHeal: 12 } },
+  { id: 'x_sharp', n: 'Sharpening Stone', slot: 'charm', r: 'c', d: '+6% damage, +4% crit', m: { dmg: 0.06, crit: 0.04 } },
+  { id: 'x_runner', n: 'Courier\'s Anklet', slot: 'charm', r: 'c', d: '+8% speed, dash 15% farther', m: { moveSpd: 0.08, dodgeDist: 0.15 } },
+  { id: 'x_trophy', n: 'Hunter\'s Trophy', slot: 'relic', r: 'r', d: '+20% damage to elites, +20% gold', m: { eliteDmg: 0.2, gold: 0.2 } },
+  { id: 'x_lantern', n: 'Paper Lantern', slot: 'relic', r: 'c', d: 'Kills restore 5 resource', m: { killRes: 5 } },
+  { id: 'x_comet', n: 'Comet Shard', slot: 'relic', r: 'e', d: 'Crits burst for 14, +5% crit', m: { critBoom: 14, crit: 0.05 } },
+  { id: 'x_tide', n: 'Tidal Pearl', slot: 'relic', r: 'r', d: '+0.8 HP/s, +15 max HP', m: { regen: 0.8, maxHp: 15 } },
+  { id: 'x_gambler', n: 'Gambler\'s Dice', slot: 'relic', r: 'e', d: '+12% crit, +40% crit damage, -10% max HP', m: { crit: 0.12, critDmg: 0.4, maxHpPct: -0.1 } },
+  { id: 'x_scale', n: 'Dragonscale Vest', slot: 'armor', r: 'e', d: '-12% damage taken, burn immunity feel: attackers burn', m: { armor: 0.12, burn: 0.08, thorns: 8 } },
+  { id: 'x_silk', n: 'Night Silk', slot: 'armor', r: 'r', d: '+10% speed, take 25% less right after dashing', m: { moveSpd: 0.1, dashGuard: 0.25 } },
+  { id: 'x_plate', n: 'Bastion Plate', slot: 'armor', r: 'r', d: '+35 max HP, -6% speed', m: { maxHp: 35, moveSpd: -0.06 } },
+  { id: 'x_rags', n: 'Wanderer\'s Rags', slot: 'armor', r: 'c', d: '+12 max HP, +5% gold', m: { maxHp: 12, gold: 0.05 } },
+  { id: 'lg_eclipse', n: 'Eclipse Mantle', slot: 'armor', r: 'l', d: '+25% damage while transformed, ultimate fills 30% faster', m: { formDmg: 0.25, ultGain: 0.3 } },
+  { id: 'lg_hydra', n: 'Hydra Fang', slot: 'charm', r: 'l', d: 'Every 3rd hit repeats; +8% attack speed', m: { echoStrike: 3, atkSpd: 0.08 } },
+  { id: 'lg_frostq', n: 'Heart of Winter', slot: 'relic', r: 'l', d: 'Chill +25%, frozen enemies shatter for 50, -8% damage taken', m: { chill: 0.25, frostNova: 50, armor: 0.08 } },
+  { id: 'lg_reaper', n: 'Reaper\'s Lantern', slot: 'relic', r: 'l', d: 'Kills heal 4, fill 4% ultimate and restore 8 resource', m: { killHeal: 4, killUlt: 4, killRes: 8 } },
+  { id: 'lg_wind', n: 'Windwalker Boots', slot: 'armor', r: 'l', d: '+1 dash, +12% speed, dashes shock and burn', m: { dodgeCharges: 1, moveSpd: 0.12, dashShock: 1, dashBurn: 1 } },
+);
+// Soul Level card at the gate
+{ const hh = hubHome; hubHome = function (b) { hh(b); migrateLevel(); const n = Object.keys(LV_UNLOCKS).map(Number).find(l => l > P.lvl);
+  b.insertAdjacentHTML('beforeend', `<div class="card lvcard"><h3>Soul Level ${P.lvl}${P.lvl >= LV_MAX ? ' (max)' : ''}</h3><div class="lvbar"><i style="width:${P.lvl >= LV_MAX ? 100 : Math.round(P.xp / xpNeed(P.lvl) * 100)}%"></i></div><p class="fine">${P.lvl >= LV_MAX ? 'Everything unlocked.' : `${P.xp} / ${xpNeed(P.lvl)} XP. Earn XP from every room, boss and expedition, even ones you lose.`}</p>${n ? `<p>Next: <b>level ${n}</b> · ${esc(LV_UNLOCKS[n])}</p>` : ''}<details><summary>All unlocks</summary>${Object.entries(LV_UNLOCKS).map(([l, t]) => `<p class="${+l <= P.lvl ? 'ok' : 'muted'}">${+l <= P.lvl ? '✓' : '○'} Lv ${l} · ${esc(t)}</p>`).join('')}</details></div>`); }; }
+// ================= LORE: prologue, race origins, regions, bosses, act narration, fragments, endings, Lore Stone =================
+const PROLOGUE = [
+  ['Before', 'Once there was one world. The living walked in daylight, and the dead walked beside them in a softer light, and neither was afraid of the other. Between them stood a crown, and the one who wore it kept the two halves in balance.'],
+  ['The Sundering', 'The last to wear it was Aurelion. He loved the world so much that he could not bear to watch anything in it end. So he tried to stop death itself. The crown shattered in his hands, and the world broke along the line where the living and the dead had met.'],
+  ['The Veil', 'What remains is the Veil: a frayed border of realms, each one a shard of the old world, stitched badly together. Souls that should pass on get caught in it. Some turn hungry. Some turn cruel. Some just get lost. And at the centre, on a throne made of broken pieces, Aurelion is still holding on.'],
+  ['You', 'You are standing at the Threshold, the last quiet place before the Veil. Four peoples learned to survive here, each in their own way. Every expedition takes you deeper. Every soul you free loosens his grip. Somewhere past the final realm is the throne, and the answer to whether the world can be made whole again.'],
+];
+const RACE_LORE = {
+  blade: 'The Bladebound are souls who refused to fade. In the first days after the Sundering they found that a spirit, held tightly enough, could be given an edge. Each of them carries a blade with a living spirit inside it: a partner, a teacher, sometimes a rival. The Spirit Court in the Lantern Districts is where they train, argue, drink tea and keep the old oaths. Master Oren has buried more students than he likes to count, and he still believes every new one could be the one to reach the throne.',
+  mask: 'The Maskborn were souls the Veil swallowed. Hunger hollowed them out and bone grew over their faces like armour. Most stay that way forever. A few, by eating and eating and refusing to lose themselves, crawl back to something like a mind. They gather in the Bone Hollow under the white desert, led by the Bone Crone, who was the first to remember her own name. They say that if you climb high enough, the mask comes off and you see what you really are.',
+  light: 'The Lightwrights are the living. Their ancestors were the last humans to see the Veil form, and they learned to pull the spirit particles drifting in the air together and shape them into bows, guns and blades of light. They built the Crystal Citadel in the Shard Fields as a fortress against what crawls out of the Veil. Archmaster Selene teaches that precision beats power. She also keeps a list of every Lightwright who went past the fourth realm and did not come back.',
+  relic: 'The Relickin are ordinary people who held on to one thing. A watch from a grandfather. A ring. A phone with messages nobody will ever answer. When the Veil touched them, that object woke up, full of everything they had felt for it, and now it fights beside them. They live in the Rooftop Den above Rainy Downtown, where Tess the Tinker fixes their gear and tells them, firmly, that the bond matters more than the object.',
+};
+const ACT_LORE = [
+  'The outer realms. The Veil is thin here and the souls are restless, not yet cruel. Learn their patterns. Something is watching how you fight.',
+  'Deeper in, the shards of the old world grind against each other. Wardens and kings who survived the Sundering rule these places and do not want them fixed.',
+  'The middle realms remember the crown. Everything here was built to serve Aurelion, and everything here knows you are coming for him.',
+  'The last realms before the throne. The ground is made of memories now. The guardians here were heroes once. Some of them were people just like you.',
+  'The Shattered Throne. There is nothing left beyond it. Whatever you have become, it is time to find out if it is enough.',
+];
+const REGION_LORE = {
+  lantern: 'Paper lanterns that never go out, streets that loop back on themselves. The souls here still think it is the night of a festival that ended centuries ago.',
+  bamboo: 'A shrine where the wind through the bamboo sounds like a thousand blades being drawn. Master Sen still teaches here, though his students are long gone.',
+  citadel: 'A fortress built to keep the Veil out, now sealed with the Veil inside it. Its captain still follows orders nobody living gave.',
+  archive: 'Every name written in the old world is stored here. The water came in when the crown broke, and the librarian never left.',
+  spire: 'Where the old courts passed judgement on souls. The scales still swing, and they always tip the same way now.',
+  palace: 'The palace of the night. The moon was stolen from its sky during the Sundering, and the queen has never forgiven anyone for it.',
+  mirror: 'Every surface shows you something you would rather not see. The longer you stay, the more of them start to move on their own.',
+  frost: 'The site of the last war before the Sundering. Everyone died in the snow, and the snow kept them standing.',
+  ember: 'Ground that has been burning since the crown broke. Something enormous walks through the fire and does not notice it.',
+  sky: 'Towers that drifted up when the world split and never came back down. The wind up here has a name, and an opinion.',
+  drowned: 'A temple at the bottom of a sea that should not exist. A bell rings in the deep, and every ring pulls another soul under.',
+  throne: 'The centre of the Veil, assembled from pieces of every other realm. Aurelion sits here, holding the broken crown together with his bare hands.',
+  bone: 'A white desert of old bones. The Maskborn were born here, and the hungriest of them never left.',
+  ribs: 'A canyon formed by the ribcage of something that died before the Sundering. It is not entirely dead.',
+  underwood: 'Trees so big that whole realms rest in their branches. Things the size of hills live in the dark under the roots.',
+  abyss: 'Black sand that slides downward forever. At the bottom, a tide rises that has no ocean.',
+  port: 'Every ship lost in the old world ended up here, wrecked on the same rocks. Their captain still counts them.',
+  shard: 'Fields of crystal grown from spirit particles. The Lightwrights mine them, and things in the Veil come to eat them.',
+  foundry: 'Where the Lightwrights once forged weapons of light. The forge was never shut down. Neither was its master.',
+  bastion: 'The outer wall of the Crystal Citadel, lost during the first great breach. Two hunters still guard it.',
+  sanctum: 'A cathedral of light that turned on its own worshippers. Its choir sings without mouths.',
+  observatory: 'Built to watch the sky of the old world. The stars it charts are falling now, one by one.',
+  downtown: 'It always rains here. The streetlights flicker in patterns, and the alleys are full of things that collect what people lose.',
+  market: 'A night market where you can buy anything, including your own memories back. The prices are always higher than they look.',
+  rooftops: 'Rooftops stretching to the horizon. Someone very fast lives up here and does not like visitors.',
+  subway: 'The last train never arrived. Its passengers are still waiting, and so is the conductor.',
+  tower: 'A broadcast tower that sends a signal into the Veil. Someone is listening on the other end.',
+  rift: 'A wound in the Threshold itself. Whatever crawls out of it gets stronger every time.',
+  threshold: 'The last quiet place before the Veil.',
+};
+const BOSS_BIO = {
+  gorrow: 'A swordsman who loved fighting so much he refused to pass on when he finally lost. He has been looking for a better opponent for three hundred years.',
+  iren: 'A storyteller who told a hundred ghost stories on the night of the Sundering. Each lantern she lights is one of them coming true.',
+  sen: 'The greatest teacher of the Bladebound. When his last student died he stayed at the shrine, cutting at the wind, waiting for someone worth teaching.',
+  saye: 'Captain of the gate wardens. She was ordered to hold the gate until relieved. Nobody ever came to relieve her.',
+  seraphine: 'A puppeteer who made dolls of the people she loved so they could never leave. She has a lot of dolls now.',
+  librarian: 'The keeper of every name ever written. When the archive flooded he chose to drown with the books rather than lose one page.',
+  morrow: 'An archivist who believed the future could be written in advance. He has written yours. He did not give it a happy ending.',
+  vesper: 'Queen of the Moonless Palace. Someone stole the moon from her sky, and she has decided that everyone is guilty.',
+  reflection: 'Not a soul at all. The Hall of Mirrors copied the first visitor who ever stood in it, and it has been copying everyone since.',
+  marshal: 'Commander of the last army before the Sundering. His soldiers froze in formation and he still drills them every morning.',
+  pyre: 'A giant made of everything that burned when the crown broke. It is not angry. It is simply on fire, and so is everything near it.',
+  zephyra: 'The wind of the Cloud Citadel, given a body by the Sundering. She is bored, and fighting you is the most interesting thing to happen in years.',
+  bell: 'A temple bell that rang to call the faithful. Now every ring calls the drowned, and it cannot stop ringing.',
+  aurelion: 'The last king of the united world. He broke everything trying to save everyone. He still believes he is saving them.',
+  gnash: 'Alpha of the white sands, the hungriest hound in the Bone Desert. The pack follows him because he always finds something to eat.',
+  gorgath: 'A sand wyrm that swallowed a city before the Sundering. Some of the city is still inside it, still lit.',
+  marrowmaw: 'The canyon itself, or something that lives in it, or both. The Maskborn walk around it.',
+  elder: 'The oldest of the giants under the great trees. It remembers the old world and does not believe it ended.',
+  tide: 'A tide with no ocean, rising out of the black sand. It is made of everything the abyss has pulled down.',
+  brine: 'Captain of the first ship to be wrecked on the stormy rocks. He claims every ship that came after as his fleet.',
+  ilse: 'Captain of the Shard Field scouts. She never misses, and she has never forgiven herself for the one time she did.',
+  twins: 'Two hunters who guarded the outer wall together during the breach. They died back to back and are still standing that way.',
+  kael: 'The smith who forged the first weapons of light. He kept working after the foundry fell and his creations became something else.',
+  auren: 'High Templar of the Radiant Sanctum. He thought the light would judge the Veil. Instead it judged him, and he agreed with the verdict.',
+  choir: 'The sanctum choir, fused into one voice when the light turned. It sings the same note forever.',
+  astra: 'An astronomer who charted every star of the old sky. Now she pulls them down, one at a time, to see if she was right about them.',
+  vex: 'A collector of lost things in the rain-soaked alleys. If you lost it, he has it. If you are lost, he wants you too.',
+  madame: 'Owner of the night market. She will sell you anything, and she always collects.',
+  kite: 'A courier who outran the Sundering itself. He never stopped running and never came down from the roofs.',
+  tallow: 'Conductor of the last train. It never arrived, and she will not let anyone leave the station until it does.',
+  crane: 'An engineer who built the broadcast tower to talk to the dead. They answered, and they taught him things.',
+  ratchet: 'A doctor who repairs anything, including people, including people who did not want repairing.',
+  duelist: 'A wandering swordmaster who has fought in every realm. She is old, she is tired, and she is still faster than you.',
+  sovereign: 'Something that plays chess against the Veil itself. Every piece on its board is a person you have fought.',
+  apexw: 'The greatest of the dune wyrms. The desert moves when it moves.',
+  spirit: 'The spirit inside your own blade. It will not give you its true name until you prove you can carry it.',
+  spirit2: 'Your blade spirit, unsealed. This is what it really is, and it wants to know if you can hold it.',
+  molt: 'The husk of who you were. You have to tear it off to grow.',
+  pale: 'What you become if you lose yourself completely. It has your face.',
+  examiner: 'The one who tests every Lightwright before their Mark awakens. Nobody knows who examined the Examiner.',
+  seraph: 'The last of the old light-bearers, waiting to see if anyone deserves to inherit the wings.',
+  hollowself: 'An echo of you, made of everything you threw away. It is stronger than you would like.',
+  bondkeeper: 'The spirit that guards every bond between a person and the thing they love. It is testing whether yours is real.',
+  oneheart: 'Your bond, given a body. To become one, you first have to beat yourself.',
+};
+const FRAGMENTS = [
+  'Page 1. Aurelion was not born a king. He was a gardener\'s son who could hear the dead, and he was kind to them.',
+  'Page 2. The old crown chose him because he wanted nothing for himself. That was the reason. It was also the problem.',
+  'Page 3. His sister fell ill in the spring of his ninth year as king. The dead told him she would join them soon, and gently, and that it was all right.',
+  'Page 4. He did not think it was all right.',
+  'Page 5. He asked the crown to hold her soul in the world. The crown said no. He asked again. He asked for a hundred days.',
+  'Page 6. On the hundred and first day he took the crown off, held it in both hands, and squeezed.',
+  'Page 7. It broke along the line where the living and the dead had met. The world broke with it.',
+  'Page 8. His sister did not die. She also did not live. She is somewhere in the Veil, and he has been holding the pieces together so he does not lose her.',
+  'Page 9. Every realm in the Veil is a piece of the crown. Every soul trapped there is held by the same grip.',
+  'Page 10. The four peoples were born from the Sundering. The Bladebound, the Maskborn, the Lightwrights, the Relickin. Each one is a way of holding on.',
+  'Page 11. The prophecy the mentors do not like to repeat: someone who has learned how to hold on will have to teach the king how to let go.',
+  'Page 12. If the king lets go, the crown will finally finish breaking, and the world will be allowed to heal. Nobody knows what happens to the king. Nobody knows what happens to his sister.',
+];
+const ENDINGS = {
+  blade: 'Your blade spirit is quiet for a long time after the throne falls. Then it says its true name again, softly, as if it is saying goodbye to someone. Aurelion lets go. The crown finishes breaking, and for the first time since the Sundering the lanterns of the Spirit Court go out on their own, because morning has come. Master Oren does not say anything. He just pours two cups of tea.',
+  mask: 'The mask falls from your face on the steps of the throne, and you see what you really are. Aurelion sees it too, and something in him remembers being kind to the dead. He lets go. Across the Bone Desert, masks crack and fall, and the hungry ones look up, confused, at the stars. The Bone Crone laughs until she cries.',
+  light: 'Every particle of light in the Veil turns toward the throne at once. You do not aim. You do not need to. Aurelion lets go, and the light carries the pieces of the crown back to where they belong. In the Crystal Citadel, Archmaster Selene crosses a name off her list of the lost, and then another, and then she stops counting.',
+  relic: 'Your relic grows warm in your hand, the way it did the first time you held it. Aurelion stares at it. He had something like that once. He lets go. On the rooftops above Rainy Downtown the rain stops for the first time anyone can remember. Tess the Tinker says she always knew. She did not.',
+};
+// ----- prologue before the first fight -----
+{ const isn = introScene; introScene = function () { if (P.sawPrologue) return isn(); let i = 0; const page = () => { const [h, t] = PROLOGUE[i];
+  setApp(`<div class="intro lore"><div class="eyebrow">Prologue · ${i + 1} / ${PROLOGUE.length + 1}</div><h1 class="h1 brush">${esc(h)}</h1><p class="lore-p">${esc(t)}</p>${btn('plNext', 'Continue', 'btn-pri wide')}${btn('plSkip', 'Skip', 'btn-ghost wide')}</div>`);
+  on('plNext', () => { i++; if (i < PROLOGUE.length) page(); else racePage(); }); on('plSkip', () => { P.sawPrologue = true; save(); isn(); }); };
+  const racePage = () => { setApp(`<div class="intro lore" style="--rc:${RACES[P.race].col}"><div class="eyebrow">Prologue · ${PROLOGUE.length + 1} / ${PROLOGUE.length + 1}</div><h1 class="h1 brush">The ${esc(RACES[P.race].n)}</h1><p class="lore-p">${esc(RACE_LORE[P.race])}</p>${btn('plGo', 'Begin', 'btn-pri wide')}</div>`); on('plGo', () => { P.sawPrologue = true; save(); isn(); }); };
+  page(); }; }
+INTRO.blade = '"Your sword is talking. You can\'t hear it yet. Cut, dash, survive. One day it will answer."';
+// ----- act narration on the region choice screen -----
+{ const cr = chooseRegion; chooseRegion = function (act, cb) { cr(act, cb); const h = document.querySelector('#app .cre .muted'); if (h && ACT_LORE[act]) h.insertAdjacentHTML('beforebegin', `<p class="lore-p small">${esc(ACT_LORE[act])}</p>`);
+  document.querySelectorAll('#app [data-rg]').forEach(b => { const L = REGION_LORE[b.dataset.rg]; if (L && !b.disabled) b.insertAdjacentHTML('beforeend', `<em class="rg-lore">${esc(L)}</em>`); }); }; }
+// ----- boss bios on the intro card -----
+{ const bi = bossIntro; bossIntro = function (id, go) { bi(id, go); const q = document.querySelector('#app .bossi .quote'); if (q && BOSS_BIO[id]) q.insertAdjacentHTML('afterend', `<p class="bio">${esc(BOSS_BIO[id])}</p>`); }; }
+// ----- remember where you have been -----
+{ const sb = startBattle; startBattle = function (cfg) { if (P && cfg && REGION_LORE[cfg.area] && cfg.room !== 'hub') { P.seen = P.seen || {}; P.seen[cfg.area] = 1; } return sb(cfg); }; }
+// ----- fragments of the story: found after bosses and in treasure -----
+function findFragment(why) { P.frags = P.frags || 0; if (P.frags >= FRAGMENTS.length) return null; const t = FRAGMENTS[P.frags]; P.frags++; save(); setTimeout(() => toast(`Lore fragment found (${P.frags}/${FRAGMENTS.length}). Read it at the Lore Stone.`), 1200); return t; }
+{ const ab = afterBoss; afterBoss = function (res, id) { if (res.won && chance(0.6)) findFragment('boss'); return ab(res, id); }; }
+{ const tr = showTreasure; showTreasure = function () { tr(); if (chance(0.25)) { const t = findFragment('treasure'); const b = document.getElementById('trGo'); if (t && b) b.insertAdjacentHTML('beforebegin', `<div class="card lorecard"><h3>A torn page</h3><p class="lore-p small">${esc(t)}</p></div>`); } }; }
+// ----- the ending -----
+{ const ro = runOver; runOver = function (won) { if (won && R && R.act === 4 && !R.endless && !R.sawEnding) { R.sawEnding = true; const race = P.race; P.endings = P.endings || {}; const first = !P.endings[race]; P.endings[race] = (P.endings[race] || 0) + 1; save();
+  setApp(`<div class="intro lore ending" style="--rc:${RACES[race].col}"><div class="eyebrow">Epilogue${first ? '' : ' · again'}</div><h1 class="h1 brush">The crown lets go</h1><p class="lore-p">${esc(ENDINGS[race])}</p><p class="fine">${first ? 'You have seen the ' + esc(RACES[race].n) + ' ending. Each race has its own.' : 'The Veil always knits itself back together. It will need you again.'}</p>${btn('enGo', 'Continue', 'btn-pri wide')}</div>`);
+  on('enGo', () => ro(won)); return; } return ro(won); }; }
+// ----- Lore Stone -----
+function hubCodex(b) {
+  P.seen = P.seen || {}; const tab = window.CODEX_TAB || 'world';
+  const regs = Object.keys(REGION_LORE).filter(k => k !== 'threshold'), bosses = Object.keys(BOSS_BIO);
+  const cnt = PROLOGUE.length + 4 + regs.length + bosses.length + FRAGMENTS.length, have = PROLOGUE.length + 1 + regs.filter(k => P.seen[k]).length + bosses.filter(k => P.defeated[k]).length + (P.frags || 0) + Object.keys(P.endings || {}).length;
+  const tabs = [['world', 'World'], ['races', 'Peoples'], ['regions', 'Realms'], ['bosses', 'Souls'], ['frags', 'The Sundering']];
+  let body = '';
+  if (tab === 'world') body = PROLOGUE.map(([h, t]) => `<div class="card lorecard"><h3>${esc(h)}</h3><p class="lore-p small">${esc(t)}</p></div>`).join('') + Object.keys(ENDINGS).map(r => `<div class="card lorecard ${P.endings && P.endings[r] ? '' : 'locked'}"><h3>Ending · ${esc(RACES[r].n)}</h3><p class="lore-p small">${P.endings && P.endings[r] ? esc(ENDINGS[r]) : 'Defeat Aurelion as a ' + esc(RACES[r].n) + ' to read this.'}</p></div>`).join('');
+  if (tab === 'races') body = Object.keys(RACE_LORE).map(r => `<div class="card lorecard" style="--rc:${RACES[r].col}"><h3>${esc(RACES[r].n)}</h3><p class="lore-p small">${r === P.race || SV.chars.some(c => c.race === r) ? esc(RACE_LORE[r]) : 'Create a ' + esc(RACES[r].n) + ' character to learn their story.'}</p></div>`).join('');
+  if (tab === 'regions') body = regs.map(k => `<div class="card lorecard ${P.seen[k] ? '' : 'locked'}"><h3>${P.seen[k] ? esc(AREAS[k].n) : '???'}</h3><p class="lore-p small">${P.seen[k] ? esc(REGION_LORE[k]) : 'Visit this realm to learn about it.'}</p></div>`).join('');
+  if (tab === 'bosses') body = bosses.map(k => `<div class="card lorecard ${P.defeated[k] ? '' : 'locked'}"><h3>${P.defeated[k] ? esc(BOSSES[k].n) + ' · <small>' + esc(BOSSES[k].t) + '</small>' : '???'}</h3><p class="lore-p small">${P.defeated[k] ? esc(BOSS_BIO[k]) : 'Defeat this soul to learn their story.'}</p></div>`).join('');
+  if (tab === 'frags') body = FRAGMENTS.map((t, i) => `<div class="card lorecard ${i < (P.frags || 0) ? '' : 'locked'}"><p class="lore-p small">${i < (P.frags || 0) ? esc(t) : `Page ${i + 1}: not found yet. Pages turn up after bosses and in treasure.`}</p></div>`).join('');
+  b.innerHTML = `<p class="quote" style="--rc:#9fe8ff">A stone that remembers everything the Veil forgot. ${have} of ${cnt} entries.</p><div class="chips">${tabs.map(([k, n]) => `<button class="chip ${tab === k ? 'on' : ''}" data-ct="${k}">${n}</button>`).join('')}</div>${body}`;
+  onAll('[data-ct]', e => { window.CODEX_TAB = e.dataset.ct; openStation('codex'); });
+}
+// ----- Soul Level in the hub HUD -----
+{ const hh = hubHUD; hubHUD = function (x, W, top) { hh(x, W, top); if (typeof migrateLevel === 'function') migrateLevel(); const w = 120, X = 14, Y = top + 40; x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(X, Y, w, 6); x.fillStyle = '#ffc24a'; x.fillRect(X, Y, w * (P.lvl >= LV_MAX ? 1 : P.xp / xpNeed(P.lvl)), 6);
+  x.textAlign = 'left'; x.font = '700 10px "Chakra Petch", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`Soul Lv ${P.lvl}`, X + w + 6, Y + 6); }; }
 // ================= BOOT =================
 (function boot() {
   load();
