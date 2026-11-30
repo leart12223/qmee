@@ -178,6 +178,24 @@ body.desk #bBtns{display:none}.kbbar{display:none}body.desk .kbbar{display:flex;
 .kc i{position:absolute;left:0;bottom:0;height:2px;width:0;background:#79b6ff}.kc.ready{border-color:rgba(255,211,107,.6);color:#fff}.kc.ready i{background:#ffd36b}
 .kc kbd{font:700 10px 'Chakra Petch',sans-serif;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 5px;color:#fff}.kc b{font-weight:600}
 
+.styles{display:grid;gap:10px}.stycard{border:1px solid var(--line);border-left:3px solid var(--sc);border-radius:12px;padding:12px 14px;background:var(--panel)}.stycard.on{border-color:var(--sc);box-shadow:0 0 0 1px var(--sc) inset,0 8px 22px rgba(0,0,0,.3)}.stycard.lock{opacity:.55}
+.sty-h b{font:700 18px var(--fd)}.sty-h small{display:block;color:var(--sc);font-style:italic}.stycard p{color:#d6d2ea;font-size:14px}.stycard ul{margin:6px 0;padding-left:18px;color:var(--mute);font-size:13px}.stycard li{margin:2px 0}
+.sty-f{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}.tags i{font-style:normal;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:2px 6px;margin-right:4px;color:var(--mute)}.sty-f em{color:var(--gold);font-style:normal;font-family:var(--fd);font-weight:700}.sty-f .lockt{color:var(--mute)}.mast{font-size:12px;color:var(--gold);margin-top:4px}
+.act.stypick{border-left:3px solid var(--sc)}
+.syn{color:#5fe08a;font-weight:700}.ucard.has-syn{box-shadow:0 0 0 1px rgba(95,224,138,.45) inset,0 0 18px rgba(95,224,138,.18)}
+.cut{position:fixed;inset:0;z-index:90;background:#000;animation:inFade .45s ease backwards;user-select:none;-webkit-user-select:none;touch-action:manipulation}.cut canvas{position:absolute;inset:0}
+.cut-bars::before,.cut-bars::after{content:"";position:absolute;left:0;right:0;height:7vh;background:#000;z-index:1}.cut-bars::before{top:0}.cut-bars::after{bottom:0}
+.cut-box{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(7vh + 14px + env(safe-area-inset-bottom,0px));width:min(92vw,640px);box-sizing:border-box;padding:14px 18px 16px;border-radius:14px;background:linear-gradient(180deg,rgba(14,12,22,.86),rgba(8,7,14,.94));border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:2;min-height:96px}
+.cut.no-box .cut-box{background:transparent;border-color:transparent;box-shadow:none}.cut-name{font:700 13px var(--fd);letter-spacing:.14em;text-transform:uppercase;margin-bottom:4px}.cut-text{font:500 16px/1.55 var(--fb);color:#eceaf6;min-height:2.4em}
+.cut-ch{display:grid;gap:8px;margin-top:8px}.cut-ch .btn{flex-direction:column;align-items:flex-start;text-align:left;min-height:52px;padding:8px 14px}.cut-ch .btn small{font:500 12px var(--fb);opacity:.8;letter-spacing:0;text-transform:none}
+.cut-next{position:absolute;right:14px;bottom:8px;color:var(--gold);font-size:12px;animation:pulse 1.2s ease-in-out infinite}.cut-skip{position:absolute;top:calc(7vh + 10px + env(safe-area-inset-top,0px));right:14px;z-index:3;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.2);color:#ddd;border-radius:8px;padding:6px 12px;font:600 13px var(--fd)}
+.cut-out{animation:outFade .35s ease forwards}.cut-flash::after{content:"";position:absolute;inset:0;background:#fff;z-index:4;animation:flash .4s ease-out forwards;pointer-events:none}.cut-shake canvas{animation:shk .45s}@keyframes shk{20%{transform:translate(6px,-4px)}40%{transform:translate(-6px,3px)}60%{transform:translate(4px,4px)}80%{transform:translate(-3px,-2px)}}
+.fcard{border-left:3px solid var(--fc)}.fbar{display:grid;grid-template-columns:150px 1fr 36px;gap:8px;align-items:center;font-size:13px;margin:6px 0}.fbar b{font-family:var(--fd);text-align:right}
+@media (prefers-reduced-motion: reduce){.cut,.cut-out,.cut-next{animation:none!important}.cut-shake canvas{animation:none}}
+.wmap{display:block;width:100%;border-radius:14px;border:1px solid var(--line);margin:8px 0;cursor:pointer;touch-action:manipulation}.wminfo h3{font-size:19px}.act:disabled{opacity:.45}
+#titleBg{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .4s}#titleBg.tb-out{opacity:0}#app{position:relative;z-index:1}
+.title.title-live{min-height:calc(100vh - 70px);justify-content:flex-end;padding-bottom:4vh}.title-live .logo{font-size:clamp(52px,16vw,84px);filter:drop-shadow(0 4px 24px rgba(255,59,92,.35)) drop-shadow(0 2px 0 rgba(0,0,0,.8));margin-bottom:4px}
+.title-live .lede{color:#e6dff2;text-shadow:0 1px 8px rgba(0,0,0,.8);max-width:420px}.title-live .btn{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.title-live .btn:not(.btn-pri){background:rgba(20,16,30,.55);border-color:rgba(255,255,255,.18)}.title-live .fine{color:rgba(230,220,240,.6)}
 /* ===================== POLISH LAYER ===================== */
 :root { --ease: cubic-bezier(.2,.8,.2,1); --ease-in: cubic-bezier(.5,0,.75,0); --glass: rgba(16,14,24,.78); --hl: rgba(255,255,255,.05); }
 /* atmosphere: slow drifting fog and a vignette behind every menu */
@@ -2599,7 +2617,7 @@ function damageProp(q, d) { q.hp -= d; if (q.hp <= 0 && !q.dead) { q.dead = true
 function fireShot(a, o) {
   const p = E.p;
   E.projs.push({ x: p.x + Math.cos(a) * 14, y: p.y + Math.sin(a) * 14 - 4, vx: Math.cos(a) * (o.spd || 560), vy: Math.sin(a) * (o.spd || 560), r: o.r || 5, dmg: o.dmg, from: 'p', pierce: o.pierce || 0, life: o.life || 0.9,
-    col: o.col, kind: o.kind || 'orb', hit: new Set(), homing: o.homing, elem: o.elem, kindDmg: o.kindDmg || 'ranged', boom: o.boom || 0, prism: o.prism, sx: p.x, sy: p.y, explode: o.explode, onHit: o.onHit });
+    col: o.col, kind: o.kind || 'orb', hit: new Set(), homing: o.homing, elem: o.elem, kindDmg: o.kindDmg || 'ranged', boom: o.boom || 0, prism: o.prism, sx: p.x, sy: p.y, explode: o.explode, onHit: o.onHit, crit: o.crit, pk: o.pk });
 }
 function special() {
   const p = E.p; if (!E || E.done || p.spCd > 0 || p.devourT > 0 || p.stunT > 0) return;
@@ -3040,7 +3058,7 @@ function projStep(dt) {
         if (dist(e, q) < e.r + q.r) {
           q.hit.add(e); const far = Math.hypot(q.x - q.sx, q.y - q.sy) > 250;
           let elem = q.elem; if (q.prism) { elem = ['burn', 'chill', 'shock'][(E.p.shotCycle++) % 3]; }
-          hitEnemy(e, q.dmg, q.kindDmg, { elem, kb: q.kind === 'prop' ? 220 : 40, ang: Math.atan2(q.vy, q.vx), far });
+          hitEnemy(e, q.dmg, q.kindDmg, { elem, kb: q.kind === 'prop' ? 220 : 40, ang: Math.atan2(q.vy, q.vx), far, crit: q.crit, combo: q.combo }); if (q.onHit) q.onHit(e, q);
           if (q.boom) blast(q.x, q.y, 45, q.dmg * q.boom, q.col);
           if (q.explode) blast(q.x, q.y, q.explode, 20, '#ffb36b');
           if (q.pierce-- <= 0) { q.life = 0; break; }
@@ -3056,6 +3074,7 @@ function zoneStep(dt) {
     if (z.kind === 'band') { z.t -= dt; z.y += z.vy * dt; if (!z.hit && Math.abs(p.y - z.y) < z.h / 2 + p.r * 0.5) { z.hit = true; hurtPlayer(z.dmg, null, { x: p.x, y: z.y }); } if (z.t <= 0) z.dead = true; continue; }
     if (z.kind === 'clock') { z.t -= dt; if (z.t <= 0) { z.dead = true; if (p.dodgeT <= 0 && p.iframe <= 0) { p.stunT = 1.1; fxText(p.x, p.y - 34, 'FROZEN IN TIME', '#e8d7a8', true); } else fxText(p.x, p.y - 34, 'DODGED', '#fff', true); } continue; }
     if (z.kind === 'pullP') { z.t -= dt; const a = Math.atan2(z.y - p.y, z.x - p.x); if (p.dodgeT <= 0) { p.x += Math.cos(a) * 150 * dt; p.y += Math.sin(a) * 150 * dt; } if (z.t <= 0) z.dead = true; continue; }
+    if (z.kind === 'wave' && z.from === 'p') { z.rad += z.spd * dt; z.hitSet = z.hitSet || new Set(); for (const e of E.enemies) if (e.hp > 0 && e.spawnT <= 0 && !z.hitSet.has(e) && Math.abs(dist(e, z) - z.rad) < z.w + e.r) { z.hitSet.add(e); hitEnemy(e, z.dmg, z.kindDmg || 'spirit', { kb: 120, ang: Math.atan2(e.y - z.y, e.x - z.x), sfx: false }); } if (z.rad > z.max) z.dead = true; continue; }
     if (z.kind === 'wave') { z.rad += z.spd * dt; const d = dist(p, z); if (!z.hitDone && Math.abs(d - z.rad) < z.w + p.r * 0.5) { z.hitDone = true; hurtPlayer(z.dmg, null, z, { unblockable: false }); } if (z.rad > z.max) z.dead = true; continue; }
     if (z.kind === 'field') {
       z.t -= dt; if (z.t <= 0) { z.dead = true; continue; }
@@ -3095,7 +3114,7 @@ function triggerZone(z) {
   } else {
     for (const e of E.enemies.slice()) {
       if (e.hp <= 0 || e.t === 'decoy') continue;
-      if ((z.kind === 'circle' && dist(e, z) < z.r + e.r) || (z.kind === 'line' && lineHit(z, e, e.r))) hitEnemy(e, z.dmg, z.kindDmg || 'spirit', { elem: z.elem, kb: 100, ang: Math.atan2(e.y - z.y, e.x - z.x), sfx: false });
+      if ((z.kind === 'circle' && dist(e, z) < z.r + e.r) || (z.kind === 'line' && lineHit(z, e, e.r))) hitEnemy(e, z.dmg, z.kindDmg || 'spirit', { elem: z.elem, kb: 100, ang: Math.atan2(e.y - z.y, e.x - z.x), sfx: false, combo: z.combo });
     }
     if (z.kind === 'circle') { fxRing(z.x, z.y, z.r, z.col, 0.35, 5); fxBurst(z.x, z.y, z.col, 14, 200); SFX.boom(); }
   }
@@ -3146,7 +3165,7 @@ function render() {
     if (u.pl) drawPlayer(x);
     else { const e = u.e; if (e.hidden) { x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(e.x, e.y, e.r * 1.4, e.r * 0.6, 0, 0, 7); x.fill(); x.strokeStyle = 'rgba(184,154,106,.7)'; x.lineWidth = 2; x.beginPath(); x.arc(e.x, e.y, e.r + Math.sin(E.t * 12) * 3, 0, 7); x.stroke(); continue; }
       if (e.spawnT > 0) { x.strokeStyle = hexA(e.col, 0.8); x.lineWidth = 2; x.beginPath(); x.arc(e.x, e.y, e.r * (1.6 - e.spawnT), 0, 7); x.stroke(); continue; }
-      const ks = e.boss ? 1.5 : 1.25, sq = e.hitT > 0 ? 1 + e.hitT * 2 : 1; x.save(); x.translate(e.x, e.y); x.scale(ks * sq, ks / sq); x.translate(-e.x, -e.y); drawEnemy(x, e, E.t); x.restore();
+      const ks = e.boss ? 1.5 : 1.42, sq = e.hitT > 0 ? 1 + e.hitT * 2 : 1; x.save(); x.translate(e.x, e.y); x.scale(ks * sq, ks / sq); x.translate(-e.x, -e.y); drawEnemy(x, e, E.t); x.restore();
       if (e.flash > 0) { x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(255,255,255,${e.flash * 6})`; x.beginPath(); x.ellipse(e.x, e.y - e.r * 0.3, e.r * 1.25, e.r * 1.35, 0, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over'; }
       if (e.state === 'wind' && !e.boss) { x.strokeStyle = 'rgba(255,84,112,.9)'; x.lineWidth = 2; if (e.ai === 'melee') { x.beginPath(); x.arc(e.x, e.y, e.reach + e.r, e.wa - 0.8, e.wa + 0.8); x.stroke(); } if (e.ai === 'slam') { x.fillStyle = `rgba(255,84,112,${0.25 * (1 - e.wt / e.wind)})`; x.beginPath(); x.arc(e.x, e.y, e.reach, 0, 7); x.fill(); x.stroke(); } if (e.ai === 'charge') { x.setLineDash([6, 6]); x.beginPath(); x.moveTo(e.x, e.y); x.lineTo(e.x + Math.cos(e.wa) * 240, e.y + Math.sin(e.wa) * 240); x.stroke(); x.setLineDash([]); } if (e.ai === 'ranged') { x.beginPath(); x.arc(e.x, e.y, e.r + 4, 0, 7); x.stroke(); } } }
   }
@@ -5383,6 +5402,885 @@ function buildKbBar() {
 { const eb = endBattleUI; endBattleUI = function () { const b = document.getElementById('kbBar'); if (b) b.remove(); return eb(); }; }
 // the intro card lists the keys on PC
 { const isn = introScene; introScene = function () { isn(); if (!DESK) return; const c = document.querySelector('#app .card'); if (c) c.insertAdjacentHTML('afterbegin', '<p><b>Keyboard:</b> WASD or arrows to move · J or left-click to attack · K special · Space dash · U ultimate · Q consumable · Esc pause. In the hub, E uses a station. The bar at the bottom of the screen always shows these.</p>'); }; }
+// ================= FIGHTING STYLES =================
+// Each race has nine styles. A style rewrites how you fight: your basic attack, your special, how dashing works,
+// how you survive. Race ultimates and awakenings stay, so a Berserker and a Seal Scholar are both Bladebound but play
+// nothing alike. Styles unlock with Soul Level; each has its own mastery that grows as you play it.
+const STYLE_LV = [1, 2, 3, 5, 7, 9, 12, 15, 18, 22];
+const S_ = {}; // style registry by id
+function styleDef(race, list) { list.forEach((s, i) => { s.race = race; s.idx = i; s.lv = STYLE_LV[i]; S_[s.id] = s; }); }
+function curStyle() { if (!P) return null; const id = (P.style || {})[P.race]; const s = S_[id]; return s && s.race === P.race && styleUnlocked(s) ? s : null; }
+function styleUnlocked(s) { return s.idx === 0 || (P.lvl || 1) >= s.lv; }
+function styleMastery(s) { const m = (P.styleXp || {})[s.id] || 0; return Math.min(5, Math.floor(m / 3)); }
+// small helpers styles share
+const H = {
+  p: () => E.p,
+  aim: r => aimTarget(r),
+  arc: (dmg, w, range, o = {}) => meleeArc(E.p.face, w, range, dmg, o),
+  shot: (o, a) => fireShot(a == null ? E.p.face : a, o),
+  cd: x => { E.p.spCd = x * (1 - E.st.cdr); },
+  pay: c => { const p = E.p; if (p.res < c) { fxText(p.x, p.y - 30, 'Not enough ' + RACES[P.race].res, '#aaa'); return false; } p.res -= c; return true; },
+  near: (r, f) => E.enemies.filter(e => e.hp > 0 && e.spawnT <= 0 && e.t !== 'decoy' && dist(e, E.p) < r && (!f || f(e))),
+  zone: (o) => E.zones.push(Object.assign({ from: 'p', kindDmg: 'spirit' }, o)),
+  step: (d) => { const p = E.p; p.x += Math.cos(p.face) * d; p.y += Math.sin(p.face) * d; collideCircle(p, p.r); },
+};
+// ----- allies (broodlings, turrets, constructs, mines) -----
+function addAlly(o) { E.allies = E.allies || []; E.allies.push(Object.assign({ id: Math.random(), cd: 0.4, t: 0, life: 12 }, o)); return E.allies[E.allies.length - 1]; }
+function alliesStep(dt) {
+  if (!E.allies) return; const p = E.p;
+  for (const a of E.allies) {
+    a.life -= dt; a.t += dt; a.cd -= dt;
+    if (a.kind === 'mine') { const e = E.enemies.find(q => q.hp > 0 && q.spawnT <= 0 && q.t !== 'decoy' && dist(q, a) < q.r + 18); if (e || a.life <= 0) { blast(a.x, a.y, 70, a.dmg, a.col, 'spirit'); a.life = 0; } continue; }
+    const tgt = nearestEnemy(a.x, a.y, a.range || 300);
+    if (a.kind === 'turret') { if (tgt && a.cd <= 0) { a.cd = a.rate || 0.6; const ang = Math.atan2(tgt.y - a.y, tgt.x - a.x); E.projs.push({ x: a.x, y: a.y - 14, vx: Math.cos(ang) * 600, vy: Math.sin(ang) * 600, r: 5, dmg: a.dmg, from: 'p', pierce: 0, life: 0.8, col: a.col, kind: 'orb', hit: new Set(), kindDmg: 'ranged', sx: a.x, sy: a.y }); } continue; }
+    // walkers: brood, construct, petal
+    const home = a.kind === 'construct' ? { x: p.x - 30, y: p.y + 10 } : p;
+    const goal = tgt && dist(tgt, a) < (a.range || 300) ? tgt : home;
+    const d = dist(goal, a), sp = a.spd || 180;
+    if (d > (goal === tgt ? tgt.r + 10 : 40)) { const ang = Math.atan2(goal.y - a.y, goal.x - a.x); a.x += Math.cos(ang) * sp * dt; a.y += Math.sin(ang) * sp * dt; a.face = ang; }
+    if (goal === tgt && d < tgt.r + 16 && a.cd <= 0) { a.cd = a.rate || 0.7; hitEnemy(tgt, a.dmg, 'spirit', { sfx: false, noGain: true, src: 'Allies', kb: a.kb || 30 }); fxBurst(tgt.x, tgt.y, a.col, 4, 90, 0.2, 2); if (a.onBite) a.onBite(tgt); }
+  }
+  E.allies = E.allies.filter(a => a.life > 0);
+}
+function drawAllies(x) {
+  if (!E.allies) return;
+  for (const a of E.allies) {
+    const fade = Math.min(1, a.life * 2); x.globalAlpha = fade;
+    if (a.kind === 'mine') { x.fillStyle = '#2a2a33'; x.beginPath(); x.arc(a.x, a.y, 7, 0, 7); x.fill(); x.fillStyle = Math.sin(a.t * 8) > 0 ? a.col : '#552'; x.beginPath(); x.arc(a.x, a.y - 2, 2.5, 0, 7); x.fill(); }
+    else if (a.kind === 'turret') { x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(a.x, a.y + 4, 12, 5, 0, 0, 7); x.fill(); x.fillStyle = '#3a4258'; x.fillRect(a.x - 5, a.y - 14, 10, 16); x.fillStyle = a.col; x.shadowColor = a.col; x.shadowBlur = 10; x.beginPath(); x.arc(a.x, a.y - 18, 6, 0, 7); x.fill(); x.shadowBlur = 0; }
+    else if (a.kind === 'construct') { const bob = Math.sin(a.t * 6) * 2; x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(a.x, a.y + 6, 15, 6, 0, 0, 7); x.fill(); x.fillStyle = shade(a.col, -0.3); x.fillRect(a.x - 11, a.y - 26 + bob, 22, 24); x.fillStyle = a.col; x.fillRect(a.x - 9, a.y - 24 + bob, 18, 10); x.fillStyle = '#fff'; x.fillRect(a.x - 5, a.y - 21 + bob, 3, 3); x.fillRect(a.x + 2, a.y - 21 + bob, 3, 3); x.fillStyle = shade(a.col, -0.45); x.fillRect(a.x - 16, a.y - 20 + bob, 5, 14); x.fillRect(a.x + 11, a.y - 20 + bob, 5, 14); }
+    else if (a.kind === 'petal') { x.save(); x.translate(a.x, a.y - 10); x.rotate(a.t * 6); x.fillStyle = a.col; x.beginPath(); x.ellipse(0, 0, 5, 2.5, 0, 0, 7); x.fill(); x.restore(); }
+    else { // broodling: little hunched beast
+      const f = a.face || 0, bob = Math.abs(Math.sin(a.t * 14)) * 2; x.fillStyle = 'rgba(0,0,0,.3)'; x.beginPath(); x.ellipse(a.x, a.y + 3, 8, 3, 0, 0, 7); x.fill();
+      x.fillStyle = a.col2 || '#1e1b22'; x.beginPath(); x.ellipse(a.x, a.y - 5 - bob, 8, 6, 0, 0, 7); x.fill(); x.fillStyle = '#efe8d4'; x.beginPath(); x.arc(a.x + Math.cos(f) * 6, a.y - 8 - bob, 4.5, 0, 7); x.fill(); x.fillStyle = a.col; x.fillRect(a.x + Math.cos(f) * 6 - 2, a.y - 9 - bob, 1.5, 2); x.fillRect(a.x + Math.cos(f) * 6 + 1, a.y - 9 - bob, 1.5, 2);
+    }
+    x.globalAlpha = 1;
+  }
+}
+
+// =========================== BLADEBOUND ===========================
+styleDef('blade', [
+  { id: 'b_sword', n: 'Swordsman', t: 'The classic path', d: 'Balanced sword combos, sigils from your skill tree and your blade spirit\'s release. Good at everything.', play: ['Three-hit sword combo', 'Special: your equipped sigil', 'Dash, strike, repeat'], tags: ['melee', 'balanced'] },
+  { id: 'b_berserk', n: 'Unbound Berserker', t: 'Fights for the joy of it', d: 'Never casts. Huge wild cleaves that get stronger the more hurt you are, and every hit drinks a little blood back.', play: ['Wide two-hit cleaves, slow and brutal', 'Up to +80% damage as your HP drops', 'Special: Roar. +40% damage and attack speed for 5s, but you take more damage', 'Heals 4% of damage dealt; takes 15% more damage'], tags: ['melee', 'risk', 'lifesteal'], sp: 'Roar',
+    mods: { lifesteal: 0.04, frail: 0.15 },
+    dmgMul: () => 1 + Math.min(0.8, (1 - E.p.hp / E.p.maxHp) * 1.1) + (E.p.roarT > 0 ? 0.4 : 0),
+    attack(p) { H.aim(110); p.combo = (p.combo + 1) % 2; const fin = p.combo === 1; H.arc((fin ? 26 : 18), fin ? 4.6 : 3.4, fin ? 86 : 74, { kb: fin ? 240 : 120, col: '#ff3b5c' }); if (fin) { E.shake = Math.min(12, E.shake + 2); } p.swingT = 0.2; p.swing = 1.5; p.atkCd = (fin ? 0.62 : 0.5) / (E.st.atkSpd * (p.roarT > 0 ? 1.4 : 1)); SFX.blade(); },
+    special(p) { p.roarT = 5; H.cd(9); SFX.roar(); showCry('RAAAGH!'); fxRing(p.x, p.y, 140, '#ff3b5c', 0.5, 6); for (const e of H.near(140)) if (!e.boss) e.st.stun = 0.8; },
+    hurt(d, p) { return p.roarT > 0 ? d * 1.25 : d; }, tick(dt, p) { if (p.roarT > 0) p.roarT -= dt; } },
+  { id: 'b_iaido', n: 'Iaido Master', t: 'One cut. Then silence.', d: 'Slow, deliberate. Wait between strikes and your next draw becomes a devastating line cut that always crits. Counter-stance punishes anything that swings at you.', play: ['After 0.6s without attacking, your next attack is a long Draw Cut that always crits for 3.5x', 'Quick strikes in between are weak', 'Special: Sheath. For 0.8s, any hit you take is cancelled and answered with a Draw Cut'], tags: ['melee', 'crit', 'timing'], sp: 'Sheath',
+    attack(p) { const ready = E.t - (p.lastAtk || -9) > 0.6; p.lastAtk = E.t; const t = H.aim(240);
+      if (ready) { this.draw(p, 3.5); p.atkCd = 0.35 / E.st.atkSpd; } else { H.arc(9, 1.4, 60, { col: '#dfe8ff' }); p.swingT = 0.1; p.swing = 0.8; p.atkCd = 0.28 / E.st.atkSpd; SFX.blade(); } },
+    draw(p, mul) { const len = 260; for (const e of E.enemies.slice()) { if (e.hp <= 0 || e.spawnT > 0) continue; if (lineHit({ x: p.x, y: p.y, ang: p.face, len, w: 30 }, e, e.r)) hitEnemy(e, 14 * mul, 'melee', { crit: true, kb: 160, src: 'Draw Cut' }); } fxLine(p.x, p.y, p.x + Math.cos(p.face) * len, p.y + Math.sin(p.face) * len, '#ffffff', 5, 0.25); H.step(60); p.swingT = 0.2; p.swing = 1.6; E.hitStop = 0.06; SFX.blade(); SFX.crit(); },
+    special(p) { p.sheathT = 0.8; H.cd(4); fxRing(p.x, p.y, 34, '#ffffff', 0.8, 2); },
+    hurt(d, p, src) { if (p.sheathT > 0) { p.sheathT = 0; p.iframe = 0.4; if (src && src.x != null) p.face = Math.atan2(src.y - p.y, src.x - p.x); this.draw(p, 4.5); fxText(p.x, p.y - 34, 'COUNTER', '#ffffff', true); return 0; } return d; },
+    tick(dt, p) { if (p.sheathT > 0) p.sheathT -= dt; }, drawFx(x, p) { if (E.t - (p.lastAtk || -9) > 0.6) { x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.5; x.beginPath(); x.arc(p.x, p.y - 8, 20, 0, 7); x.stroke(); } if (p.sheathT > 0) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y - 8, 26, 0, 7); x.stroke(); } } },
+  { id: 'b_twin', n: 'Twin Fang', t: 'A storm of small wounds', d: 'Two short blades, five-hit chains faster than the eye. Every hit bleeds, and deep bleeds burst open. Extra dash charge to dart in and out.', play: ['Five-hit chain, very fast; every hit applies bleed', 'Every 12th hit tears all bleeds open for burst damage', 'Special: Whirlwind. Spin for 1.2s cutting everything around you', '+1 dash charge'], tags: ['melee', 'bleed', 'speed'], sp: 'Whirlwind',
+    mods: { dodgeCharges: 1 },
+    attack(p) { H.aim(90); p.combo = (p.combo + 1) % 5; H.arc(5.5, 1.5, 54, { col: '#ff6b84', bleed: true, kb: 20 }); p.twinN = (p.twinN || 0) + 1; if (p.twinN % 12 === 0) { for (const e of H.near(220, q => q.st.bleed)) { hitEnemy(e, 6 * e.st.bleed.stk, 'melee', { src: 'Bleed burst', noStatus: true }); e.st.bleed = null; fxBurst(e.x, e.y, '#d0233a', 10); } }
+      p.swingT = 0.08; p.swing = p.combo % 2 ? -1 : 1; p.atkCd = 0.13 / E.st.atkSpd; SFX.blade(); },
+    special(p) { if (!H.pay(20)) return; p.spinT = 1.2; H.cd(5); },
+    tick(dt, p) { if (p.spinT > 0) { p.spinT -= dt; p.spinTick = (p.spinTick || 0) - dt; if (p.spinTick <= 0) { p.spinTick = 0.12; p.face += 1.6; meleeArc(p.face, 6.3, 70, 5, { col: '#ff6b84', bleed: true }); } } } },
+  { id: 'b_scholar', n: 'Seal Scholar', t: 'Words are sharper than steel', d: 'A spellcaster. Basic attacks are weak staff taps that each carve a rune. Your special spends every rune at once, and the spell changes with how many you carved.', play: ['Each hit carves a rune (max 3); runes fade after 4s', '0 runes: Spark bolt · 1: Binding chains · 2: Flame lance · 3: Grand Cannon', 'Spells scale with Spirit and cost no Focus', 'Weak in melee: keep your distance'], tags: ['caster', 'spirit', 'combo'], sp: 'Release Runes',
+    attack(p) { const t = H.aim(160); if (t && dist(t, p) < 70) H.arc(6, 1.6, 62, { col: '#ffd36b' }); else H.shot({ dmg: 6, spd: 520, r: 5, kind: 'bolt', col: '#ffd36b', life: 0.45, kindDmg: 'spirit' }); p.runes = Math.min(3, (p.runes || 0) + 1); p.runeT = 4; p.swingT = 0.1; p.swing = 0.8; p.atkCd = 0.32 / E.st.atkSpd; SFX.click(); },
+    special(p) { const n = p.runes || 0; p.runes = 0; const t = H.aim(500), x = t ? t.x : p.x + Math.cos(p.face) * 160, y = t ? t.y : p.y + Math.sin(p.face) * 160;
+      if (n === 0) H.shot({ dmg: 18, spd: 680, r: 7, kind: 'bolt', col: '#9fd0ff', life: 0.8, kindDmg: 'spirit', elem: 'shock' });
+      if (n === 1) { fxRing(x, y, 95, '#ffd36b', 0.5, 3); for (const e of E.enemies) if (e.hp > 0 && dist(e, { x, y }) < 95) { e.st.root = e.boss ? 0.8 : 2.6; hitEnemy(e, 14, 'spirit', { src: 'Binding' }); } }
+      if (n === 2) { H.zone({ kind: 'line', x: p.x, y: p.y, ang: p.face, len: 460, w: 26, delay: 0.1, d0: 0.1, dmg: 46, col: '#ff5a2e', elem: 'burn' }); SFX.beam(); }
+      if (n === 3) { H.zone({ kind: 'circle', x, y, r: 120, delay: 0.45, d0: 0.45, dmg: 90, col: '#ffd36b', boom: true }); showCry('Grand Cannon'); }
+      H.cd(n === 3 ? 2.2 : 0.8); },
+    tick(dt, p) { if (p.runeT > 0) { p.runeT -= dt; if (p.runeT <= 0) p.runes = 0; } },
+    drawFx(x, p) { for (let i = 0; i < (p.runes || 0); i++) { const a = E.t * 2 + i * 2.09; x.fillStyle = '#ffd36b'; x.font = '700 11px "Chakra Petch"'; x.textAlign = 'center'; x.fillText('✦', p.x + Math.cos(a) * 22, p.y - 44 + Math.sin(a) * 6); } } },
+  { id: 'b_shadow', n: 'Shadowblade', t: 'Strike from nowhere', d: 'Every dash wraps you in shadow. Your first strike from the shadow deals triple damage and gives the dash back. Fragile, deadly, always moving.', play: ['After dashing you are Veiled for 1.5s', 'A hit from the Veil deals 3x damage, always crits and refunds a dash', 'Special: Shadow Swap. Teleport behind the nearest enemy and stab', '20% less max HP'], tags: ['melee', 'dash', 'crit'], sp: 'Shadow Swap',
+    mods: { maxHpPct: -0.2 },
+    attack(p) { H.aim(90); const veil = p.veilT > 0; H.arc(veil ? 34 : 10, 1.6, 62, { col: veil ? '#8a6bff' : '#c9c2d8', crit: veil, kb: veil ? 200 : 50 }); if (veil) { p.veilT = 0; p.dodgeCh = Math.min(p.dodgeMax, p.dodgeCh + 1); fxBurst(p.x, p.y, '#8a6bff', 14); E.hitStop = 0.05; } p.swingT = 0.12; p.swing = 1.1; p.atkCd = 0.3 / E.st.atkSpd; SFX.blade(); },
+    special(p) { const t = nearestEnemy(p.x, p.y, 320); if (!t) return; if (!H.pay(18)) return; fxBurst(p.x, p.y, '#8a6bff', 12); const a = Math.atan2(t.y - p.y, t.x - p.x); p.x = t.x + Math.cos(a) * (t.r + 18); p.y = t.y + Math.sin(a) * (t.r + 18); collideCircle(p, p.r); p.face = a + Math.PI; p.iframe = 0.3; p.veilT = 0.4; this.attack(p); H.cd(3.5); },
+    dash(p) { p.veilT = 1.5; }, tick(dt, p) { if (p.veilT > 0) p.veilT -= dt; },
+    drawFx(x, p) { if (p.veilT > 0) { x.fillStyle = 'rgba(70,40,140,.28)'; x.beginPath(); x.ellipse(p.x, p.y - 12, 22, 30, 0, 0, 7); x.fill(); } } },
+  { id: 'b_petal', n: 'Petal Storm', t: 'Your blade becomes a thousand pieces', d: 'You never swing. Your blade scatters into razor petals that chase enemies down, and your special wraps a target in a cage of them.', play: ['Attack: launch a swarm of homing petals', 'Petals pierce and slow', 'Special: Petal Cage. Petals orbit a target and shred everything near it for 4s', 'Weak up close, strong at mid range'], tags: ['ranged', 'swarm', 'spirit'], sp: 'Petal Cage',
+    attack(p) { H.aim(320); for (let i = 0; i < 4; i++) H.shot({ dmg: 4.2, spd: 330 + i * 30, r: 4, kind: 'orb', col: '#ffb0c8', life: 1.1, homing: true, pierce: 1, elem: i === 0 ? 'slow' : null, kindDmg: 'spirit' }, p.face + (i - 1.5) * 0.25); p.atkCd = 0.42 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { const t = H.aim(360); if (!t) return; if (!H.pay(22)) return; p.cage = { tgt: t, t: 4 }; H.cd(6); },
+    tick(dt, p) { const c = p.cage; if (c) { c.t -= dt; if (c.t <= 0 || c.tgt.hp <= 0) { p.cage = null; return; } c.tick = (c.tick || 0) - dt; if (c.tick <= 0) { c.tick = 0.25; for (const e of E.enemies) if (e.hp > 0 && dist(e, c.tgt) < 70) hitEnemy(e, 5, 'spirit', { sfx: false, src: 'Petal Cage' }); } } },
+    drawFx(x, p) { const c = p.cage; if (c && c.tgt.hp > 0) for (let i = 0; i < 10; i++) { const a = E.t * 5 + i * 0.628; x.fillStyle = '#ffb0c8'; x.beginPath(); x.ellipse(c.tgt.x + Math.cos(a) * 46, c.tgt.y - 10 + Math.sin(a) * 24, 4, 2, a, 0, 7); x.fill(); } } },
+  { id: 'b_gate', n: 'Gatekeeper', t: 'Nothing passes', d: 'A wall of steel. Slow overhead slams that stagger, heavy armour, and a stance that drinks in damage and throws it back as a shockwave.', play: ['Heavy overhead slam: wide, slow, staggers', '+25% damage reduction, -10% move speed', 'Special: Iron Stance. For 2s take 75% less and reflect shots, then release a shockwave that grows with what you absorbed'], tags: ['melee', 'tank', 'counter'], sp: 'Iron Stance',
+    mods: { armor: 0.25, moveSpd: -0.1 },
+    attack(p) { H.aim(110); const fx_ = p.x + Math.cos(p.face) * 50, fy = p.y + Math.sin(p.face) * 50; fxRing(fx_, fy, 70, '#cfd6e0', 0.3, 5); for (const e of E.enemies.slice()) if (e.hp > 0 && e.spawnT <= 0 && dist(e, { x: fx_, y: fy }) < 70 + e.r) hitEnemy(e, 32, 'melee', { elem: 'stagger', kb: 180, ang: p.face }); E.shake = Math.min(12, E.shake + 3); p.swingT = 0.22; p.swing = 1.8; p.atkCd = 0.85 / E.st.atkSpd; SFX.boom(); },
+    special(p) { p.stanceT = 2; p.absorbed = 0; H.cd(7); },
+    hurt(d, p) { if (p.stanceT > 0) { p.absorbed += d; return d * 0.25; } return d; },
+    tick(dt, p) { if (p.stanceT > 0) { p.stanceT -= dt; for (const q of E.projs) if (q.from === 'e' && dist(q, p) < 60) { q.from = 'p'; q.vx *= -1; q.vy *= -1; q.hit = new Set(); q.kindDmg = 'spirit'; q.pierce = 1; } if (p.stanceT <= 0) { const r = 120 + Math.min(120, p.absorbed * 2); blast(p.x, p.y, r, 25 + p.absorbed * 2.2, '#cfd6e0'); E.shake = 10; } } },
+    drawFx(x, p) { if (p.stanceT > 0) { x.strokeStyle = 'rgba(207,214,224,.8)'; x.lineWidth = 4; x.beginPath(); x.arc(p.x, p.y - 8, 30 + Math.sin(E.t * 20) * 2, 0, 7); x.stroke(); } } },
+  { id: 'b_duel', n: 'Lightning Duelist', t: 'Thrust, thrust, thunder', d: 'A fencer. Lunging thrusts carry you forward through the fight, every third one calls lightning, and your special is a blinding lunge straight through a line of enemies.', play: ['Lunging thrusts that move you forward', 'Every 3rd thrust chains lightning to 3 enemies', 'Special: Flash Lunge. Dash 240px through enemies, cutting all of them'], tags: ['melee', 'shock', 'mobility'], sp: 'Flash Lunge', mods: { armor: 0.08 },
+    attack(p) { const t = H.aim(130); H.step(22); let hit = 0; for (const e of E.enemies.slice()) if (e.hp > 0 && e.spawnT <= 0 && lineHit({ x: p.x, y: p.y, ang: p.face, len: 92, w: 20 }, e, e.r)) { hitEnemy(e, 13, 'melee', { kb: 60 }); hit++; } fxLine(p.x, p.y, p.x + Math.cos(p.face) * 92, p.y + Math.sin(p.face) * 92, '#e8f0ff', 3, 0.12);
+      p.thr = (p.thr || 0) + 1; if (p.thr % 3 === 0 && t) { let from = t; const seen = new Set([t]); hitEnemy(t, 12, 'spirit', { elem: 'shock', src: 'Lightning' }); for (let i = 0; i < 3; i++) { const n = nearestEnemy(from.x, from.y, 170, q => !seen.has(q)); if (!n) break; seen.add(n); fxLine(from.x, from.y, n.x, n.y, '#fff36b', 2, 0.18); hitEnemy(n, 10, 'spirit', { elem: 'shock', sfx: false, src: 'Lightning' }); from = n; } }
+      p.swingT = 0.1; p.swing = 1; p.atkCd = 0.3 / E.st.atkSpd; SFX.blade(); },
+    special(p) { if (!H.pay(20)) return; H.aim(260); const sx = p.x, sy = p.y; p.iframe = 0.35; H.step(240); for (const e of E.enemies.slice()) if (e.hp > 0 && lineHit({ x: sx, y: sy, ang: p.face, len: dist(p, { x: sx, y: sy }), w: 40 }, e, e.r)) hitEnemy(e, 34, 'melee', { elem: 'shock', kb: 120, src: 'Flash Lunge' }); fxLine(sx, sy, p.x, p.y, '#fff36b', 6, 0.3); H.cd(3); SFX.dodge(); } },
+]);
+
+// =========================== MASKBORN ===========================
+styleDef('mask', [
+  { id: 'm_pred', n: 'Predator', t: 'The hunt, pure and simple', d: 'Claws, bites, pounces and devouring. Evolve by eating what you kill.', play: ['Claw combo with a healing bite', 'Special: pounce, bone shot or maw beam', 'Devour bodies to heal and evolve'], tags: ['melee', 'balanced'] },
+  { id: 'm_glutton', n: 'Glutton', t: 'Every meal makes you bigger', d: 'Devouring makes you permanently stronger for the rest of the expedition and visibly larger. Slow and heavy, devours from far away.', play: ['Each devour: +1.5% damage and +2 max HP for the whole run (max 40 stacks)', 'Devour reaches 3x farther and heals 50% more', 'You grow with every stack; 8% slower'], tags: ['melee', 'scaling', 'sustain'], mods: { devourHeal: 0.5, moveSpd: -0.08 },
+    dmgMul: () => 1 + Math.min(40, (R && R.gluttony) || 0) * 0.015,
+    init(p) { const g = (R && R.gluttony) || 0; p.maxHp += g * 2; p.hp += g * 2; p.r *= 1 + Math.min(40, g) * 0.006; },
+    onDevour(p) { if (!R) return; R.gluttony = Math.min(40, (R.gluttony || 0) + 1); p.maxHp += 2; p.hp += 2; p.r *= 1.006; fxText(p.x, p.y - 40, 'Gluttony ' + R.gluttony, '#ff9b5a'); }, devourRange: 170 },
+  { id: 'm_venom', n: 'Venomfang', t: 'Death by a thousand drops', d: 'Spits acid instead of clawing. Acid burns and slows; anything that dies soaked in it bursts into a pool that keeps burning.', play: ['Attack: spit acid globs at range', 'Acid burns and slows', 'Enemies that die burning leave an acid pool', 'Special: Acid Wave. A cone of acid'], tags: ['ranged', 'burn', 'area'], sp: 'Acid Wave',
+    attack(p) { H.aim(300); H.shot({ dmg: 9.5, spd: 430, r: 7, kind: 'orb', col: '#7fd65f', life: 0.75, elem: 'burn', kindDmg: 'ranged' }); p.atkCd = 0.34 / E.st.atkSpd; SFX.claw(); },
+    special(p) { if (!H.pay(25)) return; H.aim(260); for (let i = -3; i <= 3; i++) H.shot({ dmg: 7, spd: 380, r: 8, kind: 'orb', col: '#7fd65f', life: 0.6, elem: 'burn', pierce: 2, kindDmg: 'spirit' }, p.face + i * 0.13); H.cd(3.5); },
+    kill(e) { if (e.st && e.st.burn) H.zone({ kind: 'field', x: e.x, y: e.y, r: 44, t: 3, dps: 8, col: '#7fd65f' }); } },
+  { id: 'm_hive', n: 'Hive Mother', t: 'Never hunt alone', d: 'Your kills hatch broodlings that fight for you. Your own claws are weak; your swarm is not.', play: ['Each kill hatches a broodling (max 6) that hunts for 12s', 'Broodling bites heal you a little', 'Special: Brood. Hatch 3 broodlings now', 'Weak claws'], tags: ['summon', 'swarm', 'sustain'], sp: 'Brood',
+    attack(p) { H.aim(80); H.arc(6, 1.8, 50, { col: '#f4f1e8' }); p.swingT = 0.1; p.swing = 1; p.atkCd = 0.32 / E.st.atkSpd; SFX.claw(); },
+    brood(x, y) { if ((E.allies || []).filter(a => a.kind === 'brood').length >= 6) return; addAlly({ kind: 'brood', x, y, dmg: 8.5 * E.st.spirit, rate: 0.5, spd: 220, col: P.mask.markCol, col2: P.mask.bodyCol, life: 16, onBite: () => heal(0.6) }); },
+    special(p) { if (!H.pay(16)) return; for (let i = 0; i < 3; i++) this.brood(p.x + rand(-20, 20), p.y + rand(-20, 20)); H.cd(5); },
+    kill(e) { if (!e.boss) this.brood(e.x, e.y); } },
+  { id: 'm_jugg', n: 'Juggernaut', t: 'Unstoppable', d: 'You don\'t dodge. You ram. Your dash becomes a charge that smashes and knocks back everything in the way, with a huge health pool to soak what you can\'t dodge.', play: ['Dash becomes Ram: longer, hits and knocks back everything', 'Only 1 Ram charge, but +50% max HP', 'Wide slow slams', 'Special: Earthquake. Stun everything near you'], tags: ['melee', 'tank', 'dash'], sp: 'Earthquake', mods: { maxHpPct: 0.5, dodgeCharges: -1 },
+    attack(p) { H.aim(100); H.arc(28, 2.8, 70, { kb: 200, col: '#d8d2c0' }); p.swingT = 0.2; p.swing = 1.6; p.atkCd = 0.6 / E.st.atkSpd; SFX.punch(); },
+    special(p) { if (!H.pay(30)) return; blast(p.x, p.y, 150, 22, '#b89a6a'); for (const e of H.near(150)) e.st.stun = e.boss ? 0.6 : 1.8; E.shake = 12; H.cd(6); },
+    dash(p) { p.ramT = 0.35; p.dodgeT = 0.35; p.ramHit = new Set(); }, tick(dt, p) { if (p.ramT > 0) { p.ramT -= dt; for (const e of H.near(p.r + 30)) if (!p.ramHit.has(e)) { p.ramHit.add(e); hitEnemy(e, 22, 'melee', { kb: 340, ang: Math.atan2(e.y - p.y, e.x - p.x), elem: 'stagger', src: 'Ram' }); } } } },
+  { id: 'm_mimic', n: 'Mimic', t: 'You are what you eat', d: 'Devouring an enemy steals its attack. Eat a shooter and your special spits; eat a brute and it slams; eat a charger and it charges. Adapt to every room.', play: ['Your special copies the last enemy type you devoured', 'Shooter: spread spit · Charger: charge · Brute: slam · Caster: homing orbs · Runner: triple dash · Swarm: spawn allies · Grunt: claw flurry', 'Balanced claws'], tags: ['adapt', 'utility'], sp: 'Mimic',
+    onDevour(p, c) { p.mimic = c.t || 'grunt'; fxText(p.x, p.y - 40, 'Mimic: ' + (p.mimic), '#c9cfe8', true); },
+    special(p) { const k = p.mimic || 'grunt'; H.aim(380);
+      if (k === 'shooter') for (let i = -2; i <= 2; i++) H.shot({ dmg: 9, spd: 420, r: 6, kind: 'orb', col: '#ff5470', life: 0.8, kindDmg: 'spirit' }, p.face + i * 0.16);
+      else if (k === 'charger') { p.dodgeDir = { x: Math.cos(p.face), y: Math.sin(p.face) }; p.dodgeT = 0.3; p.iframe = 0.3; p.ramT = 0.3; p.ramHit = new Set(); }
+      else if (k === 'brute') { blast(p.x + Math.cos(p.face) * 50, p.y + Math.sin(p.face) * 50, 90, 32, '#b89a6a'); E.shake = 8; }
+      else if (k === 'caster') for (let i = 0; i < 4; i++) H.shot({ dmg: 9, spd: 300, r: 6, kind: 'orb', col: '#b07bff', life: 1.6, homing: true, kindDmg: 'spirit' }, p.face + i * 1.57);
+      else if (k === 'runner') { for (let i = 0; i < 3; i++) setTimeout(() => { if (!E) return; const t = nearestEnemy(p.x, p.y, 200); if (t) { p.face = Math.atan2(t.y - p.y, t.x - p.x); H.step(Math.min(80, dist(t, p) - t.r)); H.arc(10, 2, 60, { col: '#ff9b5a' }); } }, i * 150); }
+      else if (k === 'swarm') { for (let i = 0; i < 4; i++) addAlly({ kind: 'brood', x: p.x, y: p.y, dmg: 4 * E.st.spirit, rate: 0.5, spd: 240, col: '#ff5470', life: 8 }); }
+      else { for (let i = 0; i < 4; i++) setTimeout(() => E && H.arc(8, 2.2, 60, { col: '#f4f1e8' }), i * 80); }
+      H.cd(2.5); },
+    tick(dt, p) { if (p.ramT > 0) { p.ramT -= dt; for (const e of H.near(p.r + 26)) if (!p.ramHit.has(e)) { p.ramHit.add(e); hitEnemy(e, 20, 'melee', { kb: 300, src: 'Mimic charge' }); } } } },
+  { id: 'm_frenzy', n: 'Frenzy Wolf', t: 'Faster, faster, faster', d: 'Every hit feeds a frenzy that makes you faster and faster. Keep hitting or it drains away. At full frenzy your claws lunge and heal.', play: ['Each hit: +1 Frenzy (max 10); each stack +9% attack speed, +3% move speed', 'Frenzy drains fast if you stop hitting', 'At 10 Frenzy, attacks lunge forward and heal', 'Special: Howl. Full Frenzy for 4s and terrify nearby enemies'], tags: ['melee', 'speed', 'momentum'], sp: 'Howl',
+    attack(p) { H.aim(110); const max = (p.frz || 0) >= 10; if (max) H.step(18); const hits = H.arc(8, 2, 54, { col: max ? '#ff3b5c' : '#f4f1e8' }); if (hits) { p.frz = Math.min(10, (p.frz || 0) + 1); p.frzT = 1.2; if (max) heal(1.2); } p.swingT = 0.08; p.swing = 1; p.atkCd = 0.3 / (E.st.atkSpd * (1 + (p.frz || 0) * 0.09)); SFX.claw(); },
+    special(p) { if (!H.pay(25)) return; p.frz = 10; p.frzT = 4; for (const e of H.near(150)) if (!e.boss) e.st.stun = 1.2; SFX.roar(); H.cd(9); },
+    tick(dt, p) { if (p.frzT > 0) p.frzT -= dt; else if (p.frz > 0) { p.frzDecay = (p.frzDecay || 0) + dt; if (p.frzDecay > 0.25) { p.frzDecay = 0; p.frz--; } } p.momT = p.frz > 0 ? Math.max(p.momT || 0, 0.05) : p.momT; },
+    drawFx(x, p) { if (p.frz) { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(p.x - 16, p.y + 10, 32, 3); x.fillStyle = '#ff3b5c'; x.fillRect(p.x - 16, p.y + 10, 3.2 * p.frz, 3); } } },
+  { id: 'm_void', n: 'Void Maw', t: 'Swallow the light', d: 'A living beam. Your attack is a short searing beam, and your special opens your maw into a huge beam that drags enemies into it.', play: ['Attack: short searing beam bursts', 'Special: Devouring Beam. A huge beam that pulls enemies toward you', 'No claws at all'], tags: ['ranged', 'beam', 'spirit'], sp: 'Devouring Beam',
+    attack(p) { H.aim(260); for (const e of E.enemies.slice()) if (e.hp > 0 && e.spawnT <= 0 && lineHit({ x: p.x, y: p.y, ang: p.face, len: 240, w: 16 }, e, e.r)) hitEnemy(e, 10, 'spirit', { sfx: false }); fxLine(p.x, p.y - 8, p.x + Math.cos(p.face) * 240, p.y - 8 + Math.sin(p.face) * 240, P.mask.beamCol, 6, 0.12); p.atkCd = 0.24 / E.st.atkSpd; SFX.beam && 0; },
+    special(p) { if (!H.pay(28)) return; H.aim(500); for (const e of E.enemies.slice()) if (e.hp > 0 && lineHit({ x: p.x, y: p.y, ang: p.face, len: 500, w: 60 }, e, e.r)) { hitEnemy(e, 48, 'spirit', { src: 'Devouring Beam' }); if (!e.boss) { const a = Math.atan2(p.y - e.y, p.x - e.x); e.kb.x += Math.cos(a) * 420; e.kb.y += Math.sin(a) * 420; } } fxLine(p.x, p.y - 8, p.x + Math.cos(p.face) * 500, p.y - 8 + Math.sin(p.face) * 500, P.mask.beamCol, 26, 0.35); E.shake = 8; SFX.beam(); H.cd(3.5); } },
+  { id: 'm_thorn', n: 'Thornback', t: 'Touch me and bleed', d: 'Covered in quills. Attackers get hurt badly, your attacks fire quills in a fan, and your dashes leave a trail of spikes.', play: ['Attack: fan of 5 quills', 'Attackers take heavy damage back (thorns 25)', 'Dashing leaves a spike trail', 'Special: Bristle. A burst of 18 quills all around you'], tags: ['ranged', 'thorns', 'area'], sp: 'Bristle', mods: { thorns: 25, armor: 0.08 },
+    attack(p) { H.aim(240); for (let i = -2; i <= 2; i++) H.shot({ dmg: 4.4, spd: 520, r: 4, kind: 'needle', col: '#f4f1e8', life: 0.45, kindDmg: 'melee', elem: i === 0 ? 'bleed' : null }, p.face + i * 0.18); p.atkCd = 0.36 / E.st.atkSpd; SFX.claw(); },
+    special(p) { if (!H.pay(22)) return; for (let i = 0; i < 18; i++) H.shot({ dmg: 6, spd: 480, r: 4, kind: 'needle', col: '#f4f1e8', life: 0.6, kindDmg: 'melee', pierce: 1 }, i * 0.349); H.cd(4); },
+    dash(p) { for (let i = 0; i < 4; i++) setTimeout(() => E && H.zone({ kind: 'field', x: E.p.x, y: E.p.y, r: 22, t: 2.5, dps: 14, col: '#f4f1e8' }), i * 50); } },
+]);
+
+// =========================== LIGHTWRIGHT ===========================
+styleDef('light', [
+  { id: 'l_archer', n: 'Archer', t: 'Precision first', d: 'Your chosen spirit weapon, Motes and Marks. The classic Lightwright.', play: ['Your weapon fires as chosen at creation', 'Special: Lumen Lance, Seal or Siphon', 'Collect Motes'], tags: ['ranged', 'balanced'] },
+  { id: 'l_sniper', n: 'Sniper', t: 'One shot', d: 'Slow, enormous piercing bolts that hit harder the farther they travel. Stand still to focus and your next shot always crits.', play: ['Huge piercing bolt every 1.1s (4x damage)', 'Up to +60% damage with distance', 'Standing still for 0.8s: next shot crits', 'Special: Overwatch. Your next 4 shots fire instantly and home'], tags: ['ranged', 'crit', 'positioning'], sp: 'Overwatch',
+    attack(p) { const t = H.aim(900); const focus = p.still > 0.8 || p.ow > 0; H.shot({ dmg: 34, spd: 1100, r: 6, kind: 'lance', col: '#ffffff', life: 1, pierce: 6, kindDmg: 'ranged', homing: p.ow > 0, onHit: (e, q) => { const d = Math.hypot(q.x - q.sx, q.y - q.sy); if (d > 200) hitEnemy(e, 30 * Math.min(0.6, d / 900), 'ranged', { sfx: false, src: 'Range bonus' }); }, crit: focus });
+      if (focus) { fxRing(p.x, p.y, 26, '#fff', 0.3, 2); } if (p.ow > 0) p.ow--; p.atkCd = p.ow > 0 ? 0.18 : 1.1 / E.st.atkSpd; SFX.shoot('cannon'); },
+    special(p) { if (!H.pay(30)) return; p.ow = 4; p.atkCd = 0; H.cd(7); fxText(p.x, p.y - 36, 'OVERWATCH', '#fff', true); } },
+  { id: 'l_gun', n: 'Gunslinger', t: 'Fast hands, empty mags', d: 'Twin pistols, a 14-round magazine and a reload. Dashing reloads instantly and sprays a ring of shots. Fan the hammer to empty everything in a heartbeat.', play: ['Very fast twin shots; 14 rounds then a 1s reload', 'Dashing reloads instantly and fires 8 shots around you', 'Special: Fan the Hammer. Empty the magazine in a cone'], tags: ['ranged', 'speed', 'dash'], sp: 'Fan the Hammer',
+    init(p) { p.mag = 14; },
+    attack(p) { if (p.reload > 0) return; H.aim(420); const side = (p.mag % 2 ? 1 : -1) * 0.06; H.shot({ dmg: 6.4, spd: 760, r: 4, kind: 'orb', col: P.light.col, life: 0.55, kindDmg: 'ranged' }, p.face + side); p.mag--; if (p.mag <= 0) { p.reload = 0.8; fxText(p.x, p.y - 32, 'RELOAD', '#aaa'); } p.atkCd = 0.11 / E.st.atkSpd; SFX.shoot('gun'); },
+    special(p) { if (p.mag <= 0) return; H.aim(320); const n = p.mag; for (let i = 0; i < n; i++) setTimeout(() => E && H.shot({ dmg: 5, spd: 700, r: 4, kind: 'orb', col: '#ffd36b', life: 0.5, kindDmg: 'ranged' }, E.p.face + rand(-0.35, 0.35)), i * 25); p.mag = 0; p.reload = 0.8; H.cd(2); },
+    dash(p) { p.mag = 14; p.reload = 0; for (let i = 0; i < 8; i++) H.shot({ dmg: 5, spd: 600, r: 4, kind: 'orb', col: P.light.col, life: 0.45, kindDmg: 'ranged' }, i * 0.785); },
+    tick(dt, p) { if (p.reload > 0) { p.reload -= dt; if (p.reload <= 0) p.mag = 14; } },
+    drawFx(x, p) { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(p.x - 15, p.y + 10, 30, 3); x.fillStyle = p.reload > 0 ? '#888' : '#ffd36b'; x.fillRect(p.x - 15, p.y + 10, 30 * (p.reload > 0 ? 1 - p.reload : (p.mag || 0) / 14), 3); } },
+  { id: 'l_lancer', n: 'Light Lancer', t: 'A blade made of dawn', d: 'Fights up close with a sword of light. Each swing throws a short wave, and the special spins a full circle of beams.', play: ['Light-blade combo; each swing throws a short wave', 'Special: Arc Lance. A spinning slash that fires 8 beams', 'Melee Lightwright'], tags: ['melee', 'hybrid'], sp: 'Arc Lance',
+    attack(p) { H.aim(160); p.combo = (p.combo + 1) % 3; H.arc(10, 2.2, 64, { col: P.light.col, kindDmg: 'ranged' }); H.shot({ dmg: 5, spd: 520, r: 8, kind: 'crescent', col: P.light.col, life: 0.32, pierce: 3, kindDmg: 'ranged' }); p.swingT = 0.12; p.swing = p.combo === 1 ? -1 : 1; p.atkCd = 0.3 / E.st.atkSpd; SFX.blade(); },
+    special(p) { if (!H.pay(25)) return; meleeArc(p.face, 6.3, 80, 18, { col: P.light.col }); for (let i = 0; i < 8; i++) H.shot({ dmg: 10, spd: 600, r: 6, kind: 'lance', col: '#fff', life: 0.5, pierce: 4, kindDmg: 'spirit' }, i * 0.785); H.cd(3.5); } },
+  { id: 'l_eng', n: 'Engineer', t: 'Let the machines do it', d: 'You build light turrets that shoot for you. Your own pistol is weak, so it\'s all about where you place your guns.', play: ['Special: build a turret (max 3, lasts 14s)', 'Turrets fire on their own', 'Attack: light pistol', 'Dashing near a turret overcharges it (fires twice as fast)'], tags: ['summon', 'positioning'], sp: 'Build Turret',
+    attack(p) { H.aim(380); H.shot({ dmg: 5, spd: 620, r: 4, kind: 'orb', col: P.light.col, life: 0.6, kindDmg: 'ranged' }); p.atkCd = 0.3 / E.st.atkSpd; SFX.shoot('gun'); },
+    special(p) { if (!H.pay(30)) return; const tur = (E.allies || []).filter(a => a.kind === 'turret'); if (tur.length >= 3) tur[0].life = 0; addAlly({ kind: 'turret', x: p.x + Math.cos(p.face) * 30, y: p.y + Math.sin(p.face) * 30, dmg: 3.6 * E.st.ranged, rate: 0.6, range: 420, col: P.light.col, life: 14 }); H.cd(4); },
+    dash(p) { for (const a of E.allies || []) if (a.kind === 'turret' && dist(a, p) < 90) { a.rate = 0.35; fxRing(a.x, a.y, 30, '#fff', 0.3, 2); } } },
+  { id: 'l_monk', n: 'Prism Monk', t: 'Fists of refracted light', d: 'Unarmed. Fast punches knock enemy shots right back at them. Perfect dodges heal you, and your palm strike turns every bullet nearby against its owner.', play: ['Fast punches; punching an enemy shot reflects it', 'Perfect dodges heal 6% max HP', 'Special: Prism Palm. A push wave that reflects every shot within 170px and knocks enemies back', '+10% damage reduction'], tags: ['melee', 'counter', 'dash'], sp: 'Prism Palm', mods: { armor: 0.1 },
+    attack(p) { H.aim(80); H.arc(8.5, 1.8, 56, { col: P.light.col, kindDmg: 'melee', kb: 80 }); for (const q of E.projs) if (q.from === 'e' && dist(q, p) < 70) { const a = Math.atan2(q.y - p.y, q.x - p.x); const sp = Math.hypot(q.vx, q.vy) * 1.3; q.vx = Math.cos(a) * sp; q.vy = Math.sin(a) * sp; q.from = 'p'; q.hit = new Set(); q.dmg = (q.dmg || 8) * 1.5; q.kindDmg = 'spirit'; q.col = P.light.col; } p.swingT = 0.07; p.swing = p.combo++ % 2 ? -1 : 1; p.atkCd = 0.17 / E.st.atkSpd; SFX.punch(); },
+    special(p) { if (!H.pay(22)) return; fxRing(p.x, p.y, 170, P.light.col, 0.4, 6); for (const q of E.projs) if (q.from === 'e' && dist(q, p) < 170) { q.vx *= -1.4; q.vy *= -1.4; q.from = 'p'; q.hit = new Set(); q.dmg = (q.dmg || 8) * 2; q.kindDmg = 'spirit'; q.col = P.light.col; } for (const e of H.near(170)) hitEnemy(e, 14, 'spirit', { kb: 300, ang: Math.atan2(e.y - p.y, e.x - p.x) }); H.cd(4); },
+    pdodge(p) { heal(p.maxHp * 0.06); } },
+  { id: 'l_rain', n: 'Rain Caller', t: 'Let it fall', d: 'An artillerist. Your shots arc into the sky and crash down where enemies stand, in an area. The special calls down a storm of strikes.', play: ['Shots land where the target is after 0.45s and hit an area', 'Great against groups; can be dodged by fast enemies', 'Special: Starfall. 10 strikes around enemies'], tags: ['ranged', 'area'], sp: 'Starfall',
+    attack(p) { const t = H.aim(460); const x = t ? t.x : p.x + Math.cos(p.face) * 220, y = t ? t.y : p.y + Math.sin(p.face) * 220; H.zone({ kind: 'circle', x, y, r: 46, delay: 0.45, d0: 0.45, dmg: 19, col: P.light.col, kindDmg: 'ranged' }); p.atkCd = 0.5 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(30)) return; const ts = H.near(520); for (let i = 0; i < 10; i++) { const t = ts.length ? pick(ts) : p; H.zone({ kind: 'circle', x: t.x + rand(-40, 40), y: t.y + rand(-40, 40), r: 52, delay: 0.4 + i * 0.1, d0: 0.4 + i * 0.1, dmg: 22, col: '#ffffff', meteor: true }); } H.cd(6); } },
+  { id: 'l_spell', n: 'Spellbow', t: 'Fire, frost, lightning, repeat', d: 'Every shot carries a different element in turn: burn, chill, shock. Mix them on the same enemy to trigger elemental reactions.', play: ['Shots cycle burn → chill → shock', 'Elements react when mixed (steam, overload, superconduct)', 'Special: Prism Volley. One shot of each element at once'], tags: ['ranged', 'elemental', 'combo'], sp: 'Prism Volley',
+    attack(p) { H.aim(440); const els = ['burn', 'chill', 'shock'], cols = ['#ff7a2e', '#9fe8ff', '#fff36b'], k = (p.spc = ((p.spc || 0) + 1) % 3); H.shot({ dmg: 8.5, spd: 600, r: 6, kind: 'orb', col: cols[k], life: 0.75, kindDmg: 'ranged', elem: els[k] }); p.atkCd = 0.32 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(25)) return; H.aim(440); ['burn', 'chill', 'shock'].forEach((el, i) => H.shot({ dmg: 12, spd: 620, r: 7, kind: 'orb', col: ['#ff7a2e', '#9fe8ff', '#fff36b'][i], life: 0.8, pierce: 2, kindDmg: 'spirit', elem: el }, p.face + (i - 1) * 0.12)); H.cd(2.5); } },
+  { id: 'l_warden', n: 'Halo Warden', t: 'Shield of the last light', d: 'A guardian. Three halo shields circle you and destroy enemy shots that touch them. Your special heals and restores every shield.', play: ['3 orbiting halo shields block enemy shots (each regrows after 4s)', 'Medium-range radiant bolts', 'Special: Sanctuary. Heal 15% and restore all shields'], tags: ['ranged', 'tank', 'sustain'], sp: 'Sanctuary',
+    init(p) { p.halos = [0, 0, 0]; },
+    attack(p) { H.aim(380); H.shot({ dmg: 9, spd: 560, r: 6, kind: 'orb', col: '#fff4c4', life: 0.7, pierce: 1, kindDmg: 'ranged' }); p.atkCd = 0.36 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(30)) return; heal(p.maxHp * 0.15); p.halos = [0, 0, 0]; fxRing(p.x, p.y, 80, '#fff4c4', 0.5, 4); H.cd(9); },
+    tick(dt, p) { if (!p.halos) p.halos = [0, 0, 0]; p.halos = p.halos.map(t => Math.max(0, t - dt)); p.halos.forEach((t, i) => { if (t > 0) return; const a = E.t * 2.5 + i * 2.09, hx = p.x + Math.cos(a) * 34, hy = p.y - 10 + Math.sin(a) * 34; for (const q of E.projs) if (q.from === 'e' && q.life > 0 && Math.hypot(q.x - hx, q.y - hy) < 14) { q.life = 0; p.halos[i] = 4; fxBurst(hx, hy, '#fff4c4', 6); break; } }); },
+    drawFx(x, p) { (p.halos || []).forEach((t, i) => { if (t > 0) return; const a = E.t * 2.5 + i * 2.09; x.strokeStyle = '#fff4c4'; x.lineWidth = 2.5; x.beginPath(); x.arc(p.x + Math.cos(a) * 34, p.y - 10 + Math.sin(a) * 34, 7, 0, 7); x.stroke(); }); } },
+  { id: 'l_star', n: 'Starseer', t: 'Read the sky, rewrite the fight', d: 'Plants floating stars that link to each other with burning beams. Enemies caught between your stars take constant damage.', play: ['Attack: fire a slow star that stops and hangs in the air (max 4 stars)', 'Stars connect with beams that damage anything crossing them', 'Special: Supernova. Detonate every star'], tags: ['area', 'positioning', 'spirit'], sp: 'Supernova',
+    attack(p) { H.aim(300); p.stars = (p.stars || []).filter(s => s.life > 0); if (p.stars.length >= 4) p.stars.shift(); const d = 140; p.stars.push({ x: clamp(p.x + Math.cos(p.face) * d, 40, WW - 40), y: clamp(p.y + Math.sin(p.face) * d, 40, WH - 40), life: 10 }); p.atkCd = 0.5 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { for (const s of p.stars || []) blast(s.x, s.y, 90, 34, '#bfe8ff'); p.stars = []; H.cd(3); },
+    tick(dt, p) { const S = (p.stars || []).filter(s => (s.life -= dt) > 0); p.stars = S; p.starTick = (p.starTick || 0) - dt; if (p.starTick > 0) return; p.starTick = 0.2; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) { const a = S[i], b = S[j], ang = Math.atan2(b.y - a.y, b.x - a.x), len = dist(a, b); if (len > 340) continue; for (const e of E.enemies) if (e.hp > 0 && e.spawnT <= 0 && lineHit({ x: a.x, y: a.y, ang, len, w: 14 }, e, e.r)) hitEnemy(e, 6, 'spirit', { sfx: false, src: 'Star beams' }); } },
+    drawFx(x, p) { const S = p.stars || []; x.strokeStyle = 'rgba(191,232,255,.6)'; x.lineWidth = 2; for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (dist(S[i], S[j]) <= 340) { x.beginPath(); x.moveTo(S[i].x, S[i].y - 10); x.lineTo(S[j].x, S[j].y - 10); x.stroke(); } for (const s of S) { x.fillStyle = '#bfe8ff'; x.shadowColor = '#bfe8ff'; x.shadowBlur = 12; x.beginPath(); for (let k = 0; k < 10; k++) { const a = k * 0.628 + E.t, r = k % 2 ? 3 : 7; x.lineTo(s.x + Math.cos(a) * r, s.y - 10 + Math.sin(a) * r); } x.fill(); x.shadowBlur = 0; } } },
+]);
+
+// =========================== RELICKIN ===========================
+styleDef('relic', [
+  { id: 'r_thrower', n: 'Thrower', t: 'Everything is a weapon', d: 'Your relic\'s own attack plus hurling objects. The classic Relickin.', play: ['Relic attack based on your object', 'Special: Hurl, Forge or Shell', 'Lift and throw objects'], tags: ['balanced'] },
+  { id: 'r_puppet', n: 'Puppeteer', t: 'My doll fights for me', d: 'Your relic animates a construct that fights at your side for the whole battle. Command it to slam, and keep it alive.', play: ['A construct fights with you all battle (respawns after 6s if destroyed)', 'Special: Command. The construct leaps to your target and slams', 'Your own strikes are light'], tags: ['summon', 'utility'], sp: 'Command',
+    init(p) { p.puppet = null; }, mk(p) { p.puppet = addAlly({ kind: 'construct', x: p.x - 30, y: p.y, dmg: 16 * E.st.spirit, rate: 0.5, spd: 200, range: 260, col: P.relic.col, life: 9999 }); },
+    attack(p) { H.aim(90); H.arc(6, 1.6, 52, { col: P.relic.col }); p.swingT = 0.1; p.swing = 1; p.atkCd = 0.3 / E.st.atkSpd; SFX.punch(); },
+    special(p) { const t = H.aim(400); if (!p.puppet || p.puppet.life <= 0 || !t) return; if (!H.pay(18)) return; p.puppet.x = t.x; p.puppet.y = t.y; blast(t.x, t.y, 80, 30, P.relic.col); H.cd(2.5); },
+    tick(dt, p) { if (!p.puppet || p.puppet.life <= 0) { p.pupT = (p.pupT || 0) + dt; if (p.pupT > (p.puppet ? 6 : 0)) { p.pupT = 0; this.mk(p); } } } },
+  { id: 'r_hoard', n: 'Hoarder', t: 'Mine. All mine.', d: 'Up to five objects orbit you as a shield. Each one blocks a shot. Your attack launches one at the enemy, and they keep coming back.', play: ['Up to 5 orbiting objects; each blocks one enemy shot', 'Attack: launch an orbiting object (strong); a new one forms every 1.2s', 'Special: Avalanche. Launch all of them at once'], tags: ['ranged', 'tank'], sp: 'Avalanche',
+    init(p) { p.hoard = 5; p.hoardT = 0; },
+    attack(p) { if (!p.hoard) return; H.aim(420); p.hoard--; H.shot({ dmg: 22, spd: 560, r: 9, kind: 'prop', pk: pick(['crate', 'barrel', 'stone']), col: '#8a7a5a', life: 0.8, pierce: 1, kindDmg: 'ranged' }); p.atkCd = 0.34 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!p.hoard) return; H.aim(420); for (let i = 0; i < p.hoard; i++) H.shot({ dmg: 15, spd: 560, r: 9, kind: 'prop', pk: 'stone', col: '#8a7a5a', life: 0.8, pierce: 2, kindDmg: 'spirit' }, p.face + (i - (p.hoard - 1) / 2) * 0.16); p.hoard = 0; H.cd(5); },
+    tick(dt, p) { p.hoardT += dt; if (p.hoardT > 0.9 && p.hoard < 5) { p.hoardT = 0; p.hoard++; } for (let i = 0; i < p.hoard; i++) { const a = E.t * 2 + i * 1.2566, hx = p.x + Math.cos(a) * 30, hy = p.y - 8 + Math.sin(a) * 30; for (const q of E.projs) if (q.from === 'e' && q.life > 0 && Math.hypot(q.x - hx, q.y - hy) < 12) { q.life = 0; p.hoard--; fxBurst(hx, hy, '#8a7a5a', 6); return; } } },
+    drawFx(x, p) { for (let i = 0; i < (p.hoard || 0); i++) { const a = E.t * 2 + i * 1.2566; x.fillStyle = ['#8a6a3a', '#6a6a72', '#a07a4a'][i % 3]; x.fillRect(p.x + Math.cos(a) * 30 - 5, p.y - 8 + Math.sin(a) * 30 - 5, 10, 10); } } },
+  { id: 'r_brawl', n: 'Brawler', t: 'Knuckles of the past', d: 'Your relic wraps your fists. Fast punch combos, every third blow launches enemies, and launched enemies crash into others.', play: ['Three-punch combo; the 3rd launches enemies far', 'Launched enemies damage whatever they hit', 'Special: Ground Pound. Stun and damage everything near you'], tags: ['melee', 'knockback'], sp: 'Ground Pound',
+    attack(p) { H.aim(90); p.combo = (p.combo + 1) % 3; const fin = p.combo === 2; const hits = E.enemies.filter(e => e.hp > 0 && e.spawnT <= 0 && dist(e, p) < 58 + e.r && Math.abs(angDiff(Math.atan2(e.y - p.y, e.x - p.x), p.face)) < 0.9); H.arc(fin ? 16 : 9, 1.8, 58, { kb: fin ? 420 : 60, col: P.relic.col }); if (fin) for (const e of hits) if (!e.boss) e.launched = 0.5; p.swingT = 0.1; p.swing = fin ? 1.5 : 1; p.atkCd = (fin ? 0.38 : 0.2) / E.st.atkSpd; SFX.punch(); },
+    special(p) { if (!H.pay(25)) return; blast(p.x, p.y, 130, 26, P.relic.col); for (const e of H.near(130)) e.st.stun = e.boss ? 0.5 : 1.5; E.shake = 10; H.cd(5); },
+    tick(dt, p) { for (const e of E.enemies) if (e.launched > 0) { e.launched -= dt; for (const o of E.enemies) if (o !== e && o.hp > 0 && dist(o, e) < o.r + e.r) { hitEnemy(o, 14, 'melee', { src: 'Launched enemies', sfx: false }); hitEnemy(e, 8, 'melee', { sfx: false, src: 'Launched enemies' }); e.launched = 0; fxBurst(o.x, o.y, '#fff', 8); break; } } } },
+  { id: 'r_chrono', n: 'Chronomancer', t: 'Three seconds is forever', d: 'Your watch bends time. Clock-hand boomerangs hit twice, enemies near you slow down, and your special rewinds you to where you were three seconds ago, health and all.', play: ['Attack: a clock hand that flies out and returns (hits twice)', 'Enemies near you move 20% slower', 'Special: Rewind. Return to your position and HP from 3s ago'], tags: ['ranged', 'utility', 'sustain'], sp: 'Rewind',
+    attack(p) { H.aim(320); const a = p.face; H.shot({ dmg: 13, spd: 480, r: 7, kind: 'debris', col: P.relic.col, life: 0.4, pierce: 9, kindDmg: 'ranged' }, a); setTimeout(() => { if (!E) return; const q = E.projs[E.projs.length - 1]; }, 0); setTimeout(() => E && H.shot({ dmg: 13, spd: 480, r: 7, kind: 'debris', col: P.relic.col, life: 0.4, pierce: 9, kindDmg: 'ranged' }, a + Math.PI), 380); p.atkCd = 0.42 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { const h = (p.hist || [])[0]; if (!h) return; if (!H.pay(30)) return; fxBurst(p.x, p.y, P.relic.col, 16); p.x = h.x; p.y = h.y; p.hp = Math.max(p.hp, h.hp); p.iframe = 0.5; fxRing(p.x, p.y, 60, P.relic.col, 0.5, 4); H.cd(10); },
+    tick(dt, p) { p.histT = (p.histT || 0) - dt; if (p.histT <= 0) { p.histT = 0.1; (p.hist = p.hist || []).push({ x: p.x, y: p.y, hp: p.hp }); if (p.hist.length > 30) p.hist.shift(); } for (const e of H.near(150)) e.st.slow = Math.max(e.st.slow || 0, 0.2); } },
+  { id: 'r_tele', n: 'Telekinetic', t: 'Enemies are objects too', d: 'Why throw crates when you can throw people? Grab enemies with your mind and hurl them into each other.', play: ['Attack: grab the nearest small enemy and throw it at another (both take damage)', 'Against bosses: a psychic bolt', 'Special: Crush. Lift every small enemy nearby, then slam them down'], tags: ['ranged', 'control'], sp: 'Crush',
+    attack(p) { const grab = nearestEnemy(p.x, p.y, 220, e => !e.boss && e.t !== 'crystal'); const tgt = grab && nearestEnemy(grab.x, grab.y, 400, e => e !== grab); if (grab && tgt) { const a = Math.atan2(tgt.y - grab.y, tgt.x - grab.x); grab.kb.x += Math.cos(a) * 700; grab.kb.y += Math.sin(a) * 700; grab.launched = 0.6; hitEnemy(grab, 10, 'spirit', { sfx: false }); fxLine(p.x, p.y - 10, grab.x, grab.y, P.relic.col, 2, 0.2); } else { H.aim(420); H.shot({ dmg: 17, spd: 600, r: 6, kind: 'pulse', col: P.relic.col, life: 0.7, kindDmg: 'spirit' }); } p.atkCd = 0.42 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(30)) return; const ls = H.near(260, e => !e.boss); for (const e of ls) { e.st.stun = 1; e.lifted = 0.7; } setTimeout(() => { if (!E) return; for (const e of ls) if (e.hp > 0) { hitEnemy(e, 34, 'spirit', { src: 'Crush' }); fxBurst(e.x, e.y, P.relic.col, 8); } E.shake = 10; }, 700); H.cd(6); },
+    tick(dt, p) { for (const e of E.enemies) { if (e.lifted > 0) e.lifted -= dt; if (e.launched > 0) { e.launched -= dt; for (const o of E.enemies) if (o !== e && o.hp > 0 && dist(o, e) < o.r + e.r) { hitEnemy(o, 22, 'spirit', { src: 'Thrown enemies', sfx: false }); hitEnemy(e, 12, 'spirit', { sfx: false, src: 'Thrown enemies' }); e.launched = 0; fxBurst(o.x, o.y, P.relic.col, 10); E.shake = Math.min(12, E.shake + 2); break; } } } } },
+  { id: 'r_trap', n: 'Trapper', t: 'They walk into it', d: 'Lay relic mines everywhere. Dashing drops one, the special drops a whole field, and your sling keeps enemies coming toward the traps.', play: ['Special: drop 3 mines (max 8 out); they explode when stepped on', 'Every dash drops a mine', 'Attack: light sling shots'], tags: ['area', 'positioning'], sp: 'Mine Field',
+    mine(x, y) { const ms = (E.allies || []).filter(a => a.kind === 'mine'); if (ms.length >= 8) ms[0].life = 0; addAlly({ kind: 'mine', x, y, dmg: 30 * E.st.spirit, col: P.relic.col, life: 20 }); },
+    attack(p) { H.aim(380); H.shot({ dmg: 6, spd: 560, r: 5, kind: 'debris', col: '#9aa3b5', life: 0.6, kindDmg: 'ranged' }); p.atkCd = 0.3 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(24)) return; for (let i = 0; i < 3; i++) this.mine(p.x + Math.cos(p.face + (i - 1) * 0.7) * 70, p.y + Math.sin(p.face + (i - 1) * 0.7) * 70); H.cd(3); },
+    dash(p) { this.mine(p.x, p.y); } },
+  { id: 'r_echo', n: 'Echo Caller', t: 'Every sound comes back louder', d: 'Your phone records your attacks and plays them back. Every third attack replays your last two as ghostly echoes, and the special unleashes a feedback blast.', play: ['Attack: piercing sound pulse', 'Every 3rd attack replays your last two attacks as echoes', 'Special: Feedback. A huge expanding ring of sound'], tags: ['ranged', 'combo'], sp: 'Feedback',
+    attack(p) { H.aim(380); const a = p.face; H.shot({ dmg: 9.5, spd: 420, r: 9, kind: 'pulse', col: P.relic.col, life: 0.8, pierce: 3, kindDmg: 'ranged' }, a); (p.echoA = p.echoA || []).push(a); if (p.echoA.length > 2) p.echoA.shift(); p.ec = (p.ec || 0) + 1; if (p.ec % 3 === 0) p.echoA.slice().forEach((ea, i) => setTimeout(() => E && H.shot({ dmg: 8, spd: 420, r: 9, kind: 'pulse', col: '#c9cfe8', life: 0.8, pierce: 3, kindDmg: 'spirit' }, ea), 120 + i * 120)); p.atkCd = 0.38 / E.st.atkSpd; SFX.shoot(); },
+    special(p) { if (!H.pay(28)) return; E.zones.push({ kind: 'wave', x: p.x, y: p.y, rad: 10, spd: 300, w: 18, max: 320, dmg: 30, from: 'p', col: P.relic.col, hitDone: false }); H.cd(4); } },
+  { id: 'r_kite', n: 'Kite Runner', t: 'Never stop moving', d: 'Speed is everything. Running leaves damaging afterimages behind you, attacks are stronger while moving, and your special turns your whole body into a weapon.', play: ['+30% move speed', 'While moving you leave afterimages that hurt enemies', 'Attacks deal 40% more while moving, 30% less while standing still', 'Special: Slipstream. 3s of double speed; touching enemies damages them'], tags: ['mobility', 'melee'], sp: 'Slipstream', mods: { moveSpd: 0.3 },
+    dmgMul: () => (E.p.moving ? 1.6 : 0.9),
+    attack(p) { H.aim(90); H.arc(10.5, 1.8, 56, { col: P.relic.col }); p.swingT = 0.08; p.swing = 1; p.atkCd = 0.24 / E.st.atkSpd; SFX.punch(); },
+    special(p) { if (!H.pay(25)) return; p.slipT = 3; H.cd(7); },
+    tick(dt, p) { if (p.slipT > 0) { p.slipT -= dt; p.momT = Math.max(p.momT || 0, 0.2); p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt; for (const e of H.near(p.r + 22)) if (!e.slipHit || E.t - e.slipHit > 0.4) { e.slipHit = E.t; hitEnemy(e, 12, 'melee', { kb: 160, src: 'Slipstream', sfx: false }); } }
+      if (p.moving) { p.aiT = (p.aiT || 0) - dt; if (p.aiT <= 0) { p.aiT = 0.18; H.zone({ kind: 'field', x: p.x, y: p.y, r: 18, t: 0.8, dps: 16, col: P.relic.col }); } } } },
+  { id: 'r_bulwark', n: 'Bulwark', t: 'The relic becomes a shield', d: 'Your relic grows into a great shield. Bash with it, and anything that strikes your front is partly absorbed and builds charge for a devastating shield throw.', play: ['Shield bash: short range, knockback', 'Taking hits charges your shield (max 100)', 'Special: Shield Throw. A bouncing shield; damage scales with charge', '+15% damage reduction'], tags: ['melee', 'tank', 'counter'], sp: 'Shield Throw', mods: { armor: 0.15 },
+    attack(p) { H.aim(90); H.arc(15, 1.6, 54, { kb: 220, col: P.relic.col, elem: 'stagger' }); p.swingT = 0.14; p.swing = 1.3; p.atkCd = 0.38 / E.st.atkSpd; SFX.punch(); },
+    hurt(d, p) { p.charge = Math.min(100, (p.charge || 0) + d * 2.2); return d; },
+    special(p) { const c = p.charge || 0; if (c < 10) { fxText(p.x, p.y - 30, 'Shield needs charge', '#aaa'); return; } H.aim(420); H.shot({ dmg: 14 + c * 0.7, spd: 520, r: 14, kind: 'prop', pk: 'stone', col: P.relic.col, life: 1.2, pierce: 6, homing: true, kindDmg: 'spirit' }); p.charge = 0; H.cd(1.5); },
+    drawFx(x, p) { x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(p.x - 15, p.y + 10, 30, 3); x.fillStyle = P.relic.col; x.fillRect(p.x - 15, p.y + 10, 0.3 * (p.charge || 0), 3); } },
+]);
+
+// ----- wiring styles into the engine -----
+const sty = () => (E && E.cfg && E.cfg.room !== 'hub' ? curStyle() : null);
+{ const pm = permMods; permMods = function () { const m = pm(); const s = curStyle(); if (s && s.mods) for (const k in s.mods) m[k] = (m[k] || 0) + s.mods[k]; return m; }; }
+{ const at = attack; attack = function () { const s = sty(); if (!s || !s.attack || (E.p.form && !s.formToo && P.race === 'mask' && E.p.form === 'release')) return at(); const p = E.p;
+  if (p.atkCd > 0 || p.devourT > 0 || p.stunT > 0) return; if (p.dodgeT > 0 || (p.dodgeEnd != null && E.t - p.dodgeEnd < 0.2 && !p.dashStruck)) { dashStrike(); return; }
+  const cd0 = p.atkCd; s.attack(p); if (p.atkCd <= cd0) p.atkCd = 0.3; }; }
+{ const sp = special; special = function () { const s = sty(); const p = E && E.p; if (!s || !s.special || !p) return sp(); if (E.done || p.spCd > 0 || p.devourT > 0 || p.stunT > 0) return; if (p.sealT > 0) { fxText(p.x, p.y - 30, 'SEALED', '#ff5470'); return; }
+  if (P.race === 'mask') { const c = E.corpses.find(q => dist(q, p) < (s.devourRange || 58)); if (c) { devour(c); p.spCd = 0.4; return; } }
+  if (P.race === 'blade' && (p.form === 'unsheathe' || p.form === 'ascend') && !s.formToo) return sp();
+  s.special(p); }; }
+{ const sn = specialName; specialName = function () { const s = curStyle(); return s && s.sp ? s.sp : sn(); }; }
+{ const dv = devour; devour = function (c) { const s = sty(); const r = dv(c); if (s && s.onDevour && E && E.p) s.onDevour(E.p, c); return r; }; }
+// corpses remember the enemy type (for Mimic)
+{ const ke = killEnemy; killEnemy = function (e) { const n = E && E.corpses ? E.corpses.length : 0; ke(e); if (!E) return; if (E.corpses && E.corpses.length > n) E.corpses[E.corpses.length - 1].t = e.t; const s = sty(); if (s && s.kill) s.kill(e); }; }
+{ const ad = afterDodge; afterDodge = function (sx, sy) { ad(sx, sy); const s = sty(); if (s && s.dash) s.dash(E.p); }; }
+{ const pd = perfectDodge; perfectDodge = function (src, o) { const r = pd(src, o); const s = sty(); if (s && s.pdodge && E && E.p) s.pdodge(E.p); return r; }; }
+{ const hp = hurtPlayer; hurtPlayer = function (d, src, srcPos, o) { const s = sty(); if (s && s.hurt && E && E.p && E.p.iframe <= 0) { d = s.hurt(d, E.p, src || srcPos); if (d <= 0) return; } return hp(d, src, srcPos, o); }; }
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { const s = sty(); if (s && s.dmgMul && !o.dot && E && E.p) base *= s.dmgMul(); return he(e, base, kind, o); }; }
+{ const st = step; step = function (dt) { st(dt); if (!E || !E.p || E.done || E.cfg.room === 'hub') return; const s = sty(); if (s && s.tick) s.tick(dt, E.p); alliesStep(dt); }; }
+{ const sb = startBattle; startBattle = function (cfg) { sb(cfg); if (!E || !E.p) return; E.allies = []; const s = sty(); if (s && s.init) s.init(E.p); }; }
+{ const dp = drawPlayer; drawPlayer = function (x) { drawAllies(x); dp(x); const s = sty(); if (s && s.drawFx) s.drawFx(x, E.p); }; }
+// mastery: playing a style builds it up (+3% damage per rank, up to rank 5)
+{ const ro = runOver; runOver = function (won) { const s = curStyle(); if (s && R && !R.endless) { P.styleXp = P.styleXp || {}; P.styleXp[s.id] = (P.styleXp[s.id] || 0) + 1 + (won ? 2 : 0) + Math.floor((R.act || 0) / 2); } return ro(won); }; }
+{ const pm = permMods; permMods = function () { const m = pm(); const s = curStyle(); if (s) m.dmg = (m.dmg || 0) + styleMastery(s) * 0.03; return m; }; }
+// ----- choosing a style (Expedition Gate) -----
+function stylesFor(race) { return Object.values(S_).filter(s => s.race === race).sort((a, b) => a.idx - b.idx); }
+function selectStyle(id) { P.style = P.style || {}; P.style[P.race] = id; save(); }
+function styleCard(s, cur) { const un = styleUnlocked(s), mr = styleMastery(s);
+  return `<div class="stycard ${cur ? 'on' : ''} ${un ? '' : 'lock'}" style="--sc:${RACES[s.race].col}"><div class="sty-h"><b>${esc(s.n)}</b><small>${esc(s.t)}</small></div><p>${esc(s.d)}</p><ul>${s.play.map(t => `<li>${esc(t)}</li>`).join('')}</ul>
+    <div class="sty-f"><span class="tags">${s.tags.map(t => `<i>${esc(t)}</i>`).join('')}</span>${un ? (cur ? '<em>Equipped</em>' : `<button class="btn btn-sm btn-pri" data-sty="${s.id}">Use style</button>`) : `<em class="lockt">Soul Level ${s.lv}</em>`}</div>
+    ${un && s.idx ? `<div class="mast">Mastery ${mr}/5 · +${mr * 3}% damage</div>` : ''}</div>`; }
+function openStyles() {
+  const cur = curStyle() || stylesFor(P.race)[0];
+  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="styBack">‹ Back</button><h2>Fighting Styles</h2><div class="wallet"><b>${stylesFor(P.race).filter(styleUnlocked).length}/${stylesFor(P.race).length}</b><span>unlocked</span></div></div>
+    <p class="muted">Every ${esc(RACES[P.race].n)} style changes how you attack, what your special does, and how you survive. Your awakening and ultimate stay the same. New styles unlock with Soul Level.</p>
+    <div class="styles">${stylesFor(P.race).map(s => styleCard(s, s === cur)).join('')}</div>`);
+  on('styBack', () => openStation('gate'));
+  onAll('[data-sty]', e => { selectStyle(e.dataset.sty); toast('Style: ' + S_[e.dataset.sty].n); openStyles(); });
+}
+{ const hh = hubHome; hubHome = function (b) { hh(b); const cur = curStyle() || stylesFor(P.race)[0]; const n = stylesFor(P.race).filter(styleUnlocked).length;
+  const main = document.getElementById('hRun'); const html = `<button class="act stypick" id="hStyle" style="--sc:${RACES[P.race].col}"><b>Style: ${esc(cur.n)}</b><span>${esc(cur.t)} · ${n} of ${stylesFor(P.race).length} styles unlocked · tap to change</span></button>`;
+  if (main) main.insertAdjacentHTML('beforebegin', html); on('hStyle', () => openStyles()); }; }
+// new styles announce themselves when a Soul Level unlocks them
+{ const gx = gainXp; gainXp = function (n, why) { const before = P ? P.lvl || 1 : 1; gx(n, why); if (!P) return; const nu = stylesFor(P.race).filter(s => s.idx && s.lv > before && s.lv <= (P.lvl || 1)); nu.forEach(s => setTimeout(() => toast(`New fighting style: ${s.n}`), 900)); }; }
+// level unlock list mentions styles
+STYLE_LV.forEach((l, i) => { if (i && l > 1) LV_UNLOCKS[l] = (LV_UNLOCKS[l] ? LV_UNLOCKS[l] + ' · ' : '') + 'A new fighting style'; });
+// the test bot keeps melee styles close and ranged styles back
+{ const bi = botInput; botInput = function () { const s = sty(); if (!s) return bi(); const r = bi(); const p = E.p, e = nearestEnemy(p.x, p.y, 2000); if (!e) return r;
+  const ranged = s.tags.some(t => ['ranged', 'caster', 'summon', 'area'].includes(t)), want = ranged ? 210 : 40, d = dist(e, p), a = Math.atan2(e.y - p.y, e.x - p.x);
+  const threat = E.zones.find(z => z.from === 'e' && z.delay > 0 && ((z.kind === 'circle' && dist(p, z) < z.r + 10) || (z.kind === 'line' && lineHit(z, p, p.r + 6))));
+  if (!threat) { r.x = d > want + 20 ? Math.cos(a) : d < want - 30 ? -Math.cos(a) : 0; r.y = d > want + 20 ? Math.sin(a) : d < want - 30 ? -Math.sin(a) : 0; }
+  return r; }; }
+// ================= COMBINATORICS: triggers, effects, rule-benders, elemental reactions =================
+// Echoes in this file don't add numbers. Each one wires a TRIGGER (something you do) to an EFFECT (something that
+// happens). Rule-benders change how every trigger behaves. Statuses react with each other. Stack them and builds snowball
+// in ways no single Echo explains on its own.
+const TRIG = { hit: 'When you hit', crit: 'When you crit', kill: 'When you kill', dash: 'When you dash', pdodge: 'On a perfect dodge', special: 'When you use your special', ult: 'When you transform', hurt: 'When you are hit', status: 'When you apply a status', room: 'At the start of each fight', tick: 'Every 3 seconds', nth: 'Every 6th hit' };
+const COMBOS = [];
+function CE(id, n, r, trig, eff, p, desc, icd) { const c = { id, n, r, trig, eff, p: p || {}, icd: icd == null ? 0.25 : icd }; COMBOS.push(c); U(id, n, `${TRIG[trig]}: ${desc}`, r, {}, { t: 'combo:' + trig, combo: c }); }
+const RULES = {};
+function RB(id, n, r, desc, extra) { RULES[id] = 1; U(id, n, desc, r, {}, Object.assign({ t: 'rule', max: 1 }, extra || {})); }
+// ----- effects -----
+const CFX = {
+  wave(ctx, p, k) { const a = ctx.ang != null ? ctx.ang : E.p.face; fireShot(a, { dmg: (p.dmg || 10) * k * cMul(), spd: 480, r: 10 * cBig(), kind: 'crescent', col: p.col || '#e8f0ff', life: 0.5, pierce: 5, kindDmg: 'spirit', elem: cElem(p.elem) }); const q = E.projs[E.projs.length - 1]; if (q) q.combo = true; },
+  nova(ctx, p, k) { const r = (p.r || 70) * cBig(); fxRing(ctx.x, ctx.y, r, p.col || '#ffd36b', 0.3, 4); for (const e of E.enemies.slice()) if (e.hp > 0 && e.spawnT <= 0 && dist(e, ctx) < r + e.r) cHit(e, (p.dmg || 12) * k, cElem(p.elem)); },
+  seekers(ctx, p, k) { for (let i = 0; i < (p.n || 3); i++) { const a = rand(0, 6.28); E.projs.push({ x: ctx.x, y: ctx.y, vx: Math.cos(a) * 260, vy: Math.sin(a) * 260, r: 5 * cBig(), dmg: (p.dmg || 6) * k * cMul(), from: 'p', pierce: 0, life: 1.6, col: p.col || '#bfe8ff', kind: 'orb', hit: new Set(), homing: true, kindDmg: 'spirit', elem: cElem(p.elem), combo: true, sx: ctx.x, sy: ctx.y }); } },
+  chain(ctx, p, k) { let from = ctx.e || nearestEnemy(ctx.x, ctx.y, 200); if (!from) return; const seen = new Set([from]); cHit(from, (p.dmg || 8) * k, cElem(p.elem || 'shock')); for (let i = 0; i < (p.n || 3); i++) { const n = nearestEnemy(from.x, from.y, 170 * cBig(), q => !seen.has(q)); if (!n) break; seen.add(n); fxLine(from.x, from.y, n.x, n.y, p.col || '#fff36b', 2, 0.16); cHit(n, (p.dmg || 8) * k, cElem(p.elem || 'shock')); from = n; } },
+  status(ctx, p) { const r = (p.r || 0) * cBig(); const tg = r ? E.enemies.filter(e => e.hp > 0 && dist(e, ctx) < r + e.r) : ctx.e ? [ctx.e] : []; for (const e of tg) applySt(e, cElem(p.elem)); if (r) fxRing(ctx.x, ctx.y, r, ELCOL[cElem(p.elem)] || '#fff', 0.25, 2); },
+  shield(ctx, p) { E.p.shieldHp = Math.min(120, (E.p.shieldHp || 0) + (p.amt || 8)); },
+  heal(ctx, p) { heal(p.amt || 3); },
+  wisp(ctx, p, k) { if ((E.allies || []).filter(a => a.wisp).length >= (p.max || 5)) return; addAlly({ kind: 'petal', wisp: true, x: E.p.x, y: E.p.y, dmg: (p.dmg || 6) * k, rate: 0.45, spd: 260, col: p.col || '#bfe8ff', life: (p.life || 8) * (cRule('cr_summon') ? 2 : 1) }); },
+  mark(ctx, p) { if (ctx.e) { ctx.e.markT = 5; fxText(ctx.e.x, ctx.e.y - ctx.e.r - 10, 'MARKED', '#ff6fd0'); } },
+  meteor(ctx, p, k) { const t = ctx.e || nearestEnemy(E.p.x, E.p.y, 380); if (!t) return; E.zones.push({ kind: 'circle', x: t.x, y: t.y, r: 58 * cBig(), delay: 0.5, d0: 0.5, dmg: (p.dmg || 26) * k * cMul(), from: 'p', col: p.col || '#ff9b5a', meteor: true, kindDmg: 'spirit', elem: cElem(p.elem), combo: true }); },
+  ult(ctx, p) { if (!E.p.form) E.p.ult = Math.min(100, E.p.ult + (p.amt || 3)); },
+  res(ctx, p) { E.p.res = Math.min(E.p.resMax, E.p.res + (p.amt || 6)); },
+  haste(ctx, p) { E.p.momT = Math.max(E.p.momT || 0, p.t || 2); },
+  blades(ctx, p, k) { E.orbs.push({ t: p.t || 4, a: rand(0, 6), r: 44, dmg: (p.dmg || 7) * k, col: p.col || '#dfe8ff', blade: true }); },
+  dashreset() { const p = E.p; p.dodgeCh = Math.min(p.dodgeMax, p.dodgeCh + 1); },
+  vuln(ctx) { if (ctx.e) { ctx.e.vulnT = 4; fxText(ctx.e.x, ctx.e.y - ctx.e.r - 10, 'EXPOSED', '#9fe8ff'); } },
+};
+const ELCOL = { burn: '#ff7a2e', chill: '#9fe8ff', shock: '#fff36b', bleed: '#ff3b5c' };
+const cRule = id => hasUp(id);
+const cBig = () => (cRule('cr_big') ? 1.5 : 1);
+const cMul = () => (cRule('cr_power') ? 1.35 : 1);
+function cElem(e) { if (cRule('cr_attune') && R && R.affinity) return R.affinity; return e || null; }
+function cHit(e, dmg, elem) { if (!e || e.hp <= 0) return; const d = hitEnemy(e, dmg * cMul(), 'spirit', { sfx: false, noGain: true, combo: true, src: 'Echo effects', elem, crit: cRule('cr_crit') && chance(0.25) }); if (d && cRule('cr_leech')) heal(d * 0.08); return d; }
+// ----- event bus -----
+let CDEPTH = 0;
+function cEmit(trig, ctx) {
+  if (!R || !E || !E.p || E.done || E.cfg.room === 'hub' || CDEPTH > 1) return;
+  const owned = R.ups.filter(u => u.id && (COMBO_BY[u.id] || null)); if (!owned.length) return;
+  R.comboCd = R.comboCd || {}; CDEPTH++;
+  try { for (const u of owned) { const c = COMBO_BY[u.id]; if (c.trig !== trig) continue; const cd = c.icd * (cRule('cr_swift') ? 0.5 : 1); if (R.comboCd[c.id] && E.t - R.comboCd[c.id] < cd) continue; if (c.p.chance && !chance(c.p.chance)) continue; R.comboCd[c.id] = E.t;
+      const k = 1 + (u.lvl - 1) * 0.5; CFX[c.eff](ctx, c.p, k); if (cRule('cr_twin') && chance(0.5)) CFX[c.eff](ctx, c.p, k * 0.6); E.comboFired = (E.comboFired || 0) + 1; } }
+  finally { CDEPTH--; }
+}
+const COMBO_BY = {};
+const ctxOf = (e) => ({ x: e ? e.x : E.p.x, y: e ? e.y : E.p.y, e, ang: e ? Math.atan2(e.y - E.p.y, e.x - E.p.x) : E.p.face });
+// ----- elemental reactions -----
+function react(e, a, b) {
+  const has = s => s === 'burn' ? e.st.burn : s === 'bleed' ? e.st.bleed : s === 'chill' ? (e.st.chill > 0 || e.st.frozen > 0) : s === 'shock' ? e.st.shock > 0 : false;
+  const pair = (x, y) => (a === x && has(y)) || (a === y && has(x));
+  const amp = cRule('cr_react') ? 2 : 1, act = 1 + ((R && R.act) || 0) * 0.5, say = (t, c) => { fxText(e.x, e.y - e.r - 14, t, c, true); };
+  if (e.reactT && E.t - e.reactT < 0.6) return; let did = true;
+  if (pair('burn', 'chill')) { say('STEAM', '#e8f0ff'); for (const q of E.enemies) if (q.hp > 0 && dist(q, e) < 80) hitEnemy(q, 18 * act * amp, 'spirit', { sfx: false, noStatus: true, src: 'Reactions' }); fxRing(e.x, e.y, 80, '#e8f0ff', 0.35, 5); e.st.burn = null; e.st.chill = 0; }
+  else if (pair('burn', 'shock')) { say('OVERLOAD', '#ffb347'); blast(e.x, e.y, 85, 16 * act * amp, '#ffb347'); }
+  else if (pair('chill', 'shock')) { say('SUPERCONDUCT', '#9fe8ff'); e.vulnT = 5 * amp; }
+  else if (pair('bleed', 'burn')) { say('CAUTERIZE', '#ff6b3c'); hitEnemy(e, (e.st.bleed ? e.st.bleed.stk : 2) * 7 * act * amp, 'spirit', { noStatus: true, src: 'Reactions' }); e.st.bleed = null; }
+  else if (pair('shock', 'bleed')) { say('HEMOSURGE', '#ff3b5c'); for (const q of E.enemies.filter(q => q !== e && q.hp > 0 && dist(q, e) < 170).slice(0, 3 * amp)) { fxLine(e.x, e.y, q.x, q.y, '#ff3b5c', 2, 0.2); applySt(q, 'bleed'); applySt(q, 'bleed'); } }
+  else if (pair('chill', 'bleed')) { say('SHATTERBLOOD', '#cff6ff'); e.st.frozen = e.boss ? 0.8 : 2; hitEnemy(e, 10 * act * amp, 'spirit', { noStatus: true, src: 'Reactions' }); }
+  else did = false;
+  if (did) { e.reactT = E.t; E.reactions = (E.reactions || 0) + 1; if (R && R.ups.some(u => u.id === 'cr_reactheal')) heal(2); }
+}
+{ const as = applySt; applySt = function (e, s, pow) { if (E && e && e.st && ['burn', 'chill', 'shock', 'bleed'].includes(s) && e.hp > 0) { react(e, s); if (R && !R.affinity) R.affinity = s; } const r = as(e, s, pow); if (E && e && ['burn', 'chill', 'shock', 'bleed'].includes(s)) cEmit('status', ctxOf(e)); return r; }; }
+// exposed / marked enemies take more damage; every hit feeds the bus
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) {
+  if (E && e && !o.dot) { if (e.vulnT > 0 && E.t) base *= 1.3; if (e.markT > 0) base *= 1.25; }
+  const d = he(e, base, kind, o);
+  if (d && E && !o.combo && !o.dot && !o.echo && !o.noGain && R) { const crit = E._crit; const ctx = ctxOf(e); cEmit('hit', ctx); if (crit) { cEmit('crit', ctx); if (cRule('cr_crit')) cEmit('crit', ctx); } E.p.nthC = (E.p.nthC || 0) + 1; if (E.p.nthC % 6 === 0) cEmit('nth', ctx); }
+  return d; }; }
+{ const ke = killEnemy; killEnemy = function (e) { ke(e); if (!E || !R) return; cEmit('kill', ctxOf(e)); if (cRule('cr_spread')) { const sts = ['burn', 'chill', 'shock', 'bleed'].filter(s => s === 'burn' ? e.st.burn : s === 'bleed' ? e.st.bleed : e.st[s] > 0); for (const q of E.enemies) if (q.hp > 0 && dist(q, e) < 120) sts.forEach(s => applySt(q, s)); } }; }
+{ const ad = afterDodge; afterDodge = function (sx, sy) { ad(sx, sy); cEmit('dash', { x: sx, y: sy, ang: E.p.face }); }; }
+{ const pd = perfectDodge; perfectDodge = function (src, o) { const r = pd(src, o); cEmit('pdodge', ctxOf(null)); if (cRule('cr_perfect')) { cEmit('dash', ctxOf(null)); cEmit('crit', ctxOf(nearestEnemy(E.p.x, E.p.y, 300))); } return r; }; }
+{ const sp = special; special = function () { const before = E && E.p ? E.p.spCd : 0; sp(); if (E && E.p && E.p.spCd > before + 0.05) { cEmit('special', ctxOf(nearestEnemy(E.p.x, E.p.y, 400))); if (cRule('cr_overflow')) cEmit('dash', ctxOf(null)); } }; }
+{ const ul = ultimate; ultimate = function () { const had = E && E.p && E.p.form; ul(); if (E && E.p && E.p.form && !had) cEmit('ult', ctxOf(null)); }; }
+{ const hp = hurtPlayer; hurtPlayer = function (d, src, srcPos, o) { const h0 = E && E.p ? E.p.hp : 0; const r = hp(d, src, srcPos, o); if (E && E.p && E.p.hp < h0) cEmit('hurt', ctxOf(src && src.hp > 0 ? src : null)); return r; }; }
+{ const sb = startBattle; startBattle = function (cfg) { sb(cfg); if (E && R && cfg.room !== 'hub') { E.cTick = 3; setTimeout(() => E && cEmit('room', ctxOf(null)), 600); } }; }
+{ const st = step; step = function (dt) { st(dt); if (!E || !E.p || E.done || !R || E.cfg.room === 'hub') return; E.cTick = (E.cTick || 3) - dt; if (E.cTick <= 0) { E.cTick = 3; cEmit('tick', ctxOf(nearestEnemy(E.p.x, E.p.y, 360))); } for (const e of E.enemies) { if (e.vulnT > 0) e.vulnT -= dt; if (e.markT > 0) e.markT -= dt; } }; }
+
+// ----- the Echoes -----
+// waves / novas / seekers / chains on every trigger
+CE('ce_critwave', 'Crescent Crit', 'r', 'crit', 'wave', { dmg: 12 }, 'fire a cutting crescent forward', 0.3);
+CE('ce_critnova', 'Starburst', 'r', 'crit', 'nova', { dmg: 12, r: 60, col: '#ffd36b' }, 'the target bursts for area damage', 0.3);
+CE('ce_critseek', 'Spark Swarm', 'e', 'crit', 'seekers', { n: 3, dmg: 6 }, 'release 3 seeking sparks', 0.4);
+CE('ce_critvuln', 'Find the Gap', 'r', 'crit', 'vuln', {}, 'the target is Exposed (+30% damage taken) for 4s', 1.5);
+CE('ce_killnova', 'Soul Pop', 'c', 'kill', 'nova', { dmg: 14, r: 75, col: '#c9cfe8' }, 'the body explodes', 0.1);
+CE('ce_killseek', 'Restless Spirits', 'r', 'kill', 'seekers', { n: 2, dmg: 7 }, 'its spirit splits into 2 seekers', 0.1);
+CE('ce_killwisp', 'Grave Wisp', 'r', 'kill', 'wisp', { dmg: 6, life: 8 }, 'a wisp rises and fights for you (max 5)', 0.2);
+CE('ce_killchain', 'Death Arc', 'r', 'kill', 'chain', { dmg: 9, n: 3 }, 'lightning jumps from the body to 3 enemies', 0.15);
+CE('ce_killdash', 'Momentum Thief', 'e', 'kill', 'dashreset', {}, 'gain a dash charge', 1.2);
+CE('ce_killmeteor', 'Falling Judgement', 'e', 'kill', 'meteor', { dmg: 26 }, 'a meteor strikes the nearest enemy', 0.8);
+CE('ce_dashwave', 'Wake Slash', 'c', 'dash', 'wave', { dmg: 10 }, 'fire a crescent in the dash direction', 0.2);
+CE('ce_dashnova', 'Shock Step', 'c', 'dash', 'nova', { dmg: 10, r: 70, elem: 'shock', col: '#fff36b' }, 'shock everything where you started', 0.2);
+CE('ce_dashseek', 'Afterglow', 'r', 'dash', 'seekers', { n: 2, dmg: 6 }, 'leave 2 seeking sparks behind', 0.2);
+CE('ce_dashblades', 'Wind Blades', 'r', 'dash', 'blades', { dmg: 7, t: 4 }, 'a blade orbits you for 4s', 0.6);
+CE('ce_dashshield', 'Guarded Step', 'c', 'dash', 'shield', { amt: 6 }, 'gain a 6 damage shield', 0.6);
+CE('ce_pdnova', 'Perfect Storm', 'r', 'pdodge', 'nova', { dmg: 26, r: 110, col: '#bfe8ff' }, 'a huge burst of force around you', 0.5);
+CE('ce_pdmeteor', 'Riposte from Above', 'e', 'pdodge', 'meteor', { dmg: 40 }, 'a meteor falls on your attacker', 0.5);
+CE('ce_pdult', 'Read the Moment', 'r', 'pdodge', 'ult', { amt: 12 }, 'gain 12% ultimate', 0.5);
+CE('ce_spseek', 'Spell Echo', 'r', 'special', 'seekers', { n: 4, dmg: 6 }, 'release 4 seekers', 0.5);
+CE('ce_spnova', 'Resonant Cast', 'c', 'special', 'nova', { dmg: 14, r: 90, col: '#79b6ff' }, 'a pulse of force around you', 0.5);
+CE('ce_spres', 'Feedback Loop', 'r', 'special', 'res', { amt: 10 }, 'refund 10 resource', 0.5);
+CE('ce_spwisp', 'Familiar', 'e', 'special', 'wisp', { dmg: 8, life: 10 }, 'summon a wisp (max 5)', 0.5);
+CE('ce_ultblades', 'Crown of Blades', 'e', 'ult', 'blades', { dmg: 10, t: 12 }, 'three blades orbit you for 12s', 0);
+CE('ce_ultmeteor', 'Heavens Answer', 'l', 'ult', 'meteor', { dmg: 60 }, 'a great meteor falls', 0);
+CE('ce_hurtnova', 'Spite Burst', 'c', 'hurt', 'nova', { dmg: 16, r: 90, col: '#ff3b5c' }, 'blast everything near you', 0.8);
+CE('ce_hurtshield', 'Scar Tissue', 'r', 'hurt', 'shield', { amt: 12 }, 'gain a 12 damage shield', 2);
+CE('ce_hurtchain', 'Retribution', 'r', 'hurt', 'chain', { dmg: 12, n: 4 }, 'lightning lashes your attacker and 4 others', 0.8);
+CE('ce_statseek', 'Plague Carrier', 'r', 'status', 'seekers', { n: 1, dmg: 5 }, 'release a seeker that carries no element', 0.5);
+CE('ce_statnova', 'Contagion', 'e', 'status', 'nova', { dmg: 6, r: 55 }, 'a small burst spreads damage around the target', 0.4);
+CE('ce_statvuln', 'Weakened Flesh', 'r', 'status', 'vuln', {}, 'the target is Exposed for 4s', 2);
+CE('ce_roomblades', 'Battle Ready', 'c', 'room', 'blades', { dmg: 8, t: 10 }, 'a blade orbits you for 10s', 0);
+CE('ce_roomshield', 'Opening Guard', 'c', 'room', 'shield', { amt: 30 }, 'gain a 30 damage shield', 0);
+CE('ce_tickseek', 'Spirit Engine', 'r', 'tick', 'seekers', { n: 2, dmg: 7 }, 'release 2 seekers at the nearest enemy', 0);
+CE('ce_tickmeteor', 'Orbital Strike', 'e', 'tick', 'meteor', { dmg: 30 }, 'a meteor falls on the nearest enemy', 0);
+CE('ce_tickheal', 'Second Pulse', 'c', 'tick', 'heal', { amt: 3 }, 'heal 3 HP', 0);
+CE('ce_nthwave', 'Rhythm Slash', 'c', 'nth', 'wave', { dmg: 14 }, 'fire a crescent forward', 0);
+CE('ce_nthchain', 'Thunder Count', 'r', 'nth', 'chain', { dmg: 10, n: 4 }, 'chain lightning to 4 enemies', 0);
+CE('ce_nthmark', 'Hunter\'s Count', 'r', 'nth', 'mark', {}, 'Mark the target (+25% damage taken for 5s)', 0);
+// elemental appliers (feed the reactions)
+CE('ce_hitburn', 'Ember Touch', 'c', 'hit', 'status', { elem: 'burn', chance: 0.18 }, '18% chance to burn', 0.1);
+CE('ce_hitchill', 'Frost Touch', 'c', 'hit', 'status', { elem: 'chill', chance: 0.18 }, '18% chance to chill', 0.1);
+CE('ce_hitshock', 'Spark Touch', 'c', 'hit', 'status', { elem: 'shock', chance: 0.15 }, '15% chance to shock', 0.1);
+CE('ce_hitbleed', 'Razor Touch', 'c', 'hit', 'status', { elem: 'bleed', chance: 0.2 }, '20% chance to bleed', 0.1);
+CE('ce_dashfrost', 'Frost Wake', 'c', 'dash', 'status', { elem: 'chill', r: 90 }, 'chill everything near where you started', 0.2);
+CE('ce_dashember', 'Ember Wake', 'c', 'dash', 'status', { elem: 'burn', r: 90 }, 'burn everything near where you started', 0.2);
+CE('ce_critshock', 'Arc Crit', 'c', 'crit', 'status', { elem: 'shock', r: 60 }, 'shock everything around the target', 0.3);
+CE('ce_killbleed', 'Blood Spray', 'c', 'kill', 'status', { elem: 'bleed', r: 90 }, 'make everything nearby bleed', 0.1);
+for (const c of COMBOS) COMBO_BY[c.id] = c;
+// rule-benders: change how every trigger works
+RB('cr_twin', 'Echo Chamber', 'l', 'Every Echo effect has a 50% chance to fire a second time at 60% strength');
+RB('cr_attune', 'Attunement', 'e', 'Echo effects carry your Affinity: the first element you applied this expedition');
+RB('cr_crit', 'Critical Resonance', 'e', 'Echo effects can crit (25%), and your crits trigger crit Echoes twice');
+RB('cr_big', 'Amplifier', 'r', 'Echo effects are 50% bigger: wider bursts, longer chains, larger seekers');
+RB('cr_swift', 'Hair Trigger', 'e', 'Echo cooldowns are halved');
+RB('cr_leech', 'Siphon Echoes', 'r', 'Damage from Echo effects heals you for 8% of it');
+RB('cr_spread', 'Epidemic', 'e', 'When an enemy dies, its statuses spread to everything nearby');
+RB('cr_react', 'Catalyst', 'l', 'Elemental reactions are twice as strong (Steam, Overload, Superconduct, Cauterize, Hemosurge, Shatterblood)');
+RB('cr_reactheal', 'Alchemist', 'r', 'Every elemental reaction heals you for 2');
+RB('cr_overflow', 'Overflow', 'e', 'Using your special also triggers all your dash Echoes');
+RB('cr_perfect', 'Perfect Form', 'l', 'A perfect dodge also triggers all your dash Echoes and crit Echoes');
+RB('cr_power', 'Resonant Core', 'r', 'Echo effects deal 35% more damage');
+RB('cr_summon', 'Gravekeeper', 'r', 'Wisps and summoned allies from Echoes last twice as long');
+// offers favour Echoes that combine with what you already own
+{ const ru = rollUpgrades; rollUpgrades = function (n, boost) { const out = ru(n, boost); if (!R || !R.ups.some(u => COMBO_BY[u.id]) || out.some(u => u.combo || u.t === 'rule') || !chance(0.6)) return out;
+  const trigs = new Set(R.ups.map(u => COMBO_BY[u.id]).filter(Boolean).map(c => c.trig)); const pool = upgradePool().filter(u => (u.combo && trigs.has(u.combo.trig)) || u.t === 'rule'); const add = pool.length ? pick(pool) : null; if (add && !out.includes(add)) out[out.length - 1] = add; return out; }; }
+// Echo cards say when they combine with what you own
+{ const ou = offerUpgrades; offerUpgrades = function (boost, cb, title, inBattle) { ou(boost, cb, title, inBattle); if (!R) return; const trigs = new Set(R.ups.map(u => COMBO_BY[u.id]).filter(Boolean).map(c => c.trig)); const hasCombo = trigs.size > 0;
+  document.querySelectorAll('[data-up]').forEach(card => { const b = card.querySelector('b'); const u = b && UPGRADES.find(x => x.n === b.textContent); if (!u) return; const syn = (u.combo && trigs.has(u.combo.trig)) || (u.t === 'rule' && hasCombo) || (u.combo && R.ups.some(x => x.id && RULES[x.id])); if (syn) { const s = card.querySelector('small'); if (s) s.insertAdjacentHTML('beforeend', ' · <span class="syn">Synergy</span>'); card.classList.add('has-syn'); } }); }; }
+// ================= BUILDS: save loadouts, recommended builds, a focus that steers Echo offers =================
+// A build = fighting style + gear + a FOCUS (an archetype). While a focus is set, Echo offers lean toward it,
+// so a crit build actually finds crit Echoes and a summoner finds summon Echoes.
+const ARCH = {
+  crit: { n: 'Critical Edge', tip: 'Stack crit chance, then wire crits into effects. Find the Gap and Critical Resonance make every crit snowball.', ids: ['keen', 'brutal', 'hunter', 'ce_critwave', 'ce_critnova', 'ce_critseek', 'ce_critvuln', 'cr_crit', 'critboom', 'bloodcrit'], gear: ['lens', 'g12', 'x_gambler', 'x_comet', 'set_duel0', 'set_duel1', 'set_duel2'] },
+  bleed: { n: 'Bloodletter', tip: 'Bleed everything, then cash it in. Cauterize (bleed + burn) and Hemosurge (bleed + shock) turn stacks into burst.', ids: ['bleed', 'bloodlet', 'hemo', 'ce_hitbleed', 'ce_killbleed', 'cr_spread', 'cr_react', 'ce_hitburn'], gear: ['fangcap', 'x_bloodoath', 'set_reaper0', 'set_reaper1'] },
+  elemental: { n: 'Elemental Weaver', tip: 'Apply two different elements to the same enemy for reactions. Catalyst doubles them; Attunement makes every effect carry your element.', ids: ['ce_hitburn', 'ce_hitchill', 'ce_hitshock', 'cr_react', 'cr_attune', 'cr_reactheal', 'trinity', 'ce_critshock', 'ce_dashfrost', 'ce_dashember'], gear: ['set_ember0', 'set_frost0', 'set_storm0', 'g20', 'g19', 'g15'] },
+  summon: { n: 'Spirit Caller', tip: 'Let others fight. Wisps from kills and specials, Gravekeeper to double their life.', ids: ['ce_killwisp', 'ce_spwisp', 'cr_summon', 'ce_spseek', 'ce_tickseek', 'feed'], gear: ['set_sun0', 'set_sun1', 'x_lantern'] },
+  dash: { n: 'Phantom Step', tip: 'Every dash is an attack. Momentum Thief refunds dashes on kills; Perfect Form turns perfect dodges into everything at once.', ids: ['ce_dashwave', 'ce_dashnova', 'ce_dashseek', 'ce_dashblades', 'ce_killdash', 'cr_perfect', 'ce_pdnova', 'godspeed', 'afterb', 'swift2'], gear: ['lg_ghost', 'lg_wind', 'g26', 'x_silk', 'set_wolf0', 'set_wolf1', 'set_wolf2'] },
+  tank: { n: 'Unbreakable', tip: 'Get hit and like it. Spite Burst and Retribution punish attackers; Scar Tissue and shields keep you standing.', ids: ['ward', 'ironskin', 'vig2', 'ce_hurtnova', 'ce_hurtshield', 'ce_hurtchain', 'ce_roomshield', 'bulwark', 'thorns'], gear: ['lg_titan', 'set_warden0', 'set_warden1', 'set_warden2', 'x_plate'] },
+  area: { n: 'Cataclysm', tip: 'Fill the screen. Meteors on kills and timers, Amplifier for bigger blasts.', ids: ['ce_killmeteor', 'ce_tickmeteor', 'ce_killnova', 'cr_big', 'cr_power', 'explode', 'cataclysm'], gear: ['lg_storm', 'g29', 'set_storm1'] },
+  speed: { n: 'Relentless', tip: 'Never stop attacking. Every-6th-hit Echoes, attack speed and rhythm.', ids: ['quick', 'rhythm', 'ce_nthwave', 'ce_nthchain', 'ce_nthmark', 'echoes', 'momentum'], gear: ['silk', 'g27', 'lg_hydra'] },
+  spirit: { n: 'Spellbinder', tip: 'Your special is your weapon. Spell Echo, Feedback Loop and cooldown reduction keep it firing.', ids: ['focus', 'caster', 'ce_spseek', 'ce_spnova', 'ce_spres', 'cr_overflow', 'ritual'], gear: ['ch_focus', 'g2', 'set_sun1'] },
+  risk: { n: 'Glass Fury', tip: 'Low HP, huge damage. Desperation and Berserker; heal through lifesteal.', ids: ['desper', 'glass', 'berserk', 'leech', 'vamp', 'bloodpact', 'cr_leech'], gear: ['lg_crown', 'x_bloodoath', 'lg_vamp', 'g28'] },
+};
+const TAG_ARCH = { crit: 'crit', bleed: 'bleed', elemental: 'elemental', burn: 'elemental', shock: 'elemental', summon: 'summon', swarm: 'summon', dash: 'dash', mobility: 'dash', tank: 'tank', counter: 'tank', thorns: 'tank', area: 'area', speed: 'speed', momentum: 'speed', combo: 'speed', caster: 'spirit', spirit: 'spirit', beam: 'spirit', risk: 'risk', lifesteal: 'risk', melee: 'crit', ranged: 'crit', balanced: 'elemental', scaling: 'tank', sustain: 'tank', adapt: 'elemental', utility: 'spirit', control: 'area', positioning: 'area', knockback: 'tank', timing: 'crit', hybrid: 'speed' };
+function recommendedFor(s) { const seen = []; for (const t of s.tags) { const a = TAG_ARCH[t]; if (a && !seen.includes(a)) seen.push(a); } if (!seen.includes('elemental')) seen.push('elemental'); return seen.slice(0, 3); }
+// focus steers Echo offers
+{ const ru = rollUpgrades; rollUpgrades = function (n, boost) { const out = ru(n, boost); const f = R && R.focus && ARCH[R.focus]; if (!f || !chance(0.5)) return out; const pool = upgradePool().filter(u => f.ids.includes(u.id) && !out.includes(u)); if (pool.length) out[0] = pick(pool); return out; }; }
+{ const sr = startRun; startRun = function (rank) { sr(rank); if (R && P.focus) R.focus = P.focus; }; }
+// saving and loading
+function saveBuild(name) { P.builds = P.builds || []; const b = { name: name || 'Build ' + (P.builds.length + 1), race: P.race, style: (curStyle() || stylesFor(P.race)[0]).id, equip: Object.assign({}, P.equip), focus: P.focus || null, cos: Object.assign({}, P.cos) }; P.builds.push(b); if (P.builds.length > 8) P.builds.shift(); save(); return b; }
+function loadBuild(b) { if (S_[b.style] && styleUnlocked(S_[b.style])) selectStyle(b.style); for (const k in b.equip) if (!b.equip[k] || P.items.includes(b.equip[k])) P.equip[k] = b.equip[k]; P.focus = b.focus; save(); }
+function gearName(id) { const it = ITEMS.find(i => i.id === id); return it ? it.n : ''; }
+function openBuilds() {
+  const cur = curStyle() || stylesFor(P.race)[0], recs = recommendedFor(cur);
+  const owned = id => P.items.includes(id);
+  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="bdBack">‹ Back</button><h2>Builds</h2><div class="wallet"><b>${(P.builds || []).length}/8</b><span>saved</span></div></div>
+    <div class="card"><h3>Current</h3><p><b>${esc(cur.n)}</b> · Focus: ${P.focus ? esc(ARCH[P.focus].n) : '<span class="muted">none</span>'}</p><p class="fine">${['weapon', 'charm', 'relic', 'armor'].map(s => P.equip[s] ? esc(gearName(P.equip[s])) : '').filter(Boolean).join(' · ') || 'No gear equipped'}</p>
+      <div class="row2"><input id="bdName" class="bk" style="min-height:44px" maxlength="24" placeholder="Name this build"><button class="btn btn-pri" id="bdSave">Save build</button></div></div>
+    <h3 class="h3">Recommended for ${esc(cur.n)}</h3>
+    ${recs.map(k => { const A = ARCH[k], gear = A.gear.filter(owned); return `<div class="card recb"><h3>${esc(A.n)} ${P.focus === k ? '<em class="plus">· focused</em>' : ''}</h3><p class="muted">${esc(A.tip)}</p>
+      <p class="fine">Look for: ${A.ids.map(id => (UPGRADES.find(u => u.id === id) || {}).n).filter(Boolean).slice(0, 6).map(esc).join(', ')}</p>
+      ${gear.length ? `<p class="fine">Your matching gear: ${gear.map(gearName).map(esc).join(', ')}</p>` : '<p class="fine">No matching gear yet. Check chests and the Emporium.</p>'}
+      <div class="row2">${P.focus === k ? btn('bdUnf', 'Clear focus', 'btn-ghost') : `<button class="btn btn-sm btn-pri" data-focus="${k}">Focus this build</button>`}${gear.length ? `<button class="btn btn-sm" data-geq="${k}">Equip matching gear</button>` : ''}</div></div>`; }).join('')}
+    <h3 class="h3">All archetypes</h3><div class="chips">${Object.keys(ARCH).map(k => `<button class="chip ${P.focus === k ? 'on' : ''}" data-focus="${k}">${esc(ARCH[k].n)}</button>`).join('')}</div><p class="fine">A focus makes Echo offers lean toward that archetype on every expedition.</p>
+    <h3 class="h3">Saved builds</h3>${(P.builds || []).filter(b => b.race === P.race).map((b, i) => `<div class="node"><div><b>${esc(b.name)}</b><small>${esc((S_[b.style] || {}).n || '')} · ${b.focus ? esc(ARCH[b.focus].n) : 'no focus'} · ${Object.values(b.equip).filter(Boolean).map(gearName).map(esc).join(', ')}</small></div><div><button class="btn btn-sm btn-pri" data-ld="${P.builds.indexOf(b)}">Load</button> <button class="btn btn-sm btn-ghost" data-del="${P.builds.indexOf(b)}">✕</button></div></div>`).join('') || '<p class="muted">Nothing saved yet.</p>'}`);
+  on('bdBack', () => openStation('gate'));
+  on('bdSave', () => { const b = saveBuild(($('#bdName').value || '').trim()); toast('Saved ' + b.name); openBuilds(); });
+  on('bdUnf', () => { P.focus = null; save(); openBuilds(); });
+  onAll('[data-focus]', e => { P.focus = e.dataset.focus; save(); toast('Focus: ' + ARCH[P.focus].n); openBuilds(); });
+  onAll('[data-geq]', e => { const A = ARCH[e.dataset.geq]; for (const id of A.gear) { const it = ITEMS.find(i => i.id === id); if (it && owned(id) && (!it.race || it.race === P.race)) P.equip[it.slot] = id; } save(); toast('Equipped matching gear'); openBuilds(); });
+  onAll('[data-ld]', e => { const b = P.builds[+e.dataset.ld]; loadBuild(b); toast('Loaded ' + b.name); openBuilds(); });
+  onAll('[data-del]', e => { P.builds.splice(+e.dataset.del, 1); save(); openBuilds(); });
+}
+{ const hh = hubHome; hubHome = function (b) { hh(b); const st = document.getElementById('hStyle'); if (st) st.insertAdjacentHTML('afterend', `<button class="act" id="hBuilds"><b>Builds</b><span>${P.focus ? 'Focus: ' + esc(ARCH[P.focus].n) + ' · ' : ''}save loadouts and see recommended builds</span></button>`); on('hBuilds', () => openBuilds()); }; }
+// run summary shows the build's focus
+{ const sm = showMap; showMap = function () { sm(); if (R && R.focus && ARCH[R.focus]) { const h = document.querySelector('.map-h'); if (h) h.insertAdjacentHTML('afterend', `<p class="fine conslist">Focus: ${esc(ARCH[R.focus].n)}</p>`); } }; }
+// ================= STORY: cutscene engine, factions, spare-or-destroy choices, allies, endings =================
+
+// ---------------- cutscene engine ----------------
+// A scene is a list of shots. Each shot can set a backdrop (an area id), actors, a speaker and a line, a camera move,
+// an effect, and an optional choice. Lines type out with per-speaker voice blips. Tap to advance; Skip jumps to the
+// next choice (or the end).
+const VOICES = { hero: 260, narrator: 150, warden: 190, mawra: 120, veyl: 330, rook: 230, aurelion: 95, boss: 140, sister: 380 };
+const NPCS = {
+  warden: { n: 'Warden Ilya Sorne', race: 'blade', col: '#ffc24a', look: { gender: 'Female', hair: 'Swept back', hairCol: '#ece6d2', eyeCol: '#ffcf3f', skin: '#d79f7a', face: 'Scar', outfit: 'Long coat', outfitCol: '#c8a26a', acc: 'None', build: 'Broad', aura: '#ffc24a' } },
+  mawra: { n: 'Mother Mawra', race: 'mask', col: '#d0233a', look: { gender: 'Female', hair: 'Long', hairCol: '#1b1b22', eyeCol: '#c43030', skin: '#5e3b22', face: 'Markings', outfit: 'Robe', outfitCol: '#6b1f2b', acc: 'Bandages', build: 'Slim', aura: '#d0233a' } },
+  veyl: { n: 'Archon Veyl', race: 'light', col: '#7ff0ff', look: { gender: 'Neutral', hair: 'Bob', hairCol: '#9aa3b5', eyeCol: '#00c2c2', skin: '#f6d7c3', face: 'Stern', outfit: 'Uniform', outfitCol: '#f2f2f2', acc: 'Glasses', build: 'Slim', aura: '#7ff0ff' } },
+  rook: { n: 'Rook Calloway', race: 'relic', col: '#ff6fd0', look: { gender: 'Male', hair: 'Messy', hairCol: '#ff6fa8', eyeCol: '#8a3fd0', skin: '#b97c4e', face: 'Bright', outfit: 'Jacket', outfitCol: '#3a3a44', acc: 'Earring', build: 'Average', aura: '#ff6fd0' } },
+  sister: { n: 'Lirien', race: 'light', col: '#fff4c4', look: { gender: 'Female', hair: 'Long', hairCol: '#ffd23f', eyeCol: '#ffcf3f', skin: '#f6d7c3', face: 'Bright', outfit: 'Robe', outfitCol: '#f2f2f2', acc: 'Hairpin', build: 'Slim', aura: '#fff4c4' } },
+};
+const npcCh = {};
+function npcChar(k) { if (npcCh[k]) return npcCh[k]; const N = NPCS[k], c = newCharacter(N.look, N.n); setRace(c, N.race); c.cos = { owned: [] }; return (npcCh[k] = c); }
+function seeded(s) { let h = 7; for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return () => ((h = (h * 1103515245 + 12345) >>> 0) % 10000) / 10000; }
+function paintCutBg(x, W, H, bg, t) {
+  const T = THEME[bg] || THEME.rift || { st: ['#20182a'], lights: ['#a07bff'] }, A = AREAS[bg] || {}, acc = (T.lights && T.lights[0]) || A.acc || '#a07bff', base = (T.st && T.st[0]) || '#20182a';
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, shade(base, -0.55)); g.addColorStop(0.55, shade(base, -0.2)); g.addColorStop(1, '#06050a'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // moon / light source
+  const mg = x.createRadialGradient(W * 0.72, H * 0.2, 4, W * 0.72, H * 0.2, H * 0.35); mg.addColorStop(0, hexA(acc, 0.55)); mg.addColorStop(0.15, hexA(acc, 0.18)); mg.addColorStop(1, hexA(acc, 0)); x.fillStyle = mg; x.fillRect(0, 0, W, H);
+  x.fillStyle = hexA('#ffffff', 0.85); x.beginPath(); x.arc(W * 0.72, H * 0.2, Math.min(W, H) * 0.045, 0, 7); x.fill();
+  // three silhouette layers
+  const rnd = seeded(bg); for (let L = 0; L < 3; L++) { const y0 = H * (0.5 + L * 0.1), c = shade(base, -0.65 + L * 0.12), off = (t * (4 + L * 6)) % W; x.fillStyle = c; x.beginPath(); x.moveTo(0, H);
+    for (let i = -1; i <= 14; i++) { const px = i * W / 12 - off * 0.1, kind = rnd(); const h = H * (0.08 + rnd() * 0.18) * (1 - L * 0.2); if (bg === 'throne' && L === 0 && i === 6) { x.lineTo(px, y0 - H * 0.42); x.lineTo(px + W / 24, y0 - H * 0.36); } else if (kind < 0.35) { x.lineTo(px, y0 - h); x.lineTo(px + W / 24, y0 - h * 1.25); x.lineTo(px + W / 12, y0 - h); } else x.lineTo(px + W / 24, y0 - h * 0.6); }
+    x.lineTo(W, H); x.closePath(); x.fill(); }
+  // fog band and drifting motes
+  const fg = x.createLinearGradient(0, H * 0.55, 0, H); fg.addColorStop(0, 'rgba(0,0,0,0)'); fg.addColorStop(1, hexA(shade(base, -0.4), 0.9)); x.fillStyle = fg; x.fillRect(0, H * 0.55, W, H * 0.45);
+  for (let i = 0; i < 26; i++) { const r2 = seeded(bg + i)(), px = (r2 * W + t * (10 + i % 5 * 6)) % W, py = H * (0.15 + ((i * 37) % 70) / 100) - (t * 8 * (1 + i % 3)) % (H * 0.3); x.fillStyle = hexA(acc, 0.25 + (i % 4) * 0.1); x.beginPath(); x.arc(px, py, 1 + (i % 3), 0, 7); x.fill(); }
+}
+function drawActor(x, a, W, H, t) {
+  const X = a.x * W, Y = Math.min(a.y, 0.7) * H, s = (a.s || 1) * Math.min(W * 1.15, H * 0.55) / 300, face = a.face || 0;
+  x.save(); x.globalAlpha = a.alpha == null ? 1 : a.alpha;
+  if (a.glow) { const g = x.createRadialGradient(X, Y - 20 * s, 4, X, Y - 20 * s, 70 * s); g.addColorStop(0, hexA(a.glow, 0.45)); g.addColorStop(1, hexA(a.glow, 0)); x.fillStyle = g; x.beginPath(); x.arc(X, Y - 20 * s, 70 * s, 0, 7); x.fill(); }
+  if (a.k === 'hero') drawHero(x, X, Y, s * 2.2, { ch: P, face, t, form: a.form || null });
+  else if (a.k.startsWith('npc:')) drawHero(x, X, Y, s * 2.2, { ch: npcChar(a.k.slice(4)), face, t });
+  else if (a.k.startsWith('boss:')) { const B = BOSSES[a.k.slice(5)]; if (B) { x.translate(X, Y - (a.kneel ? 0 : 10 * s)); const k = s * (B.kind === 'giant' ? 2.4 : 2.9) * (a.kneel ? 0.85 : 1); x.scale(k, a.kneel ? k * 0.8 : k); drawBossBody(x, { r: 20, col: B.col, col2: B.col2, kind: B.kind, face: face, transformed: !!a.form, hp: 1, maxHp: 1 }, t, Math.cos(face) >= 0 ? 1 : -1); } }
+  x.restore();
+}
+let CUT = null;
+function playScene(shots, done) {
+  if (CUT) endScene(true);
+  const el = document.createElement('div'); el.id = 'cut'; el.className = 'cut';
+  el.innerHTML = `<canvas id="cutCv"></canvas><div class="cut-bars"></div><div class="cut-box" id="cutBox"><div class="cut-name" id="cutName"></div><div class="cut-text" id="cutText"></div><div class="cut-ch" id="cutCh"></div><div class="cut-next" id="cutNext">▼</div></div><button class="cut-skip" id="cutSkip">Skip ›</button>`;
+  document.body.appendChild(el);
+  const cv = el.querySelector('#cutCv'), x = cv.getContext('2d');
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; x.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  CUT = { shots, i: -1, t: 0, shotT: 0, typed: 0, done, el, fit, raf: 0, cam: { z: 1, x: 0 }, picks: [] };
+  const C = CUT;
+  const next = () => {
+    const s = C.shots[C.i]; if (s && s.text && C.typed < s.text.length) { C.typed = s.text.length; return; } if (s && s.choice && !s.picked) return;
+    C.i++; if (C.i >= C.shots.length) return endScene(); const n = C.shots[C.i]; C.shotT = 0; C.typed = 0;
+    if (n.fx === 'flash') el.classList.add('cut-flash'), setTimeout(() => el.classList.remove('cut-flash'), 400); if (n.fx === 'shake') { el.classList.add('cut-shake'); setTimeout(() => el.classList.remove('cut-shake'), 500); }
+    if (n.sfx && SFX[n.sfx]) SFX[n.sfx]();
+    $('#cutName').textContent = n.speaker || ''; $('#cutName').style.color = n.col || (n.speaker && NPCS[n.who] ? NPCS[n.who].col : '#ffd36b'); $('#cutText').textContent = ''; $('#cutCh').innerHTML = ''; el.classList.toggle('no-box', !n.text);
+    if (n.choice) { $('#cutCh').innerHTML = n.choice.map((c, k) => `<button class="btn ${k === 0 ? 'btn-pri' : ''}" data-cc="${k}">${esc(c.t)}${c.sub ? `<small>${esc(c.sub)}</small>` : ''}</button>`).join(''); }
+  };
+  C.next = next;
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; next(); });
+  el.querySelector('#cutSkip').onclick = e => { e.stopPropagation(); const k = C.shots.findIndex((s, j) => j > C.i && s.choice && !s.picked); if (k >= 0 && (!C.shots[C.i] || !C.shots[C.i].choice || C.shots[C.i].picked)) { C.i = k - 1; C.typed = 1e9; next(); } else if (!(C.shots[C.i] && C.shots[C.i].choice && !C.shots[C.i].picked)) endScene(); };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-cc]'); if (!b) return; const s = C.shots[C.i], c = s.choice[+b.dataset.cc]; s.picked = true; C.picks.push(c.v); SFX.confirm(); if (c.then) c.then(); if (c.end) return endScene(); next(); });
+  const loop = () => { if (CUT !== C) return; const dt = 1 / 60; C.t += dt; C.shotT += dt; const s = C.shots[Math.max(0, C.i)] || {}; const W = innerWidth, Hh = innerHeight;
+    const tz = s.cam ? s.cam.z || 1 : 1, tx = s.cam ? s.cam.x || 0 : 0; C.cam.z += (tz - C.cam.z) * 0.04; C.cam.x += (tx - C.cam.x) * 0.04;
+    x.save(); x.translate(W / 2, Hh / 2); x.scale(C.cam.z, C.cam.z); x.translate(-W / 2 + C.cam.x * W, -Hh / 2);
+    paintCutBg(x, W, Hh, s.bg || 'threshold', C.t); for (const a of s.actors || []) drawActor(x, Object.assign({}, a, { alpha: Math.min(a.alpha == null ? 1 : a.alpha, C.shotT * 2.5) }), W, Hh, C.t);
+    x.restore();
+    if (s.title) { x.save(); x.globalAlpha = Math.min(1, C.shotT * 1.5); x.textAlign = 'center'; x.font = `700 ${Math.min(42, W * 0.08)}px "Chakra Petch", sans-serif`; x.fillStyle = '#fff'; x.shadowColor = s.col || '#ff3b5c'; x.shadowBlur = 24; x.fillText(s.title, W / 2, Hh * 0.42); if (s.sub) { x.shadowBlur = 0; x.font = 'italic 500 15px Inter, sans-serif'; x.fillStyle = '#d6d2ea'; x.fillText(s.sub, W / 2, Hh * 0.42 + 30); } x.restore(); }
+    if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); }
+    $('#cutNext').style.opacity = (!s.text || C.typed >= (s.text || '').length) && !s.choice ? 1 : 0;
+    C.raf = requestAnimationFrame(loop); };
+  next(); loop();
+}
+function endScene(silent) { const C = CUT; if (!C) return; CUT = null; cancelAnimationFrame(C.raf); removeEventListener('resize', C.fit); C.el.classList.add('cut-out'); setTimeout(() => C.el.remove(), 350); if (!silent && C.done) C.done(C.picks); }
+function blip(who) { if (!SFX.ok || !SFX.ok() || !SFX.osc) return; const f = (VOICES[who] || 200) * (0.92 + Math.random() * 0.16); SFX.osc('square', f, f * 0.94, 0.045, 0.025, { lp: 1800, wet: 0.05 }); }
+
+// ---------------- factions ----------------
+const FACTIONS = {
+  oath: { n: 'The Lantern Oath', leader: 'warden', col: '#ffc24a', creed: 'Mend the crown. Heal the world. Every lost soul goes home.', likes: 'mercy', perks: ['-8% damage taken', 'Heal 10 after every room', 'Once per expedition, rise again at 40% HP'] },
+  choir: { n: 'The Hollow Choir', leader: 'mawra', col: '#d0233a', creed: 'The crown is food. Whoever devours it becomes the new world.', likes: 'slaughter', perks: ['Heal 3% of damage dealt', '+15% damage to bosses', 'Kills heal 3'] },
+  covenant: { n: 'The Glass Covenant', leader: 'veyl', col: '#7ff0ff', creed: 'Seal the Veil forever. The dead stay dead and the living stay safe.', likes: 'order', perks: ['+8% crit chance', 'Echo effects deal 20% more', 'Start every fight with a 30 shield'] },
+  unbound: { n: 'The Unbound', leader: 'rook', col: '#ff6fd0', creed: 'No crown, no king, no Veil. Break every chain and let souls choose.', likes: 'freedom', perks: ['+8% move speed and dash 20% farther', '+12% damage', '+50% coins from expeditions'] },
+};
+function rep() { P.rep = P.rep || { oath: 0, choir: 0, covenant: 0, unbound: 0 }; return P.rep; }
+function facRank() { if (!P.faction) return 0; const r = rep()[P.faction]; return r >= 40 ? 3 : r >= 15 ? 2 : 1; }
+function addRep(f, n, quiet) { const r = rep(); r[f] = Math.max(-50, Math.min(100, (r[f] || 0) + n)); if (!quiet && P.faction === f && n > 0) setTimeout(() => toast(`${FACTIONS[f].n} +${n} reputation`), 700); save(); }
+{ const pm = permMods; permMods = function () { const m = pm(); const f = P.faction, k = facRank(); if (!f) return m;
+  const add = (key, v) => (m[key] = (m[key] || 0) + v);
+  if (f === 'oath') { add('armor', 0.08); if (k >= 2) add('roomHeal', 10); if (k >= 3) add('revive', 1); }
+  if (f === 'choir') { add('lifesteal', 0.03); if (k >= 2) add('bossDmg', 0.15); if (k >= 3) add('killHeal', 3); }
+  if (f === 'covenant') { add('crit', 0.08); if (k >= 3) add('startShield', 30); }
+  if (f === 'unbound') { add('moveSpd', 0.08); add('dodgeDist', 0.2); if (k >= 2) add('dmg', 0.12); }
+  return m; }; }
+// Covenant rank 2 boosts Echo effects
+{ const ch = cHit; cHit = function (e, dmg, elem) { return ch(e, dmg * (P.faction === 'covenant' && facRank() >= 2 ? 1.2 : 1), elem); }; }
+{ const ro = runOver; runOver = function (won) { const c0 = P.coins; const r = ro(won); if (P.faction === 'unbound' && facRank() >= 3) { const g = Math.round((P.coins - c0) * 0.5); if (g > 0) { P.coins += g; save(); } } return r; }; }
+{ const ab = afterBoss; afterBoss = function (res, id) { if (res.won && P.faction) addRep(P.faction, 3, true); return ab(res, id); }; }
+
+// Faction Hall in the hub
+STATIONS.push({ id: 'hall', label: 'Faction Hall', art: 'banners', x: 650, y: 640, r: 26, h: 80, col: '#ffffff' });
+STATION_TITLES.hall = 'Faction Hall';
+{ const ds = drawStation; drawStation = function (x, s, t) { if (s.art !== 'banners') return ds(x, s, t); x.save(); x.translate(s.x, s.y); x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(0, 4, 34, 10, 0, 0, 7); x.fill();
+  Object.values(FACTIONS).forEach((F, i) => { const bx = -27 + i * 18, sway = Math.sin(t * 2 + i) * 2; x.fillStyle = '#3a3040'; x.fillRect(bx - 1, -78, 3, 78); x.fillStyle = F.col; x.beginPath(); x.moveTo(bx + 2, -76); x.lineTo(bx + 15 + sway, -74); x.lineTo(bx + 14 + sway, -44); x.lineTo(bx + 8 + sway * 0.6, -50); x.lineTo(bx + 2, -44); x.closePath(); x.fill(); }); x.restore(); }; }
+{ const os = openStation; openStation = function (id) { if (id !== 'hall') return os(id); if (!P.faction && !P.metEnvoys) { closeStation(); return envoyScene(); } os('records'); const h = document.querySelector('#scr .ph h2'); if (h) h.textContent = 'Faction Hall'; HUB_TAB = 'hall'; const b = $('#hubBody'); b.innerHTML = ''; hubHall(b); }; }
+function hubHall(b) {
+  const r = rep(), f = P.faction;
+  b.innerHTML = `${f ? `<div class="card fcard" style="--fc:${FACTIONS[f].col}"><div class="eyebrow" style="color:${FACTIONS[f].col}">Your faction · rank ${facRank()} of 3</div><h3>${esc(FACTIONS[f].n)}</h3><p class="quote" style="--rc:${FACTIONS[f].col}">"${esc(FACTIONS[f].creed)}" ${esc(NPCS[FACTIONS[f].leader].n)}</p>
+    <ul class="reqs">${FACTIONS[f].perks.map((t, i) => `<li class="${facRank() > i ? 'ok' : ''}">${facRank() > i ? '✓' : '○'} Rank ${i + 1}: ${esc(t)}${i === 1 ? ' (15 reputation)' : i === 2 ? ' (40 reputation)' : ''}</li>`).join('')}</ul></div>` : '<p class="muted">You serve no faction. Choose one to gain its perks and change how the story ends.</p>'}
+    <h3 class="h3">Standing</h3>${Object.entries(FACTIONS).map(([k, F]) => `<div class="fbar"><span style="color:${F.col}">${esc(F.n)}</span><div class="lvbar"><i style="width:${Math.max(0, Math.min(100, r[k] || 0))}%;background:${F.col}"></i></div><b>${r[k] || 0}</b></div>`).join('')}
+    <p class="fine">Reputation rises when you make choices a faction believes in (sparing or destroying defeated bosses), complete its contracts, and clear acts while sworn to it.</p>
+    <h3 class="h3">Mercy</h3><p>Spared: <b>${Object.keys(P.spared || {}).length}</b> · Destroyed: <b>${Object.keys(P.slain || {}).length}</b>. Spared souls fight beside you at the throne. Destroyed ones leave their power with you.</p>
+    ${btn('hallEnvoys', f ? 'Speak with the envoys (change faction)' : 'Speak with the envoys', f ? 'btn-ghost wide' : 'btn-pri wide')}`;
+  on('hallEnvoys', () => { closeStation(); envoyScene(); });
+}
+function envoyScene() {
+  P.metEnvoys = true; save(); const hero = { k: 'hero', x: 0.5, y: 0.86, s: 0.8, face: -Math.PI / 2 };
+  const shots = [
+    { bg: 'threshold', title: 'The Four Envoys', sub: 'Every power in the Veil wants the same crown', actors: [] },
+    { bg: 'threshold', who: 'warden', speaker: NPCS.warden.n, text: 'The Lantern Oath keeps the old promise. We mend the crown, and every lost soul gets to go home. Even the ones who hurt us.', actors: [{ k: 'npc:warden', x: 0.5, y: 0.7, s: 1.1, glow: '#ffc24a' }, hero], cam: { z: 1.08 } },
+    { bg: 'bone', who: 'mawra', speaker: NPCS.mawra.n, text: 'Mend it? Child, the crown is a meal. The Hollow Choir will eat it, and whoever is left standing becomes the new world. Hunger is honest.', actors: [{ k: 'npc:mawra', x: 0.5, y: 0.7, s: 1.1, glow: '#d0233a' }, hero], cam: { z: 1.08 } },
+    { bg: 'sanctum', who: 'veyl', speaker: NPCS.veyl.n, text: 'Both of you are sentimental. The Glass Covenant will seal the Veil for good. The dead stay dead. The living stay safe. It is the only sane answer.', actors: [{ k: 'npc:veyl', x: 0.5, y: 0.7, s: 1.1, glow: '#7ff0ff' }, hero], cam: { z: 1.08 } },
+    { bg: 'downtown', who: 'rook', speaker: NPCS.rook.n, text: 'And I say no crown, no king, no Veil. The Unbound break chains. Let every soul choose where it goes. Messy? Sure. Free? Absolutely.', actors: [{ k: 'npc:rook', x: 0.5, y: 0.7, s: 1.1, glow: '#ff6fd0' }, hero], cam: { z: 1.08 } },
+    { bg: 'threshold', who: 'narrator', speaker: '', text: 'Four voices. One throne. Whoever you stand with will shape what happens when Aurelion finally falls.', actors: [{ k: 'npc:warden', x: 0.2, y: 0.72, s: 0.8 }, { k: 'npc:mawra', x: 0.4, y: 0.72, s: 0.8 }, { k: 'npc:veyl', x: 0.6, y: 0.72, s: 0.8 }, { k: 'npc:rook', x: 0.8, y: 0.72, s: 0.8 }, hero] },
+    { bg: 'threshold', speaker: 'Choose your faction', text: '', actors: [{ k: 'npc:warden', x: 0.2, y: 0.72, s: 0.8 }, { k: 'npc:mawra', x: 0.4, y: 0.72, s: 0.8 }, { k: 'npc:veyl', x: 0.6, y: 0.72, s: 0.8 }, { k: 'npc:rook', x: 0.8, y: 0.72, s: 0.8 }],
+      choice: Object.entries(FACTIONS).map(([k, F]) => ({ t: F.n, sub: F.perks[0], v: k })).concat([{ t: 'Not yet', sub: 'Decide later at the Faction Hall', v: null }]) },
+  ];
+  playScene(shots, picks => { const k = picks[0]; if (k) { const prev = P.faction; if (prev && prev !== k) addRep(prev, -15, true); P.faction = k; addRep(k, 5, true); unlockAch && unlockAch('faction'); toast(`You joined ${FACTIONS[k].n}`); } save(); showHub('hall'); });
+}
+ACHIEVEMENTS.push({ id: 'faction', n: 'Sworn', d: 'Join a faction', sh: 40 });
+// the envoys come looking for you at Soul Level 4
+{ const sh = showHub; showHub = function (tab) { sh(tab); if (P && !P.faction && !P.metEnvoys && (P.lvl || 1) >= 4 && !tab && !window.__bot) setTimeout(() => { if (E && E.cfg.room === 'hub' && !CUT) envoyScene(); }, 900); }; }
+
+// ---------------- spare or destroy ----------------
+const MERCY_LINES = {
+  spare: ['I... thank you. I will remember this.', 'Why? ...Fine. I owe you one.', 'Mercy. I had forgotten what it looked like.'],
+  slay: ['So this is how it ends.', 'Take it. Take all of it.', 'The Veil will remember what you did.'],
+};
+{ const ab = afterBoss; afterBoss = function (res, id) {
+  const B = BOSSES[id]; if (!res.won || !R || R.act >= 4 || !B || B.trial || B.rival || R.endless) return ab(res, id);
+  const area = R.acts[R.act] || B.area, fac = P.faction;
+  const hint = k => fac ? (FACTIONS[fac].likes === (k === 'spare' ? 'mercy' : 'slaughter') || (k === 'spare' && fac === 'unbound') || (k === 'slay' && fac === 'covenant') ? ` · ${FACTIONS[fac].n} approves` : '') : '';
+  playScene([
+    { bg: area, who: 'boss', speaker: B.n, text: (typeof BOSS_LINES !== 'undefined' && BOSS_LINES[id] ? BOSS_LINES[id][2] : 'It is over.'), actors: [{ k: 'boss:' + id, x: 0.66, y: 0.72, s: 0.9, kneel: true, face: Math.PI }, { k: 'hero', x: 0.3, y: 0.8, s: 0.8, face: 0 }], cam: { z: 1.1, x: -0.02 } },
+    { bg: area, speaker: 'What do you do?', text: '', actors: [{ k: 'boss:' + id, x: 0.66, y: 0.72, s: 0.9, kneel: true, face: Math.PI }, { k: 'hero', x: 0.3, y: 0.8, s: 0.8, face: 0 }],
+      choice: [{ t: 'Spare them', sub: 'They will fight beside you at the throne' + hint('spare'), v: 'spare' }, { t: 'Destroy them', sub: 'Take their power: +1 Echo and 40 shards now' + hint('slay'), v: 'slay' }] },
+  ], picks => {
+    const k = picks[0] || 'spare'; P.spared = P.spared || {}; P.slain = P.slain || {};
+    if (k === 'spare') { P.spared[id] = true; delete P.slain[id]; addRep('oath', 6, true); addRep('unbound', 4, true); addRep('choir', -3, true); toast(`${B.n}: "${pick(MERCY_LINES.spare)}"`); }
+    else { P.slain[id] = true; delete P.spared[id]; addRep('choir', 6, true); addRep('covenant', 4, true); addRep('oath', -3, true); R.shards += 40; const u = pick(upgradePool().filter(u => u.r !== 'c')); if (u) applyUpgrade(u); toast(`You take ${B.n}'s power${u ? ': ' + u.n : ''}`); }
+    if (fac) { const f = FACTIONS[fac]; const ok = (k === 'spare' && (fac === 'oath' || fac === 'unbound')) || (k === 'slay' && (fac === 'choir' || fac === 'covenant')); if (ok) addRep(fac, 4); }
+    save(); ab(res, id);
+  });
+}; }
+// spared souls fight beside you against Aurelion; destroyed ones lend their strength
+{ const sb = startBattle; startBattle = function (cfg) { sb(cfg); if (!E || cfg.boss !== 'aurelion' || typeof addAlly !== 'function') return; const sp = Object.keys(P.spared || {}).filter(id => BOSSES[id]).slice(0, 4);
+  sp.forEach((id, i) => { const B = BOSSES[id]; addAlly({ kind: 'construct', x: WW / 2 - 150 + i * 100, y: WH - 220, dmg: 14 * E.st.spirit, rate: 0.6, spd: 220, range: 500, col: B.col2 === '#111111' ? '#ffffff' : B.col2, life: 40 }); });
+  if (sp.length) setTimeout(() => showCry(sp.map(id => BOSSES[id].n.split(' ')[0]).join(', ') + ' fight beside you'), 1600); }; }
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { if (E && E.cfg && E.cfg.boss === 'aurelion' && e && e.bid === 'aurelion') base *= 1 + Math.min(8, Object.keys(P.slain || {}).length) * 0.03; return he(e, base, kind, o); }; }
+
+// ---------------- the opening ----------------
+{ const isn = introScene; introScene = function () { if (P.sawPrologue) return isn(); const race = P.race;
+  playScene([
+    { bg: 'throne', title: 'Souls of Destiny', sub: 'Before the Sundering, there was one world', actors: [], sfx: 'roar' },
+    { bg: 'throne', who: 'narrator', speaker: '', text: 'The living and the dead once walked side by side. A crown held them in balance, and the one who wore it kept the peace.', actors: [{ k: 'boss:aurelion', x: 0.5, y: 0.68, s: 1.1, face: Math.PI / 2, glow: '#ffc24a' }], cam: { z: 1.05 } },
+    { bg: 'throne', who: 'aurelion', speaker: 'Aurelion', text: 'I will not let her go. Not her. Not anyone. If the crown cannot stop death, then I will break it until it does.', actors: [{ k: 'boss:aurelion', x: 0.5, y: 0.68, s: 1.3, face: Math.PI / 2, glow: '#a07bff' }, { k: 'npc:sister', x: 0.78, y: 0.82, s: 0.7, alpha: 0.5 }], cam: { z: 1.2 } },
+    { bg: 'throne', who: 'narrator', speaker: '', text: 'The crown shattered. The world broke along the seam. What remained became the Veil, a frayed border of realms where souls get lost.', actors: [{ k: 'boss:aurelion', x: 0.5, y: 0.68, s: 1.3, face: Math.PI / 2, form: true, glow: '#ff3b5c' }], fx: 'flash', cam: { z: 1 } },
+    { bg: RACE_ACTS[race] ? RACE_ACTS[race][0] : 'threshold', who: 'narrator', speaker: '', text: RACE_LORE[race], actors: [{ k: 'hero', x: 0.5, y: 0.8, s: 1, face: -Math.PI / 2, glow: RACES[race].col }], cam: { z: 1.1 } },
+    { bg: 'threshold', who: 'hero', speaker: P.name, text: 'Then I will go to the throne myself.', actors: [{ k: 'hero', x: 0.5, y: 0.8, s: 1.2, face: -Math.PI / 2, glow: RACES[race].col }], cam: { z: 1.25 } },
+  ], () => { P.sawPrologue = true; save(); isn(); });
+}; }
+// ---------------- act transitions ----------------
+{ const cr = chooseRegion; chooseRegion = function (act, cb) { if (!act || !R || R.endless || (R.seenAct || {})[act]) return cr(act, cb); R.seenAct = R.seenAct || {}; R.seenAct[act] = 1;
+  playScene([{ bg: R.acts[act - 1] || 'threshold', title: `Act ${act + 1}`, sub: ACT_NAMES[act] || '', actors: [{ k: 'hero', x: 0.5, y: 0.82, s: 0.9, face: -Math.PI / 2 }] }, { bg: R.acts[act - 1] || 'threshold', who: 'narrator', speaker: '', text: ACT_LORE[act] || '', actors: [{ k: 'hero', x: 0.5, y: 0.82, s: 0.9, face: -Math.PI / 2 }] }], () => cr(act, cb)); }; }
+// ---------------- the throne ----------------
+{ const bi = bossIntro; bossIntro = function (id, go) { if (id !== 'aurelion' || CUT) return bi(id, go); const f = P.faction, L = f ? FACTIONS[f].leader : null;
+  const leaderLine = { oath: 'Don\'t kill him unless you have to. Bring him home.', choir: 'Eat it. Eat the crown. It is yours now.', covenant: 'When he falls, seal the throne. No hesitation.', unbound: 'Smash the crown. Smash all of it. Then we\'re free.' };
+  playScene([
+    { bg: 'throne', title: 'The Shattered Throne', sub: 'The end of the Veil', actors: [{ k: 'boss:aurelion', x: 0.5, y: 0.6, s: 1.2, face: Math.PI / 2, glow: '#a07bff' }] },
+    { bg: 'throne', who: 'aurelion', speaker: 'Aurelion', text: 'You came all this way to take her from me too. Everyone does. Every single one of you.', actors: [{ k: 'boss:aurelion', x: 0.62, y: 0.62, s: 1.2, face: Math.PI, glow: '#a07bff' }, { k: 'hero', x: 0.28, y: 0.82, s: 0.9, face: 0 }], cam: { z: 1.1 } },
+    ...(L ? [{ bg: 'throne', who: L, speaker: NPCS[L].n, text: leaderLine[f], actors: [{ k: 'npc:' + L, x: 0.3, y: 0.78, s: 0.9, glow: FACTIONS[f].col }, { k: 'boss:aurelion', x: 0.7, y: 0.62, s: 1, face: Math.PI, alpha: 0.6 }] }] : []),
+    ...(Object.keys(P.spared || {}).length ? [{ bg: 'throne', who: 'narrator', speaker: '', text: `Behind you, the souls you spared step out of the dark: ${Object.keys(P.spared).slice(0, 4).map(id => BOSSES[id] ? BOSSES[id].n : '').filter(Boolean).join(', ')}.`, actors: Object.keys(P.spared).slice(0, 4).map((id, i) => ({ k: 'boss:' + id, x: 0.2 + i * 0.2, y: 0.8, s: 0.6, face: -Math.PI / 2 })) }] : []),
+    { bg: 'throne', who: 'hero', speaker: P.name, text: 'It ends here.', actors: [{ k: 'hero', x: 0.5, y: 0.82, s: 1.2, face: -Math.PI / 2, glow: RACES[P.race].col }], cam: { z: 1.2 } },
+  ], () => bi(id, go)); }; }
+
+// ---------------- endings: 4 per race, chosen by your faction; mercy colours the last line ----------------
+const ENDINGS_F = {
+  oath: { blade: 'You do not kill him. Your blade spirit holds Aurelion still while you set the pieces of the crown back in his hands, one by one, and this time he lets them fit. The Veil softens into dawn. Warden Sorne lights the last lantern at the Spirit Court and finally lets it burn out on its own.', mask: 'The mask falls from your face on the steps of the throne, and Aurelion sees what you really are: something that was lost and came back. He remembers mercy. Together you rebuild the crown, and across the Bone Desert the hungry ones look up at a real sky.', light: 'Every particle of light in the Veil gathers in your hands and you pour it into the broken crown until the cracks glow shut. Aurelion weeps. The Crystal Citadel opens its gates for the first time in centuries, and Archmaster Selene stops keeping her list.', relic: 'You hold out your relic. "Hold onto something," you tell him. "Then let the rest go." He takes it, and with it, takes back the crown. The rain over Downtown stops. Tess says she always knew. She did not.' },
+  choir: { blade: 'You cut the crown from his hands and your blade spirit drinks it, every shard, every memory. You are the crown now. The Veil bends to your hunger. Mother Mawra kneels first. Then everyone does.', mask: 'You eat it. All of it. The crown, the throne, the king. The hunger finally stops, because there is nothing left that is not you. The Hollow Choir sings your name across a world that is now your body.', light: 'You absorb the crown\'s light until your Mark burns white. Aurelion fades into you like a dying star. The Choir crowns you with bone and glass, and the light you shine now feeds on everything it touches.', relic: 'Your relic opens like a mouth and swallows the crown. It is heavy, so heavy, and it whispers in Aurelion\'s voice. You carry it anyway. The Choir follows the sound of it wherever you go.' },
+  covenant: { blade: 'With the king fallen you drive your blade into the throne and seal it shut. The Veil closes like a wound. The dead stay on their side now. It is quiet. It is safe. Archon Veyl calls it a victory, and you try to believe it.', mask: 'You seal the throne and, with it, the hunger of every Maskborn still wandering the desert. They go still. Peaceful, maybe. The Covenant builds a wall of glass across the world and writes your name on the first pane.', light: 'You weave a seal of pure light across the throne, and the Veil shuts with a sound like a bell. No more souls will be lost. No more will be found either. The Crystal Citadel is the safest place in the world, and the loneliest.', relic: 'You lock the crown inside your relic and give it to Archon Veyl. The Veil seals. Downtown stops flickering. Nothing strange happens anymore, ever, and some nights you miss it.' },
+  unbound: { blade: 'You break the crown into a thousand pieces and scatter them into the wind. There is no king now, and no Veil to divide the world. Souls drift wherever they like. It is chaos. It is beautiful. Rook Calloway laughs until he cries.', mask: 'You shatter the crown and every mask in the desert cracks at once. The Maskborn walk free, hungry and confused and choosing for the first time what to become. No one rules them. No one ever will.', light: 'You fire one last arrow through the heart of the crown and it bursts into light that rains across every realm. The Veil tears open. The living and the dead meet again, awkwardly, wonderfully. No one is in charge, and somehow it works.', relic: 'You smash the crown with your relic until there is nothing left to rule with. Every chain in the Veil snaps. The Unbound throw a party on the rooftops that lasts three days. Tess fixes the speakers twice.' },
+};
+const MERCY_END = { many: 'The souls you spared stand around you at the end, and for once nobody is fighting.', few: 'The ones you destroyed are not here to see it. You carry their power, and their silence.' };
+{ const ro = runOver; runOver = function (won) { if (!(won && R && R.act === 4 && !R.endless && !R.sawEnding && P.faction && ENDINGS_F[P.faction])) return ro(won);
+  R.sawEnding = true; const f = P.faction, race = P.race, L = FACTIONS[f].leader; P.endings = P.endings || {}; P.endings[race] = (P.endings[race] || 0) + 1; P.endingsF = P.endingsF || {}; P.endingsF[f + ':' + race] = 1; save();
+  const ms = Object.keys(P.spared || {}).length, sl = Object.keys(P.slain || {}).length;
+  playScene([
+    { bg: 'throne', title: { oath: 'The Mended Crown', choir: 'The Hungry Crown', covenant: 'The Sealed World', unbound: 'The Broken Chains' }[f], sub: `${RACES[race].n} ending · ${FACTIONS[f].n}`, col: FACTIONS[f].col, actors: [{ k: 'hero', x: 0.5, y: 0.82, s: 1.1, face: -Math.PI / 2, glow: FACTIONS[f].col }], fx: 'flash' },
+    { bg: 'throne', who: 'narrator', speaker: '', text: ENDINGS_F[f][race], actors: [{ k: 'hero', x: 0.35, y: 0.82, s: 1, face: 0, glow: FACTIONS[f].col }, { k: 'npc:' + L, x: 0.68, y: 0.8, s: 0.9, face: Math.PI }] },
+    { bg: 'threshold', who: 'narrator', speaker: '', text: ms >= sl ? MERCY_END.many : MERCY_END.few, actors: (ms >= sl ? Object.keys(P.spared || {}) : []).slice(0, 4).map((id, i) => ({ k: 'boss:' + id, x: 0.2 + i * 0.2, y: 0.8, s: 0.6, face: -Math.PI / 2 })).concat([{ k: 'hero', x: 0.5, y: 0.86, s: 0.9, face: -Math.PI / 2 }]) },
+    { bg: 'threshold', title: 'Fin', sub: `Endings seen: ${Object.keys(P.endingsF).length} of ${Object.keys(ENDINGS_F).length * 4}`, actors: [] },
+  ], () => ro(won)); }; }
+// the Lore Stone lists faction endings
+{ const hc = hubCodex; hubCodex = function (b) { hc(b); if ((window.CODEX_TAB || 'world') !== 'world') return; b.insertAdjacentHTML('beforeend', `<h3 class="h3">Faction endings · ${Object.keys(P.endingsF || {}).length}/16</h3>` + Object.entries(ENDINGS_F).map(([f, byR]) => Object.keys(byR).map(r => { const seen = (P.endingsF || {})[f + ':' + r]; return `<div class="card lorecard ${seen ? '' : 'locked'}"><h3>${esc(FACTIONS[f].n)} · ${esc(RACES[r].n)}</h3><p class="lore-p small">${seen ? esc(byR[r]) : 'Defeat Aurelion as a ' + esc(RACES[r].n) + ' sworn to ' + esc(FACTIONS[f].n) + '.'}</p></div>`; }).join('')).join('')); }; }
+// ================= WORLD MAP & EXPEDITION TYPES =================
+// The Veil as a map: the Throne at the centre, each act a ring further out. From the map you launch Forays (one region,
+// one boss), and from the Gate: Boss Hunts (back-to-back bosses) and Faction Contracts (3 acts with a twist).
+const REGION_FAC = { lantern: 'oath', bamboo: 'oath', citadel: 'oath', archive: 'covenant', spire: 'covenant', palace: 'choir', mirror: 'unbound', frost: 'oath', ember: 'choir', sky: 'unbound', drowned: 'choir', throne: null,
+  bone: 'choir', ribs: 'choir', underwood: 'unbound', abyss: 'choir', port: 'unbound', shard: 'covenant', foundry: 'covenant', bastion: 'covenant', sanctum: 'covenant', observatory: 'covenant', downtown: 'unbound', market: 'unbound', rooftops: 'unbound', subway: 'unbound', tower: 'covenant' };
+function regionPos(g, W, H) { if (g.act === 4) return { x: W / 2, y: H / 2, i: 1 }; const vis = REGIONS.filter(q => q.act < 4 && mapOk(q)).map(q => { const same = REGIONS.filter(r => r.act === q.act && mapOk(r)); return { q, f: (same.indexOf(q) + 0.5) / same.length + q.act * 0.017 }; }).sort((a, b) => a.f - b.f);
+  const k = vis.findIndex(v => v.q === g), n = vis.length, ang = -Math.PI / 2 + (k + 0.5) / n * Math.PI * 2, ring = [0.95, 0.73, 0.52, 0.32][g.act]; return { x: W / 2 + Math.cos(ang) * W * 0.44 * ring, y: H / 2 + Math.sin(ang) * H * 0.44 * ring, i: k }; }
+const mapOk = g => g.races === 'all' || g.races.includes(P.race);
+function drawWorldMap(cv, sel, t) {
+  const x = cv.getContext('2d'), d = cv._d || 1, W = cv.width / d, H = cv.height / d; x.setTransform(d, 0, 0, d, 0, 0);
+  const g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, '#2a1d3a'); g.addColorStop(0.6, '#140f1e'); g.addColorStop(1, '#07060b'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // rings for the acts
+  for (let a = 0; a < 4; a++) { const rr = [0.95, 0.73, 0.52, 0.32][a], r = W * 0.44 * rr, ry = H * 0.44 * rr; x.strokeStyle = `rgba(255,255,255,${0.05 + (P.actsCleared && P.actsCleared[a] ? 0.07 : 0)})`; x.setLineDash([3, 6]); x.beginPath(); x.ellipse(W / 2, H / 2, r, ry, 0, 0, 7); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.28)'; x.font = '600 9px "Chakra Petch"'; x.textAlign = 'left'; x.fillText(`ACT ${a + 1}`, W / 2 - r * 0.71 + 4, H / 2 + ry * 0.71 + 12); x.textAlign = 'center'; }
+  // swirling veil at the centre
+  for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(160,123,255,${0.18 - i * 0.04})`; x.lineWidth = 2; x.beginPath(); x.ellipse(W / 2, H / 2, 30 + i * 12 + Math.sin(t + i) * 3, (30 + i * 12) * 0.8, t * 0.2 + i, 0, 5); x.stroke(); }
+  x.textAlign = 'center';
+  const out = [];
+  for (const g2 of REGIONS) { if (!mapOk(g2)) continue; const p = regionPos(g2, W, H), ok = regionOk(g2), seen = P.seen && P.seen[g2.a], A = AREAS[g2.a], T = THEME[g2.a] || {}, col = (T.lights && T.lights[0]) || '#fff', fac = REGION_FAC[g2.a];
+    if (fac) { x.fillStyle = hexA(FACTIONS[fac].col, 0.12); x.beginPath(); x.arc(p.x, p.y, 22, 0, 7); x.fill(); }
+    const pulse = ok ? 1 + Math.sin(t * 2.5 + p.x) * 0.08 : 1; x.fillStyle = ok ? hexA(col, 0.9) : '#3a3445'; x.shadowColor = col; x.shadowBlur = ok ? 14 : 0; x.beginPath(); x.arc(p.x, p.y, (sel === g2.a ? 10 : 7) * pulse, 0, 7); x.fill(); x.shadowBlur = 0;
+    if (sel === g2.a) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, 15, 0, 7); x.stroke(); }
+    x.fillStyle = ok ? (seen ? '#eceaf6' : '#cfc9e6') : '#6a6480'; x.font = `${sel === g2.a ? 700 : 600} 9.5px Inter, sans-serif`; x.fillText(ok ? A.n : '???', p.x, p.y > H / 2 ? p.y + 19 : p.y - 13);
+    out.push({ a: g2.a, x: p.x, y: p.y }); }
+  cv._hits = out;
+}
+let MAP_SEL = null;
+function openWorldMap() {
+  setScr(`<div class="ph" style="--rc:${RACES[P.race].col}"><button class="btn btn-sm btn-ghost" id="wmBack">‹ Back</button><h2>The Veil</h2><div class="wallet"><b>${REGIONS.filter(g => mapOk(g) && regionOk(g)).length}</b><span>realms open</span></div></div>
+    <canvas id="wmCv" class="wmap"></canvas><div id="wmInfo" class="card wminfo"><p class="muted">Tap a realm. Glowing realms are open; the Throne waits at the centre. Halos show which faction holds a realm.</p></div>`);
+  const cv = $('#wmCv'), d = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth || 340, h = Math.min(640, Math.round(w * 1.4)); cv._d = d; cv.width = w * d; cv.height = h * d; cv.style.height = h + 'px';
+  let t = 0; const loop = () => { if (!cv.isConnected) return; t += 1 / 60; drawWorldMap(cv, MAP_SEL, t); requestAnimationFrame(loop); }; loop();
+  cv.onclick = e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; const hit = (cv._hits || []).sort((a, b) => Math.hypot(a.x - mx, a.y - my) - Math.hypot(b.x - mx, b.y - my))[0]; if (hit && Math.hypot(hit.x - mx, hit.y - my) < 30) { MAP_SEL = hit.a; SFX.click(); showRegionInfo(hit.a); } };
+  on('wmBack', () => openStation('gate'));
+  if (MAP_SEL) showRegionInfo(MAP_SEL);
+}
+function showRegionInfo(k) {
+  const g = REGIONS.find(q => q.a === k), A = AREAS[k], ok = regionOk(g), bosses = (ACT_BOSSES[k] || [ACT_BOSS[k]]).filter(Boolean), fac = REGION_FAC[k], beaten = bosses.filter(b => P.defeated[b]);
+  $('#wmInfo').innerHTML = `<div class="eyebrow">Act ${g.act + 1}${fac ? ` · held by <span style="color:${FACTIONS[fac].col}">${esc(FACTIONS[fac].n)}</span>` : ''}</div><h3>${ok ? esc(A.n) : '???'}</h3>
+    <p class="lore-p small">${ok ? esc(REGION_LORE[k] || '') : esc(reqText(g))}</p>${ok ? `<p class="fine">Boss: ${bosses.map(b => esc(BOSSES[b].n) + (P.defeated[b] ? ' ✓' : '')).join(' or ')}</p>` : ''}
+    ${ok ? `<div class="row2">${btn('wmForay', 'Foray here', 'btn-pri')}${beaten.length ? btn('wmHunt', 'Rematch boss', '') : ''}</div><p class="fine">Forays are short: one act in this realm, then its boss. Good for chasing a boss drop, a story choice or a quick session.</p>` : ''}`;
+  on('wmForay', () => { $('#scr').hidden = true; leaveHubWorld(); startForay(k); });
+  on('wmHunt', () => { $('#scr').hidden = true; leaveHubWorld(); startHunt([pick(beaten)], 'Rematch'); });
+}
+// ----- Foray: one act in a chosen region -----
+function startForay(k) { const g = REGIONS.find(q => q.a === k); startRun(P.rank || 0); R.foray = k; R.act = g.act; R.acts = []; R.acts[g.act] = k; R.endAct = g.act; R.map = genMap(g.act); R.at = null; R.seenAct = { [g.act]: 1 }; R.hp = calcStats().maxHp; showMap(); }
+// ----- Faction Contract: three acts in your faction's realms, with a twist -----
+const CONTRACTS = {
+  oath: { n: 'Lanterns in the Dark', d: 'Escort duty. You heal 40% more, but enemies hit 20% harder. The Oath wants every boss spared.', mods: { heal: 1.4, edmg: 1.2 }, want: 'spare' },
+  choir: { n: 'The Feast', d: 'A hunting ground. Twice as many enemies, each kill heals 2. The Choir wants every boss destroyed.', mods: { horde: 1, killHeal: 2 }, want: 'slay' },
+  covenant: { n: 'Seal the Breach', d: 'Every room is an elite room. Rewards are doubled. The Covenant wants every boss destroyed.', mods: { allElite: 1 }, want: 'slay' },
+  unbound: { n: 'Jailbreak', d: 'Move 25% faster, but you start with half the Echo choices. The Unbound want every boss spared.', mods: { fast: 1 }, want: 'spare' },
+};
+function startContract() { const f = P.faction, C = CONTRACTS[f]; const regs = REGIONS.filter(g => mapOk(g) && regionOk(g) && g.act <= 2); startRun(P.rank || 0); R.contract = f; R.endAct = 2;
+  for (let a = 0; a <= 2; a++) { const opts = regs.filter(g => g.act === a); const pref = opts.filter(g => REGION_FAC[g.a] === f); R.acts[a] = (pref.length ? pick(pref) : pick(opts)).a; }
+  R.map = genMap(0); R.at = null; R.hp = calcStats().maxHp; toast(`Contract: ${C.n}`); showMap(); }
+// contract effects
+{ const he = heal; heal = function (n) { return he(R && R.contract === 'oath' ? n * 1.4 : n); }; }
+{ const se = spawnEnemy; spawnEnemy = function (t, o) { const e = se(t, o); if (R && R.contract === 'oath') e.dmg *= 1.2; return e; }; }
+{ const mw = makeWaves; makeWaves = function (act, elite) { const w = mw(act, elite || (R && R.contract === 'covenant')); if (R && R.contract === 'choir') for (const l of w) { const n = l.length; for (let i = 0; i < n; i++) l.push({ t: l[i].t }); } return w; }; }
+{ const ke = killEnemy; killEnemy = function (e) { ke(e); if (R && R.contract === 'choir' && E && E.p && !e.boss) E.p.hp = Math.min(E.p.maxHp, E.p.hp + 2); }; }
+{ const mm = mergedMods; mergedMods = function () { const m = mm(); if (R && R.contract === 'unbound') m.moveSpd = (m.moveSpd || 0) + 0.25; return m; }; }
+{ const ru = rollUpgrades; rollUpgrades = function (n, b) { if (R && R.contract === 'unbound' && n > 2) n = 2; return ru(n, b); }; }
+// ----- Boss Hunt: bosses back to back -----
+function startHunt(ids, label) {
+  startRun(P.rank || 0); R.hunt = ids.slice(); R.huntIdx = 0; R.huntLabel = label || 'Boss Hunt'; R.acts = ids.map(id => BOSSES[id].area); R.hp = calcStats().maxHp;
+  const next = () => { const id = R.hunt[R.huntIdx]; R.act = Math.min(4, REGIONS.find(g => (ACT_BOSSES[g.a] || [ACT_BOSS[g.a]]).includes(id)) ? REGIONS.find(g => (ACT_BOSSES[g.a] || [ACT_BOSS[g.a]]).includes(id)).act : 1);
+    bossIntro(id, () => { hideScreens(); startBattle({ area: BOSSES[id].area, room: 'boss', boss: id, label: `${R.huntLabel} · ${R.huntIdx + 1}/${R.hunt.length}`, onEnd: res => { R.hp = res.hp; if (!res.won) return runOver(false); P.defeated[id] = true; R.rooms++; R.shards += 30; R.coinsBoss = (R.coinsBoss || 0) + 60; R.huntIdx++;
+      if (R.huntIdx >= R.hunt.length) { P.chests = (P.chests || 0) + R.hunt.length; toast(`+${R.hunt.length} Spirit Chests`); return offerUpgrades(1, () => runOver(true), 'Hunt complete'); }
+      R.hp = Math.min(calcStats().maxHp, R.hp + calcStats().maxHp * 0.35); offerUpgrades(2, next, 'Boss down'); } }); }); };
+  // a few Echoes to start so the first boss isn't fought naked
+  for (let i = 0; i < 3 + ids.length; i++) { const u = pick(upgradePool()); if (u) applyUpgrade(u); }
+  next();
+}
+function huntPool() { return Object.keys(P.defeated || {}).filter(id => BOSSES[id] && !BOSSES[id].trial && !BOSSES[id].rival && !/^h_/.test(id)); }
+// forays and contracts end after their last act's boss (the rest of the boss flow, story choices included, still runs)
+{ const ou = offerUpgrades; offerUpgrades = function (boost, cb, title, inBattle) { if (R && (R.foray || R.contract) && title === 'Boss defeated' && R.act >= R.endAct) { const won = () => { if (R.contract) { addRep(R.contract, 12); P.coins += 200; toast(`Contract fulfilled: +200 coins, +12 ${FACTIONS[R.contract].n}`); } runOver(true); }; return ou(boost, won, R.contract ? 'Contract fulfilled' : 'Foray complete', inBattle); } return ou(boost, cb, title, inBattle); }; }
+// forays/contracts/hunts are not full wins: no ending, smaller run-win bonus handled by the act number
+{ const ro = runOver; runOver = function (won) { if (R && (R.foray || R.contract || R.hunt) && won) { R.sideRun = true; R.act = Math.min(R.act, 3); } return ro(won); }; }
+// contracts have their realms chosen in advance
+{ const cr = chooseRegion; chooseRegion = function (act, cb) { if (R && R.contract && R.acts[act]) return cb(); return cr(act, cb); }; }
+// ----- Gate: the expedition menu -----
+{ const hh = hubHome; hubHome = function (b) { hh(b); const daily = document.getElementById('hDaily'); const anchor = daily || document.getElementById('hRun'); if (!anchor) return; const hp = huntPool();
+  anchor.insertAdjacentHTML('afterend', `<button class="act" id="hMap"><b>World Map · Forays</b><span>Pick any open realm for a quick one-act run and its boss</span></button>
+    <button class="act" id="hHunt" ${hp.length >= 3 ? '' : 'disabled'}><b>Boss Hunt</b><span>${hp.length >= 3 ? 'Three bosses you have beaten, back to back · +3 chests' : 'Defeat 3 different bosses to unlock'}</span></button>
+    <button class="act" id="hContract" ${P.faction ? '' : 'disabled'} ${P.faction ? `style="border-left:3px solid ${FACTIONS[P.faction].col}"` : ''}><b>Faction Contract</b><span>${P.faction ? esc(CONTRACTS[P.faction].n) + ' · ' + esc(CONTRACTS[P.faction].d) : 'Join a faction at the Faction Hall to take contracts'}</span></button>`);
+  on('hMap', () => openWorldMap()); on('hHunt', () => { $('#scr').hidden = true; leaveHubWorld(); startHunt(shuffle(hp).slice(0, 3)); }); on('hContract', () => { $('#scr').hidden = true; leaveHubWorld(); startContract(); }); }; }
+// ================= LIVING TITLE SCREEN =================
+// A painted, moving scene behind the menu: a night sky over the Veil, the Shattered Throne floating in the distance
+// on broken chains, drifting lanterns and petals, rolling fog, and your character on a cliff edge with the wind in
+// their cape. Parallax follows the pointer. Music starts on the first tap.
+function titleScene(cv) {
+  const x = cv.getContext('2d'); let t = 0, mx = 0, my = 0, tmx = 0, tmy = 0;
+  const lan = Array.from({ length: 22 }, (_, i) => ({ x: Math.random(), y: Math.random(), s: 0.6 + Math.random() * 0.8, sp: 0.01 + Math.random() * 0.02, ph: Math.random() * 6 }));
+  const pet = Array.from({ length: 40 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random() * 6, sp: 0.03 + Math.random() * 0.05, sw: Math.random() * 6 }));
+  const stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.6, r: Math.random() * 1.3, tw: Math.random() * 6 }));
+  const hero = SV && SV.chars.length ? (P || SV.chars[0]) : demoChar();
+  const move = e => { const p = e.touches ? e.touches[0] : e; tmx = (p.clientX / innerWidth - 0.5) * 2; tmy = (p.clientY / innerHeight - 0.5) * 2; };
+  addEventListener('pointermove', move);
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; x.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  const frame = () => {
+    if (!cv.isConnected) { removeEventListener('pointermove', move); removeEventListener('resize', fit); return; }
+    const W = innerWidth, H = innerHeight; t += 1 / 60; mx += (tmx - mx) * 0.03; my += (tmy - my) * 0.03;
+    // sky
+    const sky = x.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#0b0816'); sky.addColorStop(0.45, '#241638'); sky.addColorStop(0.75, '#3a1d3a'); sky.addColorStop(1, '#0a0710'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    for (const s of stars) { x.fillStyle = `rgba(255,255,255,${0.35 + Math.sin(t * 2 + s.tw) * 0.3})`; x.fillRect(s.x * W - mx * 4, s.y * H - my * 3, s.r, s.r); }
+    // moon and its light
+    const mxp = W * 0.7 - mx * 10, myp = H * 0.2 - my * 6; const mg = x.createRadialGradient(mxp, myp, 8, mxp, myp, H * 0.5); mg.addColorStop(0, 'rgba(255,220,240,.45)'); mg.addColorStop(0.2, 'rgba(255,120,170,.12)'); mg.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = mg; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#fdeef4'; x.beginPath(); x.arc(mxp, myp, Math.min(W, H) * 0.075, 0, 7); x.fill(); x.fillStyle = 'rgba(200,170,190,.35)'; x.beginPath(); x.arc(mxp - 10, myp - 6, Math.min(W, H) * 0.02, 0, 7); x.arc(mxp + 12, myp + 10, Math.min(W, H) * 0.014, 0, 7); x.fill();
+    // light rays
+    x.save(); x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 5; i++) { const a = 1.9 + i * 0.12 + Math.sin(t * 0.3 + i) * 0.03; x.fillStyle = `rgba(255,180,210,${0.025 + i % 2 * 0.01})`; x.beginPath(); x.moveTo(mxp, myp); x.lineTo(mxp + Math.cos(a) * H * 1.4, myp + Math.sin(a) * H * 1.4); x.lineTo(mxp + Math.cos(a + 0.06) * H * 1.4, myp + Math.sin(a + 0.06) * H * 1.4); x.fill(); } x.restore();
+    // the floating throne on chains
+    const tx = W * 0.32 - mx * 14, ty = H * 0.3 + Math.sin(t * 0.6) * 6 - my * 8;
+    x.strokeStyle = 'rgba(30,20,40,.9)'; x.lineWidth = 2; for (const [cx, cy] of [[-60, -140], [60, -150], [-20, 120], [40, 110]]) { x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx + cx * 0.5, ty + cy * 0.3 + 20, tx + cx * 1.6, ty + cy); x.stroke(); }
+    x.fillStyle = '#140d1e'; x.beginPath(); x.moveTo(tx - 46, ty + 16); x.lineTo(tx + 46, ty + 16); x.lineTo(tx + 26, ty + 46); x.lineTo(tx - 26, ty + 46); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(tx - 22, ty + 16); x.lineTo(tx - 22, ty - 34); x.lineTo(tx - 12, ty - 48); x.lineTo(tx, ty - 38); x.lineTo(tx + 12, ty - 48); x.lineTo(tx + 22, ty - 34); x.lineTo(tx + 22, ty + 16); x.closePath(); x.fill();
+    x.fillStyle = `rgba(160,123,255,${0.5 + Math.sin(t * 2) * 0.2})`; x.beginPath(); x.arc(tx, ty - 20, 4, 0, 7); x.fill();
+    // far spires and mid cliffs
+    const layer = (y0, col, amp, seed, sp) => { x.fillStyle = col; x.beginPath(); x.moveTo(0, H); for (let i = 0; i <= 16; i++) { const px = i / 16 * W - mx * sp, h = (Math.sin(i * 1.7 + seed) * 0.5 + 0.5) * amp + (i % 4 === 1 ? amp * 0.6 : 0); x.lineTo(px, y0 - h); if (i % 4 === 1) x.lineTo(px + W / 64, y0 - h - amp * 0.4); } x.lineTo(W, H); x.closePath(); x.fill(); };
+    layer(H * 0.66, '#1d1229', H * 0.16, 1, 8); layer(H * 0.74, '#150d1f', H * 0.12, 4, 16);
+    // lanterns rising
+    for (const l of lan) { l.y -= l.sp / 60; if (l.y < -0.1) { l.y = 1.05; l.x = Math.random(); } const px = l.x * W + Math.sin(t + l.ph) * 10 - mx * 20 * l.s, py = l.y * H - my * 10 * l.s; const g = x.createRadialGradient(px, py, 1, px, py, 14 * l.s); g.addColorStop(0, 'rgba(255,190,110,.9)'); g.addColorStop(1, 'rgba(255,120,60,0)'); x.fillStyle = g; x.beginPath(); x.arc(px, py, 14 * l.s, 0, 7); x.fill(); x.fillStyle = '#ffcf8a'; x.fillRect(px - 2.5 * l.s, py - 3.5 * l.s, 5 * l.s, 7 * l.s); }
+    // the cliff and the hero
+    const wide = W > H, cx0 = W * (wide ? 0.8 : 0.76) - mx * 26, cy0 = H * (wide ? 0.72 : 0.33) - my * 12; x.fillStyle = '#0c0812'; x.beginPath(); x.moveTo(cx0 - W * 0.4, H); x.lineTo(cx0 - W * 0.2, cy0 + 6); x.lineTo(cx0 + 20, cy0); x.lineTo(cx0 + 60, cy0 + 14); x.lineTo(cx0 + W * 0.5, H); x.closePath(); x.fill();
+    x.save(); const hs = Math.min(W, H) / (wide ? 150 : 190); drawHero(x, cx0 + 10, cy0 - 2, hs, { ch: hero, face: -2.6 + Math.sin(t * 0.4) * 0.1, t, aura: hero.race ? RACES[hero.race].col : '#79b6ff' }); x.restore();
+    // wind streaks across the cape line
+    x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 1; for (let i = 0; i < 6; i++) { const yy = cy0 - 40 + i * 9, off = (t * 140 + i * 90) % (W + 200) - 100; x.beginPath(); x.moveTo(W - off, yy); x.lineTo(W - off - 60, yy + 2); x.stroke(); }
+    // petals and fog
+    for (const p of pet) { p.x += p.sp / 60; p.y += p.sp / 120; if (p.x > 1.05) { p.x = -0.05; p.y = Math.random() * 0.8; } const px = p.x * W + Math.sin(t * 2 + p.sw) * 8, py = p.y * H; x.save(); x.translate(px, py); x.rotate(t * 2 + p.r); x.fillStyle = 'rgba(255,170,200,.75)'; x.beginPath(); x.ellipse(0, 0, 3, 1.6, 0, 0, 7); x.fill(); x.restore(); }
+    for (let i = 0; i < 3; i++) { const fy = H * (0.78 + i * 0.07), off = (t * (8 + i * 5)) % W; const fg = x.createLinearGradient(0, fy - 40, 0, fy + 40); fg.addColorStop(0, 'rgba(40,20,50,0)'); fg.addColorStop(0.5, `rgba(60,30,70,${0.25 - i * 0.05})`); fg.addColorStop(1, 'rgba(40,20,50,0)'); x.fillStyle = fg; x.fillRect(-off, fy - 40, W * 2, 80); }
+    const vg = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.6)'); x.fillStyle = vg; x.fillRect(0, 0, W, H);
+    requestAnimationFrame(frame);
+  };
+  frame();
+}
+{ const st = showTitle; showTitle = function () { st(); const a = $('#app .title'); if (!a) return; a.classList.add('title-live'); const art = a.querySelector('.title-art'); if (art) art.remove();
+  let cv = document.getElementById('titleBg'); if (!cv) { cv = document.createElement('canvas'); cv.id = 'titleBg'; document.body.prepend(cv); titleScene(cv); }
+  const lede = a.querySelector('.lede'); if (lede) lede.textContent = 'The crown is broken. The Veil is bleeding. Choose who you become, and what you do when you reach the throne.';
+  const startMusic = () => { SFX.init(); if (SFX.play) SFX.play('throne', 0); removeEventListener('pointerdown', startMusic); }; addEventListener('pointerdown', startMusic, { once: true }); }; }
+{ const sa = setApp; setApp = function (html) { sa(html); if (!$('#app .title')) { const c = document.getElementById('titleBg'); if (c) { c.classList.add('tb-out'); setTimeout(() => c.remove(), 400); } } }; }
+{ const sh = showHub; showHub = function (tab) { const c = document.getElementById('titleBg'); if (c) c.remove(); return sh(tab); }; }
+// ================= ART PASS: lit, outlined creatures; proper swarm designs =================
+// Every enemy and boss is drawn to a small offscreen layer, lit from the upper left (highlight up top, shade and
+// occlusion underneath), then stamped onto the battlefield with a dark ink outline, so creatures read clearly against
+// busy floors. Swarm enemies get faces and wings instead of being plain shapes.
+for (const st in CREATURES) { const s = CREATURES[st].swarm; if (!s) continue; if (s[1] === 'none') s[1] = 'eye'; if (['flame', 'drone', 'shard', 'coin'].includes(s[0]) && !s[2].includes('wings')) s[2].push('wings'); }
+// wings behind small flyers
+{ const dc = drawCreature; drawCreature = function (x, e, t, fr) { const style = (E && E.area && E.area.style) || 'spirit', spec = (CREATURES[style] || CREATURES.spirit)[e.t];
+  if (spec && spec[2].includes('wings')) { const r = e.r, flap = Math.sin(t * 22 + e.id * 50) * 0.6, col = hexA(shade(e.col, 0.35), 0.7); x.save(); x.fillStyle = col; x.strokeStyle = shade(e.col, -0.4); x.lineWidth = 0.8;
+    for (const sd of [-1, 1]) { x.save(); x.scale(sd, 1); x.rotate(-0.3 + flap * 0.5); x.beginPath(); x.moveTo(r * 0.3, -r * 0.3); x.quadraticCurveTo(r * 1.6, -r * 1.6, r * 2.1, -r * 0.6); x.quadraticCurveTo(r * 1.4, -r * 0.5, r * 1.5, -r * 0.1); x.quadraticCurveTo(r * 0.9, -r * 0.2, r * 0.3, r * 0.1); x.closePath(); x.fill(); x.stroke(); x.restore(); } x.restore(); }
+  return dc(x, e, t, fr); }; }
+// offscreen lighting + outline
+const ART = { on: true, q: 2.4, pool: [] };
+function artCanvas(i, w, h) { let c = ART.pool[i]; if (!c) { c = document.createElement('canvas'); ART.pool[i] = c; } if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; }
+{ const de = drawEnemy; drawEnemy = function (x, e, t) {
+  if (!ART.on || !E || e.hidden || (SV && SV.settings && SV.settings.lowfx) || ART.auto || (!e.boss && !e.elite && E.enemies.length > 16)) return de(x, e, t);
+  const q = ART.q, S = e.r * (e.boss ? 7 : 6.4), w = Math.ceil(S * q), h = Math.ceil(S * 1.15 * q);
+  const a = artCanvas(0, w, h), o = artCanvas(1, w, h), ax = a.getContext('2d'), ox = o.getContext('2d');
+  ax.setTransform(1, 0, 0, 1, 0, 0); ax.clearRect(0, 0, w, h); ax.globalCompositeOperation = 'source-over'; ax.globalAlpha = 1;
+  const offX = S / 2, offY = S * 0.72; ax.setTransform(q, 0, 0, q, (offX - e.x) * q, (offY - e.y) * q); de(ax, e, t);
+  // lighting, only on the creature's own pixels
+  ax.setTransform(1, 0, 0, 1, 0, 0); ax.globalCompositeOperation = 'source-atop';
+  const top = (offY - e.r * 1.9) * q, bot = (offY + e.r * 0.9) * q, lg = ax.createLinearGradient((offX - e.r) * q, top, (offX + e.r * 0.6) * q, bot);
+  lg.addColorStop(0, 'rgba(255,248,235,.30)'); lg.addColorStop(0.45, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(10,6,20,.42)'); ax.fillStyle = lg; ax.fillRect(0, 0, w, h);
+  const rim = ax.createRadialGradient((offX + e.r * 0.9) * q, (offY - e.r * 1.2) * q, 0, (offX + e.r * 0.9) * q, (offY - e.r * 1.2) * q, e.r * 1.2 * q); rim.addColorStop(0, hexA((E.scene && E.scene.T && E.scene.T.lights && E.scene.T.lights[0]) || '#ffd8a8', 0.28)); rim.addColorStop(1, 'rgba(0,0,0,0)'); ax.fillStyle = rim; ax.fillRect(0, 0, w, h);
+  ax.globalCompositeOperation = 'source-over';
+  // ink outline from the silhouette
+  ox.setTransform(1, 0, 0, 1, 0, 0); ox.clearRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over'; ox.drawImage(a, 0, 0); ox.globalCompositeOperation = 'source-in'; ox.fillStyle = 'rgba(12,8,18,.9)'; ox.fillRect(0, 0, w, h); ox.globalCompositeOperation = 'source-over';
+  const dx = e.x - offX, dy = e.y - offY, k = 1 / q, ow = e.boss ? 1.6 : 1.1;
+  for (const [ux, uy] of [[-ow, 0], [ow, 0], [0, -ow], [0, ow]]) x.drawImage(o, 0, 0, w, h, dx + ux, dy + uy, w * k, h * k);
+  x.drawImage(a, 0, 0, w, h, dx, dy, w * k, h * k);
+}; }
+// a little bigger, so designs read on a phone
+// a Low effects toggle in Settings for older phones
+{ const hs = hubSettings; hubSettings = function (b) { hs(b); const S = SV.settings; const div = document.createElement('div'); div.className = 'opt'; div.innerHTML = `<label>Creature shading</label><div class="chips"><button class="chip ${!S.lowfx ? 'on' : ''}" data-lf="0">Full</button><button class="chip ${S.lowfx ? 'on' : ''}" data-lf="1">Low (faster)</button></div>`; const first = b.querySelector('.opt'); if (first) first.after(div); else b.prepend(div);
+  div.querySelectorAll('[data-lf]').forEach(c => c.onclick = () => { S.lowfx = c.dataset.lf === '1'; save(); openStation('settings'); }); }; }
+// if frames get slow, switch shading off for a while (comes back when things calm down)
+{ const rd = render; render = function () { const t0 = performance.now(); rd(); const ms = performance.now() - t0; ART.avg = (ART.avg || 8) * 0.95 + ms * 0.05; if (!ART.auto && ART.avg > 14) { ART.auto = true; ART.offAt = performance.now(); } else if (ART.auto && performance.now() - ART.offAt > 8000 && ART.avg < 6) ART.auto = false; }; }
 // ================= BOOT =================
 (function boot() {
   load();
