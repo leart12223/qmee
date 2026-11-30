@@ -194,6 +194,12 @@ body.desk #bBtns{display:none}.kbbar{display:none}body.desk .kbbar{display:flex;
 #titleBg{position:fixed;inset:0;z-index:0;pointer-events:none;transition:opacity .4s}#titleBg.tb-out{opacity:0}#app{position:relative;z-index:1}
 .title.title-live{min-height:calc(100vh - 70px);justify-content:flex-end;padding-bottom:4vh}.title-live .logo{font-size:clamp(52px,16vw,84px);filter:drop-shadow(0 4px 24px rgba(255,59,92,.35)) drop-shadow(0 2px 0 rgba(0,0,0,.8));margin-bottom:4px}
 .title-live .lede{color:#e6dff2;text-shadow:0 1px 8px rgba(0,0,0,.8);max-width:420px}.title-live .btn{backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}.title-live .btn:not(.btn-pri){background:rgba(20,16,30,.55);border-color:rgba(255,255,255,.18)}.title-live .fine{color:rgba(230,220,240,.6)}
+#devBtn{position:fixed;left:6px;top:36%;z-index:95;font:800 11px 'Chakra Petch',monospace;letter-spacing:.1em;color:#0f0;background:rgba(0,0,0,.7);border:1px solid #0f0;border-radius:8px;padding:6px 9px;opacity:.75}
+.devpanel{position:fixed;top:0;right:0;bottom:0;width:min(100vw,430px);z-index:96;background:rgba(6,10,8,.97);border-left:1px solid #1f5f2f;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 30px;box-sizing:border-box;font-size:13px;color:#d6f5dc;animation:inR .25s ease backwards}
+.dv-h{display:flex;justify-content:space-between;align-items:center}.dv-h b{font:800 15px monospace;color:#0f0;letter-spacing:.12em}.dv-tabs{margin:8px 0}.devpanel h4{margin:12px 0 6px;font:700 11px monospace;color:#6f6;letter-spacing:.12em;text-transform:uppercase}
+.devpanel .chip{min-height:34px;font-size:12.5px}.devpanel .chip.on{background:#0f0;color:#000;border-color:#0f0}.devpanel select.bk,.devpanel input.bk{width:100%;min-height:40px;margin:4px 0;color:#d6f5dc;background:#0b140e;border-color:#1f5f2f}
+.dvlist{display:grid;gap:4px;margin-top:6px}.dvrow{display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:#0b140e;border:1px solid #1d3a24;border-radius:8px;padding:6px 9px;color:inherit;cursor:pointer}.dvrow span{color:#9bbfa3;font-size:12px}.dvrow.got{border-color:#0f0}
+.dvout{white-space:pre-wrap;font:12px/1.4 monospace;background:#000;border:1px solid #1d3a24;border-radius:8px;padding:8px;height:45vh;overflow-y:auto;color:#9f9}
 /* ===================== POLISH LAYER ===================== */
 :root { --ease: cubic-bezier(.2,.8,.2,1); --ease-in: cubic-bezier(.5,0,.75,0); --glass: rgba(16,14,24,.78); --hl: rgba(255,255,255,.05); }
 /* atmosphere: slow drifting fog and a vignette behind every menu */
