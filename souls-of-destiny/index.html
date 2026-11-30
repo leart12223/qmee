@@ -171,6 +171,7 @@ canvas.pv { display: block; max-width: 100%; }
 .plus{color:#ffc24a;font-style:normal}.gitem.fg{border-left:3px solid var(--rr)}.conslist{margin:4px 16px}
 .lore-p{font-family:Inter,sans-serif;line-height:1.6;font-size:15px;color:#e4e6f0}.lore-p.small{font-size:13px;color:#c9cfe8}.intro.lore .h1{margin-bottom:12px}.rg-lore{display:block;font-style:italic;font-size:11px;opacity:.75;margin-top:4px}.bio{font-style:italic;color:#c9cfe8;font-size:13px;max-width:520px}.lorecard.locked{opacity:.45}.lorecard h3 small{font-weight:500;opacity:.7}
 .cb-hyb{width:58px;height:58px;right:168px;bottom:92px;border-color:var(--hc);font-size:10px}.cb-hyb.ready{box-shadow:0 0 16px var(--hc)}.cb-hyb.live{background:color-mix(in srgb,var(--hc) 35%,transparent)}.hybcard{border-left:3px solid var(--hc)}.hybcard .reqs{padding-left:4px;list-style:none}.hybcard .reqs li{margin:4px 0;font-size:13px}.hybcard .reqs li.ok{color:#5fe08a}
+.bk{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);color:#e4e6f0;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;font:11px monospace;margin:6px 0;word-break:break-all}
 </style>
 <div id="app"></div>
 <div id="battle" hidden><canvas id="bcv"></canvas><button id="bPause" aria-label="Pause">II</button><div id="bBtns"></div><div class="bcry" id="bCry"></div></div>
@@ -5071,6 +5072,26 @@ function startSurge() {
 ACHIEVEMENTS.push({ id: 'hybrid', n: 'Two Souls, One Body', d: 'Unlock your race\'s hybrid', sh: 200 });
 // hybrid trials sit late in the curve
 { const ba = bossAct; bossAct = function (id) { if (/^h_/.test(id)) return 3; return ba(id); }; }
+// ================= SAVE BACKUP: export / import a save code =================
+// Saves live in this browser only. A save code lets you back up, or move characters to another phone or browser.
+function saveCode() { const json = JSON.stringify(SV); return 'SOD1.' + btoa(unescape(encodeURIComponent(json))); }
+function readCode(code) { const c = String(code || '').trim().replace(/\s+/g, ''); if (!c.startsWith('SOD1.')) throw new Error('Not a Souls of Destiny save code'); const obj = JSON.parse(decodeURIComponent(escape(atob(c.slice(5))))); if (!obj || !Array.isArray(obj.chars)) throw new Error('Save code is damaged'); return obj; }
+function backupPanel(onDone) {
+  return { html: `<h3 class="h3">Back up your save</h3><p class="muted">Your progress is stored in this browser only. Copy this code somewhere safe, or paste it into the game on another device.</p>
+    <textarea id="bkOut" class="bk" readonly rows="3"></textarea><div class="row2">${btn('bkCopy', 'Copy save code', '')}${btn('bkShow', 'Show code', 'btn-ghost')}</div>
+    <h3 class="h3">Restore a save</h3><textarea id="bkIn" class="bk" rows="3" placeholder="Paste a save code (starts with SOD1.)"></textarea>${btn('bkLoad', 'Restore from code', 'btn-hot wide')}<p id="bkNote" class="fine"></p>`,
+    bind() {
+      on('bkShow', () => { $('#bkOut').value = saveCode(); });
+      on('bkCopy', () => { const v = saveCode(); $('#bkOut').value = v; try { navigator.clipboard.writeText(v).then(() => toast('Save code copied'), () => { $('#bkOut').select(); toast('Select and copy the code'); }); } catch (e) { $('#bkOut').select(); toast('Select and copy the code'); } });
+      let armed = false; on('bkLoad', () => { let obj; try { obj = readCode($('#bkIn').value); } catch (e) { $('#bkNote').textContent = e.message; return; }
+        const n = obj.chars.length; if (!armed) { armed = true; $('#bkLoad').textContent = `Tap again: replace this device's save with ${n} character${n === 1 ? '' : 's'}`; return; }
+        try { localStorage.setItem(SAVE_KEY + '-before-restore', JSON.stringify(SV)); } catch (e) {}
+        SV = Object.assign(defaultSave(), obj); save(); load(); toast('Save restored'); onDone(); });
+    } };
+}
+{ const hs = hubSettings; hubSettings = function (b) { hs(b); const bp = backupPanel(() => { $('#scr').hidden = true; leaveHubWorld(); showTitle(); }); b.insertAdjacentHTML('beforeend', bp.html); bp.bind(); }; }
+{ const st = showTitle; showTitle = function () { st(); const app = $('#app .title') || $('#app'); if (!app) return; app.insertAdjacentHTML('beforeend', btn('tBackup', 'Back up / restore save', 'btn-ghost wide'));
+  on('tBackup', () => { const bp = backupPanel(() => showTitle()); setApp(`<div class="cre">${bp.html}${btn('bkBack', 'Back', 'btn-ghost wide')}</div>`); bp.bind(); on('bkBack', () => showTitle()); }); }; }
 // ================= BOOT =================
 (function boot() {
   load();
