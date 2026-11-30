@@ -49,15 +49,15 @@ function react(e, a, b) {
   const has = s => s === 'burn' ? e.st.burn : s === 'bleed' ? e.st.bleed : s === 'chill' ? (e.st.chill > 0 || e.st.frozen > 0) : s === 'shock' ? e.st.shock > 0 : false;
   const pair = (x, y) => (a === x && has(y)) || (a === y && has(x));
   const amp = cRule('cr_react') ? 2 : 1, act = 1 + ((R && R.act) || 0) * 0.5, say = (t, c) => { fxText(e.x, e.y - e.r - 14, t, c, true); };
-  if (e.reactT && E.t - e.reactT < 0.6) return; let did = true;
+  if (e.reactT != null && E.t - e.reactT < 0.6) return; const prevT = e.reactT; e.reactT = E.t; let did = true;
   if (pair('burn', 'chill')) { say('STEAM', '#e8f0ff'); for (const q of E.enemies) if (q.hp > 0 && dist(q, e) < 80) hitEnemy(q, 18 * act * amp, 'spirit', { sfx: false, noStatus: true, src: 'Reactions' }); fxRing(e.x, e.y, 80, '#e8f0ff', 0.35, 5); e.st.burn = null; e.st.chill = 0; }
   else if (pair('burn', 'shock')) { say('OVERLOAD', '#ffb347'); blast(e.x, e.y, 85, 16 * act * amp, '#ffb347'); }
   else if (pair('chill', 'shock')) { say('SUPERCONDUCT', '#9fe8ff'); e.vulnT = 5 * amp; }
   else if (pair('bleed', 'burn')) { say('CAUTERIZE', '#ff6b3c'); hitEnemy(e, (e.st.bleed ? e.st.bleed.stk : 2) * 7 * act * amp, 'spirit', { noStatus: true, src: 'Reactions' }); e.st.bleed = null; }
   else if (pair('shock', 'bleed')) { say('HEMOSURGE', '#ff3b5c'); for (const q of E.enemies.filter(q => q !== e && q.hp > 0 && dist(q, e) < 170).slice(0, 3 * amp)) { fxLine(e.x, e.y, q.x, q.y, '#ff3b5c', 2, 0.2); applySt(q, 'bleed'); applySt(q, 'bleed'); } }
   else if (pair('chill', 'bleed')) { say('SHATTERBLOOD', '#cff6ff'); e.st.frozen = e.boss ? 0.8 : 2; hitEnemy(e, 10 * act * amp, 'spirit', { noStatus: true, src: 'Reactions' }); }
-  else did = false;
-  if (did) { e.reactT = E.t; E.reactions = (E.reactions || 0) + 1; if (R && R.ups.some(u => u.id === 'cr_reactheal')) heal(2); }
+  else { did = false; e.reactT = prevT; }
+  if (did) { E.reactions = (E.reactions || 0) + 1; if (R && R.ups.some(u => u.id === 'cr_reactheal')) heal(2); }
 }
 { const as = applySt; applySt = function (e, s, pow) { if (E && e && e.st && ['burn', 'chill', 'shock', 'bleed'].includes(s) && e.hp > 0) { react(e, s); if (R && !R.affinity) R.affinity = s; } const r = as(e, s, pow); if (E && e && ['burn', 'chill', 'shock', 'bleed'].includes(s)) cEmit('status', ctxOf(e)); return r; }; }
 // exposed / marked enemies take more damage; every hit feeds the bus
