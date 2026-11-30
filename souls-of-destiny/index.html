@@ -4755,6 +4755,14 @@ const RACE_KILLHEAL = { blade: 0.03, relic: 0.025 };
 { const ke = killEnemy; killEnemy = function (e) { ke(e); if (E && E.p && RACE_KILLHEAL[P.race] && !e.boss && e.t !== 'clone' && e.t !== 'dummy' && E.cfg.room !== 'hub') { const p = E.p; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * RACE_KILLHEAL[P.race] * (heatOn && heatOn('famine') ? 0.6 : 1)); } }; }
 // first-act elites are a lesson, not a wall
 { const se = spawnEnemy; spawnEnemy = function (t, o) { const e = se(t, o); if (e.elite && R && !R.endless && (R.act || 0) === 0) { e.maxHp *= 0.72; e.hp = e.maxHp; e.dmg *= 0.85; } return e; }; }
+// training stops at level 20: the screen says so, and levels bought past it before this fix are refunded
+function trackRefund() { if (!P || !P.track) return; let back = 0; for (const k in P.track) { while (P.track[k] > TRACK_MAX) { P.track[k]--; back += trackCost(P.track[k]); } } if (back) { P.shards += back; save(); setTimeout(() => toast(`Training is capped at level ${TRACK_MAX}. Refunded ${back.toLocaleString()} shards for levels past it.`), 600); } }
+{ const hs = hubStatus; hubStatus = function (b) { trackRefund(); hs(b);
+  b.querySelectorAll('[data-tr]').forEach(btn => { const k = btn.dataset.tr; if (P.track[k] >= TRACK_MAX) { btn.disabled = true; btn.textContent = 'MAX'; btn.classList.remove('btn-pri'); } });
+  b.querySelectorAll('.track').forEach((el, i) => { const k = Object.keys(TRACKS)[i], lv = P.track[k]; const s = el.querySelector('b span'); if (s) s.textContent = `Lv ${lv} / ${TRACK_MAX}`; });
+  const f = b.querySelector('.fine'); if (f) f.textContent = `Training costs Spirit Shards and is permanent. Each track tops out at level ${TRACK_MAX}; levels give less as they climb.`;
+  onAll('[data-tr]', e => { const k = e.dataset.tr, c = trackCost(P.track[k]); if (P.track[k] >= TRACK_MAX) return; if (P.shards >= c) { P.shards -= c; P.track[k]++; SFX.confirm(); save(); showHub('status'); } }); }; }
+{ const sh = showHub; showHub = function (tab) { trackRefund(); return sh(tab); }; }
 // ================= PROGRESSION: Soul Level, Echo unlocks, Forge, consumables, more gear =================
 
 // ----- Soul Level (per character) -----
