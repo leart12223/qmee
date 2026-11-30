@@ -172,6 +172,7 @@ canvas.pv { display: block; max-width: 100%; }
 .lore-p{font-family:Inter,sans-serif;line-height:1.6;font-size:15px;color:#e4e6f0}.lore-p.small{font-size:13px;color:#c9cfe8}.intro.lore .h1{margin-bottom:12px}.rg-lore{display:block;font-style:italic;font-size:11px;opacity:.75;margin-top:4px}.bio{font-style:italic;color:#c9cfe8;font-size:13px;max-width:520px}.lorecard.locked{opacity:.45}.lorecard h3 small{font-weight:500;opacity:.7}
 .cb-hyb{width:58px;height:58px;right:168px;bottom:92px;border-color:var(--hc);font-size:10px}.cb-hyb.ready{box-shadow:0 0 16px var(--hc)}.cb-hyb.live{background:color-mix(in srgb,var(--hc) 35%,transparent)}.hybcard{border-left:3px solid var(--hc)}.hybcard .reqs{padding-left:4px;list-style:none}.hybcard .reqs li{margin:4px 0;font-size:13px}.hybcard .reqs li.ok{color:#5fe08a}
 .bk{width:100%;box-sizing:border-box;background:rgba(0,0,0,.35);color:#e4e6f0;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px;font:11px monospace;margin:6px 0;word-break:break-all}
+.kh{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111;border:1px solid rgba(255,255,255,.35);border-radius:5px;font:700 9px 'Chakra Petch',sans-serif;color:#fff;padding:1px 4px;pointer-events:none}body.desk #bJoy,body.desk .joy-hint{display:none}
 </style>
 <div id="app"></div>
 <div id="battle" hidden><canvas id="bcv"></canvas><button id="bPause" aria-label="Pause">II</button><div id="bBtns"></div><div class="bcry" id="bCry"></div></div>
@@ -3087,7 +3088,7 @@ function render() {
     const pg = x.createLinearGradient(px - 40, 0, px + 40, 0); pg.addColorStop(0, hexA(E.flare.col, 0)); pg.addColorStop(0.5, hexA(E.flare.col, 0.75 * k)); pg.addColorStop(1, hexA(E.flare.col, 0)); x.fillStyle = pg; x.fillRect(px - 40 - (1 - k) * 60, 0, 80 + (1 - k) * 120, innerHeight);
     x.strokeStyle = hexA('#ffffff', 0.5 * k); x.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i * 0.224 + E.t, r0 = 90 + (1 - k) * 200; x.beginPath(); x.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); x.lineTo(px + Math.cos(a) * (r0 + 160), py + Math.sin(a) * (r0 + 160)); x.stroke(); } }
   if (E.joy.on) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(E.joy.ox, E.joy.oy, 52, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(E.joy.ox + E.joy.x * 52, E.joy.oy + E.joy.y * 52, 22, 0, 7); x.fill(); }
-  else { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Chakra Petch", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
+  else if (!document.body.classList.contains('desk')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Chakra Petch", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
   drawHUD(x);
 }
 function drawPlayer(x) {
@@ -3226,7 +3227,7 @@ function hubHUD(x, W, top) {
   x.textAlign = 'left'; x.font = '700 15px "Chakra Petch", sans-serif'; x.fillStyle = '#fff'; x.fillText(HUB_NAMES[P.race] || 'The Threshold', 14, top + 14);
   x.font = '600 12px "Chakra Petch", sans-serif'; x.fillStyle = RACES[P.race].col; x.fillText(`${P.name} · ${RACES[P.race].n}`, 14, top + 32);
   x.textAlign = 'right'; x.font = '700 14px "Chakra Petch", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`${P.coins} coins`, W - 60, top + 14); x.fillStyle = '#b8a6ff'; x.fillText(`${P.shards} shards`, W - 60, top + 32);
-  if (!E.near) { x.textAlign = 'center'; x.font = '600 12px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText('Walk to a glowing place and tap Use', W / 2, innerHeight - 30); }
+  if (!E.near) { x.textAlign = 'center'; x.font = '600 12px Inter, sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText(document.body.classList.contains('desk') ? 'Walk to a glowing place and press E' : 'Walk to a glowing place and tap Use', W / 2, innerHeight - 30); }
 }
 
 // ---------- dash combat ----------
@@ -5092,6 +5093,30 @@ function backupPanel(onDone) {
 { const hs = hubSettings; hubSettings = function (b) { hs(b); const bp = backupPanel(() => { $('#scr').hidden = true; leaveHubWorld(); showTitle(); }); b.insertAdjacentHTML('beforeend', bp.html); bp.bind(); }; }
 { const st = showTitle; showTitle = function () { st(); const app = $('#app .title') || $('#app'); if (!app) return; app.insertAdjacentHTML('beforeend', btn('tBackup', 'Back up / restore save', 'btn-ghost wide'));
   on('tBackup', () => { const bp = backupPanel(() => showTitle()); setApp(`<div class="cre">${bp.html}${btn('bkBack', 'Back', 'btn-ghost wide')}</div>`); bp.bind(); on('bkBack', () => showTitle()); }); }; }
+// ================= LAPTOP / DESKTOP SUPPORT =================
+// The camera fits whichever screen side is tighter, so wide screens show more of the arena instead of zooming in.
+// Keyboard: WASD/arrows move · J or left-click attack · K special · Space/Shift dash · U ultimate · H surge · Q consumable · E/Enter use (hub) · Esc pause
+const IS_TOUCH = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+{ const su = setupBattleUI; setupBattleUI = function () { su(); if (!E) return;
+  const cv = $('#bcv'); removeEventListener('resize', E.fit);
+  const fit = () => { const dpr = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.style.width = innerWidth + 'px'; cv.style.height = innerHeight + 'px'; E.dpr = dpr; E.scale = Math.min(innerWidth / 340, innerHeight / 600) * dpr; };
+  fit(); E.fit = fit; addEventListener('resize', fit);
+  removeEventListener('keydown', E.kd); removeEventListener('keyup', E.ku); const kd0 = E.kd, ku0 = E.ku;
+  E.kd = e => { const k = e.key.toLowerCase(); if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) e.preventDefault(); if (e.repeat && k !== 'j') return;
+    if (E.cfg.room === 'hub') { E.keys[k] = true; if (k === 'e' || k === 'enter' || k === 'j') useStation(); if (k === ' ' || k === 'shift') dodge(); if (k === 'escape') openStation('settings'); return; }
+    kd0(e); if (k === 'shift') dodge(); if (k === 'q') useCons && useCons(); if (k === 'escape' || k === 'p') openPause(); };
+  E.ku = e => ku0(e); addEventListener('keydown', E.kd); addEventListener('keyup', E.ku);
+  if (!IS_TOUCH) {
+    // mouse: left button on the right side of the screen attacks
+    const pd = cv.onpointerdown; cv.onpointerdown = e => { if (e.pointerType === 'mouse') { if (E.cfg.room !== 'hub') E.btn.atk = true; return; } pd && pd(e); };
+    const pu = cv.onpointerup; cv.onpointerup = e => { if (e.pointerType === 'mouse') { E.btn.atk = false; return; } pu && pu(e); };
+    const hints = E.cfg.room === 'hub' ? { cbAtk: 'E', cbDg: 'Space' } : { cbAtk: 'J', cbDg: 'Space', cbSp: 'K', cbUlt: 'U', cbHyb: 'H', cbItem: 'Q' };
+    for (const id in hints) { const b = document.getElementById(id); if (b) b.insertAdjacentHTML('beforeend', `<kbd class="kh">${hints[id]}</kbd>`); }
+    document.body.classList.add('desk');
+  } }; }
+{ const ui = typeof updConsBtn === 'function' ? updConsBtn : null; if (ui) updConsBtn = function () { ui(); const b = document.getElementById('cbItem'); if (b && !IS_TOUCH && !b.querySelector('.kh')) b.insertAdjacentHTML('beforeend', '<kbd class="kh">Q</kbd>'); }; }
+// the joystick hint is hidden on keyboard machines, and the controls card mentions keys
+{ const isn = introScene; introScene = function () { isn(); if (IS_TOUCH) return; const c = document.querySelector('#app .card'); if (c) c.insertAdjacentHTML('afterbegin', '<p><b>Keyboard:</b> WASD or arrows to move · J or left-click to attack · K special · Space dash · U ultimate · Q consumable · Esc pause. In the hub, E uses a station.</p>'); }; }
 // ================= BOOT =================
 (function boot() {
   load();
