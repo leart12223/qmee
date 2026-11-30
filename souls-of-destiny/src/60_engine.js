@@ -120,7 +120,7 @@ function ultName() {
 }
 function endBattleUI() { if (!E) return; SFX.music(false); cancelAnimationFrame(E.raf); removeEventListener('resize', E.fit); removeEventListener('keydown', E.kd); removeEventListener('keyup', E.ku); $('#battle').hidden = true; }
 // ---------- helpers ----------
-function fxText(x, y, t, col, big) { if (!E) return; E.texts.push({ x: x + rand(-6, 6), y, t, col, life: big ? 1.4 : 0.8, big }); }
+function fxText(x, y, t, col, big) { if (!E) return; if (E.texts.length > 46) E.texts.shift(); const life = big ? 1.05 : 0.75; E.texts.push({ x: x + rand(-6, 6), y, t, col, life, max: life, big, vx: rand(-18, 18), vy: big ? -92 : -64, crit: big && typeof t === 'string' && t.endsWith('!') }); }
 function fxBurst(x, y, col, n = 10, sp = 160, life = 0.45, size = 3) { for (let i = 0; i < n; i++) { const a = rand(0, 6.28), s = rand(sp * 0.3, sp); E.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, col, size }); } }
 function fxRing(x, y, r, col, life = 0.35, w = 3) { E.fx.push({ ring: true, x, y, r0: 4, r, col, life, max: life, w }); }
 function fxArc(x, y, ang, arc, range, col, life = 0.22) { E.fx.push({ arc: true, x, y, ang, a: arc, range: range * 1.1, col, life, max: life }); trailFx(x + Math.cos(ang) * range * 0.7, y + Math.sin(ang) * range * 0.7); }
@@ -564,7 +564,8 @@ function step(dt) {
   // fx
   for (const f of E.fx) { f.life -= dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (!f.wisp) { f.vx *= 0.9; f.vy *= 0.9; } } }
   E.fx = E.fx.filter(f => f.life > 0);
-  for (const t of E.texts) { t.life -= dt; t.y -= 34 * dt; } E.texts = E.texts.filter(t => t.life > 0);
+  for (const t of E.texts) { t.life -= dt; t.x += (t.vx || 0) * dt; t.y += (t.vy != null ? t.vy : -34) * dt; if (t.vy != null) t.vy = Math.min(-6, t.vy + 150 * dt); t.vx = (t.vx || 0) * 0.92; } E.texts = E.texts.filter(t => t.life > 0);
+  E.shake = Math.min(E.shake, 12);
   E.shake = Math.max(0, E.shake - dt * 30);
   // waves / completion
   const alive = E.enemies.filter(e => e.hp > 0 && e.t !== 'decoy' && e.t !== 'clone').length;
@@ -916,7 +917,13 @@ function render() {
   }
   x.globalAlpha = 1;
   x.textAlign = 'center';
-  for (const t of E.texts) { x.globalAlpha = Math.min(1, t.life * 2); x.font = `${t.big ? 800 : 700} ${t.big ? 15 : 11}px "Chakra Petch", sans-serif`; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(t.t, t.x, t.y); x.fillStyle = t.col; x.fillText(t.t, t.x, t.y); }
+  for (const t of E.texts) { // pop in, drift up, fade; crits are larger, gold and outlined
+    const age = (t.max || 1) - t.life, pop = 1 + (t.crit ? 0.75 : t.big ? 0.4 : 0.3) * Math.max(0, 1 - age / 0.13), fade = Math.min(1, t.life / 0.28);
+    x.save(); x.translate(t.x, t.y); x.scale(pop, pop); if (t.crit) x.rotate(Math.sin(t.x) * 0.06); x.globalAlpha = fade;
+    x.font = `${t.big ? 800 : 700} ${t.crit ? 17 : t.big ? 14 : 11}px "Chakra Petch", sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round';
+    x.lineWidth = t.crit ? 4.5 : 3; x.strokeStyle = t.crit ? 'rgba(40,10,0,.85)' : 'rgba(0,0,0,.7)'; x.strokeText(t.t, 0, 0);
+    if (t.crit) { const g = x.createLinearGradient(0, -12, 0, 4); g.addColorStop(0, '#fff6c9'); g.addColorStop(1, '#ffb52e'); x.fillStyle = g; } else x.fillStyle = t.col;
+    x.fillText(t.t, 0, 0); x.restore(); }
   x.globalAlpha = 1;
   // screen-space: ambience, foreground, joystick + hud
   x.setTransform(E.dpr, 0, 0, E.dpr, 0, 0);

@@ -177,6 +177,100 @@ body.desk #bBtns{display:none}.kbbar{display:none}body.desk .kbbar{display:flex;
 .kc{position:relative;overflow:hidden;display:flex;align-items:center;gap:5px;background:rgba(8,8,14,.55);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:3px 8px 3px 4px;font:600 11px Inter,sans-serif;color:#c9cfe8;backdrop-filter:blur(2px)}
 .kc i{position:absolute;left:0;bottom:0;height:2px;width:0;background:#79b6ff}.kc.ready{border-color:rgba(255,211,107,.6);color:#fff}.kc.ready i{background:#ffd36b}
 .kc kbd{font:700 10px 'Chakra Petch',sans-serif;background:rgba(255,255,255,.1);border-radius:4px;padding:1px 5px;color:#fff}.kc b{font-weight:600}
+
+/* ===================== POLISH LAYER ===================== */
+:root { --ease: cubic-bezier(.2,.8,.2,1); --ease-in: cubic-bezier(.5,0,.75,0); --glass: rgba(16,14,24,.78); --hl: rgba(255,255,255,.05); }
+/* atmosphere: slow drifting fog and a vignette behind every menu */
+body::after { content: ""; position: fixed; inset: -10%; z-index: -1; pointer-events: none;
+  background: radial-gradient(40% 30% at 20% 30%, rgba(122,70,190,.10), transparent 70%), radial-gradient(35% 28% at 80% 70%, rgba(255,59,92,.07), transparent 70%), radial-gradient(120% 90% at 50% 50%, transparent 55%, rgba(0,0,0,.55) 100%);
+  animation: fog 38s ease-in-out infinite alternate; }
+@keyframes fog { to { transform: translate3d(3%, -2%, 0) scale(1.04); } }
+/* hierarchy */
+.h1 { color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.6), 0 0 28px rgba(255,59,92,.12); }
+.eyebrow { opacity: .95; }
+.h3 { display: flex; align-items: center; gap: 10px; } .h3::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, var(--line), transparent); }
+/* cohesive panels */
+.card, .ucard, .act, .node, .trial, .gitem, .region, .track, .pstep, .statgrid > div, .ware, .charc, .race, .attr, .chestc, .branch, .lorecard {
+  box-shadow: inset 0 1px 0 var(--hl), 0 6px 18px rgba(0,0,0,.22); }
+.card, .node, .trial, .gitem, .track, .pstep, .ware, .attr { background-image: linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,0) 60%); }
+/* feedback: everything you can press reacts at once */
+.btn, .act, .ucard, .chip, .gitem, .region, .race, .charc, .tab, .mnode, .ware button, .chestc, .swatch { transition: transform .16s var(--ease), box-shadow .2s ease, border-color .2s ease, background-color .2s ease, filter .2s ease; }
+.btn:active:not(:disabled), .act:active, .ucard:active:not(:disabled), .chip:active:not(:disabled), .gitem:active, .region:active:not(:disabled), .race:active, .charc:active, .tab:active, .chestc:active { transform: scale(.97); }
+@media (hover: hover) {
+  .btn:hover:not(:disabled) { filter: brightness(1.12); box-shadow: 0 0 0 1px rgba(255,255,255,.12), 0 6px 18px rgba(0,0,0,.3); }
+  .btn-pri:hover:not(:disabled), .act-main:hover { box-shadow: 0 0 0 1px rgba(255,107,132,.5), 0 8px 24px rgba(255,59,92,.28); }
+  .act:hover, .ucard:hover:not(:disabled), .gitem:hover, .region:hover:not(:disabled), .race:hover, .charc:hover, .chestc:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--rr, var(--rc, #ffffff)) 55%, var(--line)); box-shadow: inset 0 1px 0 var(--hl), 0 10px 26px rgba(0,0,0,.35); }
+  .chip:hover:not(:disabled):not(.on), .tab:hover:not(.on) { border-color: #4a4466; background-color: var(--panel2); }
+  .mnode.can:hover { filter: brightness(1.2); }
+}
+.btn:focus-visible, .act:focus-visible, .ucard:focus-visible, .chip:focus-visible { outline: 2px solid var(--spirit); outline-offset: 2px; }
+/* screen transitions */
+.enter-fwd { animation: inR .38s var(--ease) backwards; } .enter-back { animation: inL .38s var(--ease) backwards; }
+.enter-zoom { animation: inZoom .45s var(--ease) backwards; } .enter-rise { animation: inRise .5s var(--ease) backwards; } .enter-fade { animation: inFade .3s ease backwards; }
+@keyframes inR { from { opacity: 0; transform: translate3d(26px,0,0); } } @keyframes inL { from { opacity: 0; transform: translate3d(-26px,0,0); } }
+@keyframes inZoom { from { opacity: 0; transform: scale(.965); } } @keyframes inRise { from { opacity: 0; transform: translate3d(0,16px,0) scale(.985); } } @keyframes inFade { from { opacity: 0; } }
+.ghost { will-change: transform, opacity; }
+.g-fwd { animation: outL .26s var(--ease-in) forwards; } .g-back { animation: outR .26s var(--ease-in) forwards; } .g-zoom { animation: outZoom .34s ease-in forwards; }
+.g-drop { animation: outDrop .26s ease-in forwards; } .g-fade { animation: outFade .28s ease forwards; }
+@keyframes outL { to { opacity: 0; transform: translate3d(-34px,0,0) scale(.985); } } @keyframes outR { to { opacity: 0; transform: translate3d(34px,0,0) scale(.985); } }
+@keyframes outZoom { to { opacity: 0; transform: scale(1.16); filter: blur(2px); } } @keyframes outDrop { to { opacity: 0; transform: translate3d(0,22px,0); } } @keyframes outFade { to { opacity: 0; } }
+.stg { animation: stgIn .44s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 36ms + 60ms); }
+@keyframes stgIn { from { opacity: 0; transform: translate3d(0,10px,0); } }
+/* station / pause sheet */
+#scr { background: rgba(6,5,10,.84); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+#scr.scr-opening { animation: scrIn .3s ease backwards; } #scr.scr-opening .scr-in { animation: sheetUp .42s var(--ease) backwards; }
+@keyframes scrIn { from { background-color: rgba(6,5,10,0); -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
+@keyframes sheetUp { from { opacity: 0; transform: translate3d(0,26px,0); } }
+.ph { position: sticky; top: 0; z-index: 3; background: linear-gradient(rgba(6,5,10,.96) 75%, rgba(6,5,10,0)); padding-bottom: 8px; }
+#bcv { transition: filter .45s ease; } #bcv.dim { filter: brightness(.5) saturate(.75); } #bcv.defeat { filter: grayscale(.9) brightness(.65) contrast(1.05); transition: filter 1.4s ease; }
+/* battle cinematics (never take input) */
+.bintro, .bfade, .bfadeout, .bflash, .bresult, .bult { position: absolute; inset: 0; pointer-events: none; z-index: 6; }
+.bi-bar { position: absolute; left: 0; right: 0; height: 13vh; background: #000; } .bi-bar.t { top: 0; animation: barT 1.2s var(--ease) forwards; } .bi-bar.b { bottom: 0; animation: barB 1.2s var(--ease) forwards; }
+@keyframes barT { 0%, 45% { transform: none; } 100% { transform: translateY(-101%); } } @keyframes barB { 0%, 45% { transform: none; } 100% { transform: translateY(101%); } }
+.bi-iris { position: absolute; inset: 0; background: radial-gradient(circle at 50% 58%, transparent 0, transparent 12%, #000 34%); background-size: 100% 100%; animation: iris .7s ease-out forwards; }
+@keyframes iris { 0% { opacity: 1; background-size: 60% 60%; background-position: center; } 100% { opacity: 0; background-size: 400% 400%; background-position: center; } }
+.bi-title { position: absolute; left: 0; right: 0; top: 38%; text-align: center; display: grid; gap: 2px; animation: biT 1.4s var(--ease) forwards; }
+.bi-title small { font: 700 12px var(--fd); letter-spacing: .32em; text-transform: uppercase; color: var(--lc); }
+.bi-title b { font: 700 clamp(24px, 6.5vw, 40px) var(--fd); color: #fff; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 2px 0 #000, 0 0 30px color-mix(in srgb, var(--lc) 45%, transparent); }
+.bi-title em { font: italic 500 13px var(--fb); color: #cfcae6; }
+.bi-title::before, .bi-title::after { content: ""; position: absolute; left: 50%; width: min(70vw, 420px); height: 1px; transform: translateX(-50%) scaleX(0); background: linear-gradient(90deg, transparent, var(--lc), transparent); animation: line 1.4s var(--ease) forwards; }
+.bi-title::before { top: -10px; } .bi-title::after { bottom: -10px; }
+@keyframes biT { 0% { opacity: 0; letter-spacing: .3em; transform: translateY(8px); } 18% { opacity: 1; transform: none; } 72% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+@keyframes line { 0% { transform: translateX(-50%) scaleX(0); } 30%, 75% { transform: translateX(-50%) scaleX(1); opacity: 1; } 100% { transform: translateX(-50%) scaleX(1); opacity: 0; } }
+.bintro.boss .bi-title { top: 34%; animation-duration: 1.8s; } .bintro.boss .bi-title b { font-size: clamp(28px, 8vw, 50px); } .bintro.boss .bi-bar { background: linear-gradient(#000, #12030a); } .bintro.boss .bi-bar.t, .bintro.boss .bi-bar.b { animation-duration: 1.6s; }
+.bfade { background: #000; animation: outFade .5s ease forwards; } .bfade.quick { animation-duration: .2s; }
+.bfadeout { background: #050508; opacity: 0; animation: fadeIn .45s ease .62s forwards; } .bfadeout.slow { animation: fadeIn .7s ease .75s forwards; }
+@keyframes fadeIn { to { opacity: 1; } }
+.bflash { background: var(--fc, #fff); mix-blend-mode: screen; animation: flash .26s ease-out forwards; } @keyframes flash { from { opacity: var(--fa, .6); } to { opacity: 0; } }
+.bresult { display: grid; place-items: center; z-index: 7; } .bcry { z-index: 8; } .bresult b { font: 700 clamp(26px, 7vw, 44px) var(--fd); letter-spacing: .12em; text-transform: uppercase; padding: 10px 28px; animation: resIn 1.3s var(--ease) forwards; }
+.bresult.win b { color: #fff3cf; text-shadow: 0 0 24px rgba(255,194,74,.55), 0 2px 0 #000; background: linear-gradient(90deg, transparent, rgba(0,0,0,.55) 20%, rgba(0,0,0,.55) 80%, transparent); }
+.bresult.lose { background: radial-gradient(circle, transparent 35%, rgba(90,0,18,.55) 100%); animation: inFade .9s ease backwards; } .bresult.lose b { color: #ffb3c0; text-shadow: 0 0 22px rgba(208,35,58,.7), 0 2px 0 #000; animation-duration: 1.7s; }
+@keyframes resIn { 0% { opacity: 0; transform: scale(1.15); letter-spacing: .3em; filter: blur(4px); } 25% { opacity: 1; transform: none; letter-spacing: .12em; filter: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+.bult { display: grid; place-items: center; } .bult b { font: 700 italic clamp(26px, 8vw, 54px) var(--fd); color: #fff; letter-spacing: .04em; text-transform: uppercase; text-shadow: 0 0 30px var(--uc), 0 3px 0 #000; animation: ultIn 1.25s var(--ease) forwards; }
+@keyframes ultIn { 0% { opacity: 0; transform: scale(1.6) skewX(-8deg); } 15% { opacity: 1; transform: scale(1) skewX(-8deg); } 70% { opacity: 1; transform: scale(1.03) skewX(-8deg); } 100% { opacity: 0; transform: scale(1.08) skewX(-8deg); } }
+.bcry.cry-anim.show { animation: cryIn .45s var(--ease); } @keyframes cryIn { from { clip-path: inset(0 100% 0 0); transform: translateX(-12px); } to { clip-path: inset(0 0 0 0); } }
+/* toasts: dark glass, consistent with the panels */
+.toast { background: rgba(18,16,28,.94); color: var(--text); border: 1px solid var(--line); border-left: 3px solid var(--gold); box-shadow: 0 8px 22px rgba(0,0,0,.4); transition: opacity .35s ease, transform .35s ease; }
+.toast.toast-in { animation: toastIn .38s var(--ease) backwards; } .toast.out { opacity: 0; transform: translateY(-6px); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-10px) scale(.98); } }
+/* title and results */
+.logo { background: linear-gradient(100deg, #fff 30%, #ffd9e0 45%, #fff 60%); background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 9s ease-in-out infinite; }
+.logo span { -webkit-text-fill-color: var(--pri); }
+@keyframes shine { 0%, 60% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+.end .h1 { animation: titleIn .9s var(--ease) backwards .1s; }
+@keyframes titleIn { from { opacity: 0; transform: scale(1.12); filter: blur(6px); letter-spacing: .2em; } }
+.end-win .h1 { color: #fff3cf; text-shadow: 0 0 32px rgba(255,194,74,.45), 0 2px 0 #000; } .end-win .eyebrow { color: var(--gold); }
+.end-lose .h1 { color: #ffd0d8; text-shadow: 0 0 28px rgba(208,35,58,.35), 0 2px 0 #000; }
+.end-win::before { content: ""; position: absolute; left: 50%; top: 40px; width: 300px; height: 300px; transform: translateX(-50%); background: radial-gradient(circle, rgba(255,194,74,.18), transparent 65%); pointer-events: none; z-index: -1; animation: inFade 1.2s ease backwards; }
+.end { position: relative; }
+.cel-anim .h1 { animation: celIn 1s var(--ease) backwards; } @keyframes celIn { 0% { opacity: 0; transform: scale(1.5); filter: blur(8px); } 60% { opacity: 1; filter: none; } }
+.mnode.cur { box-shadow: 0 0 0 2px rgba(255,255,255,.2), 0 0 18px rgba(255,255,255,.15); }
+/* accessibility: reduced motion keeps only short fades */
+@media (prefers-reduced-motion: reduce) {
+  .enter-fwd, .enter-back, .enter-zoom, .enter-rise, .stg, #scr.scr-opening, #scr.scr-opening .scr-in, .end .h1, .cel-anim .h1, .logo, body::after, .mnode.can, .toast.toast-in { animation: none !important; }
+  .ghost, .bintro, .bresult, .bult, .bflash { display: none !important; }
+  .btn, .act, .ucard, .chip, .gitem, .region { transition: none; }
+}
 </style>
 <div id="app"></div>
 <div id="battle" hidden><canvas id="bcv"></canvas><button id="bPause" aria-label="Pause">II</button><div id="bBtns"></div><div class="bcry" id="bCry"></div></div>
@@ -2285,7 +2379,7 @@ function ultName() {
 }
 function endBattleUI() { if (!E) return; SFX.music(false); cancelAnimationFrame(E.raf); removeEventListener('resize', E.fit); removeEventListener('keydown', E.kd); removeEventListener('keyup', E.ku); $('#battle').hidden = true; }
 // ---------- helpers ----------
-function fxText(x, y, t, col, big) { if (!E) return; E.texts.push({ x: x + rand(-6, 6), y, t, col, life: big ? 1.4 : 0.8, big }); }
+function fxText(x, y, t, col, big) { if (!E) return; if (E.texts.length > 46) E.texts.shift(); const life = big ? 1.05 : 0.75; E.texts.push({ x: x + rand(-6, 6), y, t, col, life, max: life, big, vx: rand(-18, 18), vy: big ? -92 : -64, crit: big && typeof t === 'string' && t.endsWith('!') }); }
 function fxBurst(x, y, col, n = 10, sp = 160, life = 0.45, size = 3) { for (let i = 0; i < n; i++) { const a = rand(0, 6.28), s = rand(sp * 0.3, sp); E.fx.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, col, size }); } }
 function fxRing(x, y, r, col, life = 0.35, w = 3) { E.fx.push({ ring: true, x, y, r0: 4, r, col, life, max: life, w }); }
 function fxArc(x, y, ang, arc, range, col, life = 0.22) { E.fx.push({ arc: true, x, y, ang, a: arc, range: range * 1.1, col, life, max: life }); trailFx(x + Math.cos(ang) * range * 0.7, y + Math.sin(ang) * range * 0.7); }
@@ -2729,7 +2823,8 @@ function step(dt) {
   // fx
   for (const f of E.fx) { f.life -= dt; if (f.vx != null) { f.x += f.vx * dt; f.y += f.vy * dt; if (!f.wisp) { f.vx *= 0.9; f.vy *= 0.9; } } }
   E.fx = E.fx.filter(f => f.life > 0);
-  for (const t of E.texts) { t.life -= dt; t.y -= 34 * dt; } E.texts = E.texts.filter(t => t.life > 0);
+  for (const t of E.texts) { t.life -= dt; t.x += (t.vx || 0) * dt; t.y += (t.vy != null ? t.vy : -34) * dt; if (t.vy != null) t.vy = Math.min(-6, t.vy + 150 * dt); t.vx = (t.vx || 0) * 0.92; } E.texts = E.texts.filter(t => t.life > 0);
+  E.shake = Math.min(E.shake, 12);
   E.shake = Math.max(0, E.shake - dt * 30);
   // waves / completion
   const alive = E.enemies.filter(e => e.hp > 0 && e.t !== 'decoy' && e.t !== 'clone').length;
@@ -3081,7 +3176,13 @@ function render() {
   }
   x.globalAlpha = 1;
   x.textAlign = 'center';
-  for (const t of E.texts) { x.globalAlpha = Math.min(1, t.life * 2); x.font = `${t.big ? 800 : 700} ${t.big ? 15 : 11}px "Chakra Petch", sans-serif`; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.7)'; x.strokeText(t.t, t.x, t.y); x.fillStyle = t.col; x.fillText(t.t, t.x, t.y); }
+  for (const t of E.texts) { // pop in, drift up, fade; crits are larger, gold and outlined
+    const age = (t.max || 1) - t.life, pop = 1 + (t.crit ? 0.75 : t.big ? 0.4 : 0.3) * Math.max(0, 1 - age / 0.13), fade = Math.min(1, t.life / 0.28);
+    x.save(); x.translate(t.x, t.y); x.scale(pop, pop); if (t.crit) x.rotate(Math.sin(t.x) * 0.06); x.globalAlpha = fade;
+    x.font = `${t.big ? 800 : 700} ${t.crit ? 17 : t.big ? 14 : 11}px "Chakra Petch", sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round';
+    x.lineWidth = t.crit ? 4.5 : 3; x.strokeStyle = t.crit ? 'rgba(40,10,0,.85)' : 'rgba(0,0,0,.7)'; x.strokeText(t.t, 0, 0);
+    if (t.crit) { const g = x.createLinearGradient(0, -12, 0, 4); g.addColorStop(0, '#fff6c9'); g.addColorStop(1, '#ffb52e'); x.fillStyle = g; } else x.fillStyle = t.col;
+    x.fillText(t.t, 0, 0); x.restore(); }
   x.globalAlpha = 1;
   // screen-space: ambience, foreground, joystick + hud
   x.setTransform(E.dpr, 0, 0, E.dpr, 0, 0);
@@ -5097,6 +5198,133 @@ function backupPanel(onDone) {
 { const hs = hubSettings; hubSettings = function (b) { hs(b); const bp = backupPanel(() => { $('#scr').hidden = true; leaveHubWorld(); showTitle(); }); b.insertAdjacentHTML('beforeend', bp.html); bp.bind(); }; }
 { const st = showTitle; showTitle = function () { st(); const app = $('#app .title') || $('#app'); if (!app) return; app.insertAdjacentHTML('beforeend', btn('tBackup', 'Back up / restore save', 'btn-ghost wide'));
   on('tBackup', () => { const bp = backupPanel(() => showTitle()); setApp(`<div class="cre">${bp.html}${btn('bkBack', 'Back', 'btn-ghost wide')}</div>`); bp.bind(); on('bkBack', () => showTitle()); }); }; }
+// ================= POLISH: transitions, cinematic battle entry/exit, combat feedback =================
+// Design rules:
+//  - Screens still swap instantly (all game code keeps working on the new DOM straight away). Only the visuals animate:
+//    the outgoing screen becomes an inert "ghost" copy (no ids, no clicks) that animates out while the new one animates in.
+//  - Direction carries meaning: forward slides in from the right, back from the left, room-to-room zooms, results rise.
+//  - Re-rendering the same screen (buying in a shop, toggling a chip) does not replay the entrance.
+//  - Nothing blocks input or delays gameplay. Reduced-motion users get simple, short fades.
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const reduced = () => RM.matches;
+let NAV = { dir: 'fwd' };
+const BACK_RX = /(^|\b)(back|leave|return|close|cancel|title screen|done)(\b|$)|‹/i;
+function navFrom(el) {
+  if (!el) return { dir: 'fwd' };
+  if (el.closest && el.closest('.map') && el.dataset && el.dataset.node) { const r = el.getBoundingClientRect(); return { dir: 'zoom', ox: r.left + r.width / 2, oy: r.top + r.height / 2 }; }
+  const t = ((el.id || '') + ' ' + (el.textContent || '')).trim();
+  if (/^(stClose|bkBack|shLeave|trGo|reHub|toTitle)$/.test(el.id) || BACK_RX.test(t)) return { dir: 'back' };
+  return { dir: 'fwd' };
+}
+// one place where every click passes: remember its direction, give instant feedback
+on = function (id, f) { const e = document.getElementById(id); if (e) e.onclick = () => { NAV = navFrom(e); SFX.init(); SFX.click(); f(); }; };
+onAll = function (sel, f) { document.querySelectorAll(sel).forEach(e => (e.onclick = () => { NAV = navFrom(e); SFX.init(); SFX.click(); f(e); })); };
+
+const sigOf = el => { if (!el || el.hidden) return ''; const f = el.querySelector(':scope > *'), h = el.querySelector('.h1, h1, h2'); return (f ? f.className : '') + '|' + (h ? h.textContent.trim() : ''); };
+function clearGhosts() { document.querySelectorAll('.ghost').forEach(g => g.remove()); }
+// copy a screen into an inert overlay that can animate away
+function makeGhost(el, z) {
+  if (!el || el.hidden || !el.firstElementChild || reduced()) return null;
+  const r = el.getBoundingClientRect(); if (r.height < 4) return null;
+  const g = el.cloneNode(true); g.removeAttribute('id'); g.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  g.querySelectorAll('[data-up],[data-node],[data-buy],[data-rg]').forEach(n => { for (const k in n.dataset) delete n.dataset[k]; });
+  const src = el.querySelectorAll('canvas'), dst = g.querySelectorAll('canvas'); dst.forEach((c, i) => { try { c.getContext('2d').drawImage(src[i], 0, 0); } catch (e) {} });
+  g.querySelectorAll('.stg').forEach(n => n.classList.remove('stg')); g.querySelectorAll('[class*="enter-"]').forEach(n => n.classList.remove('enter-fwd', 'enter-back', 'enter-zoom', 'enter-rise', 'enter-fade'));
+  g.className = (el.className || '').replace(/\benter-\w+|\bscr-opening\b/g, '') + ' ghost'; g.hidden = false; g.setAttribute('aria-hidden', 'true'); g.inert = true;
+  Object.assign(g.style, { position: 'fixed', top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: el.id === 'scr' ? r.height + 'px' : 'auto', margin: '0', zIndex: z || 45, pointerEvents: 'none', overflow: 'hidden' });
+  document.body.appendChild(g); return g;
+}
+function ghostOut(g, kind, nav) {
+  if (!g) return; const cls = kind === 'zoom' ? 'g-zoom' : kind === 'back' ? 'g-back' : kind === 'drop' ? 'g-drop' : kind === 'fade' ? 'g-fade' : 'g-fwd';
+  if (kind === 'zoom' && nav && nav.ox != null) g.style.transformOrigin = `${nav.ox - parseFloat(g.style.left)}px ${nav.oy - parseFloat(g.style.top)}px`;
+  g.classList.add(cls); const kill = () => g.remove(); g.addEventListener('animationend', kill, { once: true }); setTimeout(kill, 700);
+}
+// staggered entrance for the parts of a screen
+const STAGGER = ':scope > * > .eyebrow, :scope > * > .h1, :scope > * > h1, .ucard, .act, .card, .region, .gitem, .node, .track, .pstep, .race, .charc, .statgrid > div, .mrow, .ware, .lorecard, .dbar, .branch, .chestc, .actions > *, .cards > *';
+function staggerIn(root) {
+  if (reduced() || !root) return;
+  const seen = new Set(); let i = 0;
+  root.querySelectorAll(STAGGER).forEach(el => { if (i >= 16 || seen.has(el) || el.closest('.ghost')) return; for (const s of seen) if (s.contains(el)) return; seen.add(el); el.style.setProperty('--i', i++); el.classList.remove('stg'); void el.offsetWidth; el.classList.add('stg'); });
+}
+function enterAnim(el, dir) { const cls = 'enter-' + dir; el.classList.remove('enter-fwd', 'enter-back', 'enter-zoom', 'enter-rise', 'enter-fade'); void el.offsetWidth; el.classList.add(cls); }
+
+{ const sa = setApp; setApp = function (html) {
+  const a = $('#app'), oldSig = sigOf(a), nav = NAV; NAV = { dir: 'fwd' };
+  clearGhosts(); const g = !a.hidden ? makeGhost(a, 45) : null;
+  sa(html);
+  if (g && oldSig && oldSig === sigOf(a)) { g.remove(); return; } // same screen redrawn: no entrance
+  const dir = nav.dir === 'zoom' ? 'zoom' : nav.dir === 'rise' ? 'rise' : nav.dir === 'back' ? 'back' : 'fwd';
+  ghostOut(g, dir === 'rise' ? 'fade' : dir, nav);
+  enterAnim(a, dir); Promise.resolve().then(() => staggerIn(a)); }; }
+{ const ss = setScr; setScr = function (html) {
+  const s = $('#scr'), open = !s.hidden && s.firstElementChild, oldSig = sigOf(s), nav = NAV; NAV = { dir: 'fwd' };
+  ss(html);
+  if (open && oldSig === sigOf(s)) return;
+  if (!open) { if (!reduced()) { s.classList.remove('scr-opening'); void s.offsetWidth; s.classList.add('scr-opening'); clearTimeout(s._ot); s._ot = setTimeout(() => s.classList.remove('scr-opening'), 500); } }
+  else enterAnim(s.firstElementChild, nav.dir === 'back' ? 'back' : 'fwd');
+  Promise.resolve().then(() => staggerIn(s)); }; }
+{ const cs = closeStation; closeStation = function () { const s = $('#scr'); clearGhosts(); const g = makeGhost(s, 41); cs(); ghostOut(g, 'drop'); }; }
+{ const hs = hideScreens; hideScreens = function () { const a = $('#app'), nav = NAV; NAV = { dir: 'fwd' }; clearGhosts(); const g = !a.hidden ? makeGhost(a, 35) : null; hs(); ghostOut(g, nav.dir === 'zoom' ? 'zoom' : 'fade', nav); }; }
+
+// ----- battle entry: a short cinematic that never blocks input -----
+function roomLabel(cfg) {
+  const A = AREAS[cfg.area] || {}, B = cfg.boss && BOSSES[cfg.boss];
+  if (cfg.room === 'hub') return null;
+  if (B) return { eye: B.trial ? 'Trial' : B.rival ? 'Rival' : cfg.room === 'boss' ? 'Boss' : 'Duel', main: B.n, sub: B.t, boss: true, col: B.col2 === '#111111' ? '#ffffff' : B.col2 };
+  const m = { combat: 'Battle', elite: 'Elite Battle', endless: 'The Rift', practice: 'Practice', intro: 'First Steps', trial: 'Trial' };
+  return { eye: m[cfg.room] || 'Battle', main: A.n || cfg.label || '', sub: R && R.acts && !R.endless ? `Act ${R.act + 1} · ${ACT_NAMES[R.act] || ''}` : '', col: cfg.room === 'elite' ? '#ffc24a' : '#ff5470' };
+}
+function battleFx(cls, html, ms) { const B = $('#battle'); if (!B) return null; B.querySelectorAll('.' + cls.split(' ')[0]).forEach(n => n.remove()); const d = document.createElement('div'); d.className = cls; d.innerHTML = html || ''; B.appendChild(d); setTimeout(() => d.remove(), ms); return d; }
+function screenFlash(col, strength = 0.6, ms = 260) { if (!E || reduced()) return; const d = battleFx('bflash', '', ms + 50); if (d) { d.style.setProperty('--fc', col); d.style.setProperty('--fa', strength); d.style.animationDuration = ms + 'ms'; } }
+{ const sb = startBattle; startBattle = function (cfg) {
+  sb(cfg); if (!E) return;
+  const bc = $('#bcv'); if (bc) bc.classList.remove('defeat');
+  if (cfg.room === 'hub') { battleFx('bfade', '', 500); return; }
+  const L = roomLabel(cfg); if (!L) return;
+  if (reduced()) { battleFx('bfade quick', '', 260); return; }
+  E.zoomP = Math.max(E.zoomP || 0, L.boss ? 0.26 : 0.18);
+  battleFx('bintro' + (L.boss ? ' boss' : ''), `<div class="bi-bar t"></div><div class="bi-bar b"></div><div class="bi-iris"></div><div class="bi-title" style="--lc:${L.col}"><small>${esc(L.eye)}</small><b>${esc(L.main)}</b>${L.sub ? `<em>${esc(L.sub)}</em>` : ''}</div>`, L.boss ? 1900 : 1500);
+}; }
+// ----- battle exit: victory slows time and fades to the next screen; defeat drains the colour -----
+{ const eb = endBattle; endBattle = function (won) {
+  if (!E || E.done) return eb(won); const room = E.cfg.room;
+  if (room !== 'hub') {
+    NAV = { dir: 'rise' };
+    if (!reduced()) {
+      if (won) { E.slowT = Math.max(E.slowT || 0, 0.45); const bossRoom = !!E.cfg.boss; if (!bossRoom && room !== 'practice') battleFx('bresult win', `<b>${room === 'endless' ? 'Survived' : room === 'elite' ? 'Elite defeated' : 'Room cleared'}</b>`, 1400); battleFx('bfadeout', '', 1300); }
+      else { const bc = $('#bcv'); if (bc) bc.classList.add('defeat'); battleFx('bresult lose', '', 1700); battleFx('bfadeout slow', '', 1600); }
+    }
+  }
+  return eb(won); }; }
+// ----- combat feedback -----
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { const d = he(e, base, kind, o); if (d && E && E._crit && !o.dot && !reduced()) { if (!E._critFx || E.t - E._critFx > 0.07) { E._critFx = E.t; fxRing(e.x, e.y, e.r + 14, '#ffe08a', 0.16, 2.5); E.shake = Math.min(12, E.shake + 1.2); } } return d; }; }
+{ const ke = killEnemy; killEnemy = function (e) { const wasBoss = e.boss && e.bid; ke(e); if (!E || reduced()) return;
+  if (!wasBoss) { fxRing(e.x, e.y, e.r + 10, 'rgba(255,255,255,.85)', 0.2, 2); }
+  else if (E.bosses.every(q => q.hp <= 0)) { E.slowT = Math.max(E.slowT || 0, 0.9); E.shake = 12; E.zoomP = Math.max(E.zoomP || 0, 0.16); screenFlash('#ffffff', 0.75, 420); fxRing(e.x, e.y, 260, e.col2 || '#fff', 0.8, 10); } }; }
+{ const pd = perfectDodge; perfectDodge = function (src, o) { const r = pd(src, o); if (E && !reduced()) { E.pdFx = 0.55; screenFlash('#bfe8ff', 0.28, 220); } return r; }; }
+{ const ul = ultimate; ultimate = function () { const had = E && E.p && E.p.form; ul(); if (E && E.p && E.p.form && !had && !reduced()) { E.zoomP = Math.max(E.zoomP || 0, 0.12); const c = E.flare ? E.flare.col : '#ffffff'; screenFlash(c, 0.45, 380); fxRing(E.p.x, E.p.y, 200, c, 0.6, 8); } }; }
+{ const bp = bossPhaseChange; bossPhaseChange = function (b) { bp(b); if (!reduced()) { screenFlash(b.phase === 2 ? (b.col2 === '#111111' ? '#ff3b5c' : b.col2) : '#ffffff', b.phase === 2 ? 0.55 : 0.35, 480); E.zoomP = Math.max(E.zoomP || 0, 0.1); } }; }
+// perfect-dodge vignette (screen space, cheap)
+{ const dh = drawHUD; drawHUD = function (x) { if (E && E.pdFx > 0 && E.cfg.room !== 'hub') { E.pdFx -= 1 / 60; const W = innerWidth, H = innerHeight, k = Math.max(0, E.pdFx / 0.55); const g = x.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.max(W, H) * 0.75); g.addColorStop(0, 'rgba(190,232,255,0)'); g.addColorStop(1, `rgba(190,232,255,${0.32 * k})`); x.fillStyle = g; x.fillRect(0, 0, W, H); } dh(x); }; }
+// banner text (showCry) gets a cleaner in/out
+{ const sc = showCry; showCry = function (t) { sc(t); const el = $('#bCry'); if (!el) return; el.classList.remove('cry-anim'); void el.offsetWidth; el.classList.add('cry-anim'); }; }
+// toasts slide in
+{ const to = toast; toast = function (msg) { to(msg); const box = $('#toasts'); const t = box && box.lastElementChild; if (t && !reduced()) t.classList.add('toast-in'); }; }
+
+// ----- results screens -----
+function countUp(el, to, ms) { if (reduced() || !isFinite(to) || to <= 0) return; const t0 = performance.now(), suffix = el.textContent.replace(/^[\d,]+/, ''); const tick = now => { if (!el.isConnected) return; const k = Math.min(1, (now - t0) / ms), v = Math.round(to * (1 - Math.pow(1 - k, 3))); el.textContent = v + suffix; if (k < 1) requestAnimationFrame(tick); }; el.textContent = '0' + suffix; requestAnimationFrame(tick); }
+{ const se = showRunEnd; showRunEnd = function (s) { se(s); const end = document.querySelector('#app .end'); if (!end) return; end.classList.add(s.won ? 'end-win' : s.endless ? 'end-rift' : 'end-lose');
+  document.querySelectorAll('#app .statgrid b').forEach((b, i) => { const n = parseInt(b.textContent.replace(/,/g, ''), 10); setTimeout(() => countUp(b, n, 700), 250 + i * 70); });
+  document.querySelectorAll('#app .dbar i, #app .lvbar i').forEach(i => { const w = i.style.width; if (reduced()) return; i.style.width = '0%'; requestAnimationFrame(() => requestAnimationFrame(() => { i.style.transition = 'width .9s cubic-bezier(.2,.8,.2,1) .35s'; i.style.width = w; })); }); }; }
+{ const ce = celebrate; celebrate = function (t, cb) { ce(t, cb); const c = document.querySelector('#app .celebrate'); if (c) c.classList.add('cel-anim'); }; }
+// the hub world fades back when a station sheet closes, and dims while one is open
+{ const os = openStation; openStation = function (id) { os(id); const b = $('#bcv'); if (b && E && E.cfg.room === 'hub') b.classList.add('dim'); }; }
+{ const cl = closeStation; closeStation = function () { cl(); const b = $('#bcv'); if (b) b.classList.remove('dim'); }; }
+{ const op = openPause; openPause = function () { op(); const b = $('#bcv'); if (b) b.classList.add('dim'); }; }
+{ const eu = endBattleUI; endBattleUI = function () { const b = $('#bcv'); if (b) b.classList.remove('dim', 'defeat'); return eu(); }; }
+// un-dim when the pause sheet closes and play resumes
+{ const st = step; step = function (dt) { st(dt); if (E && $('#scr').hidden) { const b = $('#bcv'); if (b && b.classList.contains('dim')) b.classList.remove('dim'); } }; }
+document.documentElement.classList.add('js-anim');
 // ================= PC / MOBILE MODES =================
 // The game picks a control mode by itself and switches live:
 //  PC mode    - starts on machines with a mouse and hover; any key press switches to it. Touch buttons are hidden and a
