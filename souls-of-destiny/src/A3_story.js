@@ -50,7 +50,7 @@ function playScene(shots, done) {
   CUT = { shots, i: -1, t: 0, shotT: 0, typed: 0, done, el, fit, raf: 0, cam: { z: 1, x: 0 }, picks: [] };
   const C = CUT;
   const next = () => {
-    const s = C.shots[C.i]; if (s && s.text && C.typed < s.text.length) { C.typed = s.text.length; return; } if (s && s.choice && !s.picked) return;
+    const s = C.shots[C.i]; if (s && s.text && C.typed < s.text.length) { C.typed = s.text.length; C.fullAt = performance.now(); C.shown = -1; return; } if (C.fullAt && performance.now() - C.fullAt < 350) return; if (s && s.choice && !s.picked) return;
     C.i++; if (C.i >= C.shots.length) return endScene(); const n = C.shots[C.i]; C.shotT = 0; C.typed = 0;
     if (n.fx === 'flash') el.classList.add('cut-flash'), setTimeout(() => el.classList.remove('cut-flash'), 400); if (n.fx === 'shake') { el.classList.add('cut-shake'); setTimeout(() => el.classList.remove('cut-shake'), 500); }
     if (n.sfx && SFX[n.sfx]) SFX[n.sfx]();
@@ -67,7 +67,7 @@ function playScene(shots, done) {
     paintCutBg(x, W, Hh, s.bg || 'threshold', C.t); for (const a of s.actors || []) drawActor(x, Object.assign({}, a, { alpha: Math.min(a.alpha == null ? 1 : a.alpha, C.shotT * 2.5) }), W, Hh, C.t);
     x.restore();
     if (s.title) { x.save(); x.globalAlpha = Math.min(1, C.shotT * 1.5); x.textAlign = 'center'; x.font = `700 ${Math.min(42, W * 0.08)}px "Cinzel", sans-serif`; x.fillStyle = '#fff'; x.shadowColor = s.col || '#ff3b5c'; x.shadowBlur = 24; x.fillText(s.title, W / 2, Hh * 0.42); if (s.sub) { x.shadowBlur = 0; x.font = 'italic 500 15px "Spectral", sans-serif'; x.fillStyle = '#d6d2ea'; x.fillText(s.sub, W / 2, Hh * 0.42 + 30); } x.restore(); }
-    if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); }
+    if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); } else if (s.text && C.shown !== C.i) { C.shown = C.i; $('#cutText').textContent = s.text; }
     $('#cutNext').style.opacity = (!s.text || C.typed >= (s.text || '').length) && !s.choice ? 1 : 0;
     C.raf = requestAnimationFrame(loop); };
   next(); loop();

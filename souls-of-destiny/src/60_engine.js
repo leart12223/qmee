@@ -527,7 +527,7 @@ function step(dt) {
     if (m.dodgeDmg || (P.race === 'relic' && P.relic.object === 'shoes') || p.pounce) for (const e of E.enemies) if (e.hp > 0 && dist(e, p) < e.r + p.r + 6 && !(p.dhit || (p.dhit = new Set())).has(e)) { p.dhit.add(e); hitEnemy(e, p.pounce ? (hasFlag('pounce2') ? 32 : 16) : (m.dodgeDmg || 8), 'melee', { kb: 120 }); if (p.pounce && hasFlag('pounce2')) p.res = Math.min(p.resMax, p.res + 10); }
     if (m.fireTrail && E.tick % 3 === 0) E.zones.push({ kind: 'field', x: p.x, y: p.y, r: 22, t: 2, dps: 8, from: 'p', col: '#ff7a2e', burnz: true });
     if (p.dodgeT <= 0) { p.pounce = false; p.dhit = null; p.dodgeEnd = E.t; p.dashStruck = false; }
-  } else if (p.moving) { p.x += mx * sp * dt; p.y += my * sp * dt; if (!E.btn.atk || !nearestEnemy(p.x, p.y, 300)) p.face = Math.atan2(my, mx); }
+  } else if (p.moving) { p.x += mx * sp * (p.swingSlow || 1) * dt; p.y += my * sp * (p.swingSlow || 1) * dt; if (!E.btn.atk || !nearestEnemy(p.x, p.y, 300)) p.face = Math.atan2(my, mx); }
   collideCircle(p, p.r);
   // timers
   if (p.ghosts) { p.ghosts.forEach(g => (g.t -= dt)); p.ghosts = p.ghosts.filter(g => g.t > 0); }
@@ -936,7 +936,7 @@ function render() {
     const pg = x.createLinearGradient(px - 40, 0, px + 40, 0); pg.addColorStop(0, hexA(E.flare.col, 0)); pg.addColorStop(0.5, hexA(E.flare.col, 0.75 * k)); pg.addColorStop(1, hexA(E.flare.col, 0)); x.fillStyle = pg; x.fillRect(px - 40 - (1 - k) * 60, 0, 80 + (1 - k) * 120, innerHeight);
     x.strokeStyle = hexA('#ffffff', 0.5 * k); x.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i * 0.224 + E.t, r0 = 90 + (1 - k) * 200; x.beginPath(); x.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); x.lineTo(px + Math.cos(a) * (r0 + 160), py + Math.sin(a) * (r0 + 160)); x.stroke(); } }
   if (E.joy.on) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(E.joy.ox, E.joy.oy, 52, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(E.joy.ox + E.joy.x * 52, E.joy.oy + E.joy.y * 52, 22, 0, 7); x.fill(); }
-  else if (!document.body.classList.contains('desk')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
+  else if (!document.body.classList.contains('desk') && !document.body.classList.contains('nohints')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
   drawHUD(x);
 }
 function drawPlayer(x) {

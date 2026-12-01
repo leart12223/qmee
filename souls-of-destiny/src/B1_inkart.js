@@ -43,9 +43,9 @@ function inkShadow(x, X, Y, r) { const g = x.createRadialGradient(X, Y, 0, X, Y,
 // enemies: replace the classic lit stamp with the ink stamp
 { const de = drawEnemy; drawEnemy = function (x, e, t) {
   if (!ART2.heavy() || !E || e.hidden || x.canvas !== ($('#bcv') || {}) || (!e.boss && !e.elite && E.enemies.length > 18)) return de(x, e, t);
-  inkShadow(x, e.x, e.y + e.r * 0.55, e.r * (e.boss ? 1.5 : 1.25));
+  inkShadow(x, e.x, e.y + e.r * 0.55, e.r * (e.boss ? 1.3 : 1.05));
   const raw = (typeof ART !== 'undefined' && ART.raw) || de;
-  inkStamp(x, e.x, e.y, e.r * (e.boss ? 7 : 6.4), g => raw(g, e, t), e.boss ? RIM.boss : e.elite ? RIM.elite : RIM.foe, e.boss ? 2.6 : 2);
+  inkStamp(x, e.x, e.y, e.r * (e.boss ? 7 : 6.4), g => raw(g, e, t), e.boss ? RIM.boss : e.elite ? RIM.elite : RIM.foe, e.boss ? 1.6 : 1.1);
 }; }
 // the soft aura glow is drawn outside the ink pass, so it never gets an outline
 function heroAura(x, X, Y, s, o) { const ch = o.ch || P, cos = ch.cos || {}, ca = cos.aura && cosById(cos.aura), col = o.aura || (o.form ? formColor(ch, o.form) : ca ? ca.col : null); if (!col) return;
@@ -54,7 +54,7 @@ function heroAura(x, X, Y, s, o) { const ch = o.ch || P, cos = ch.cos || {}, ca 
 { const dp = drawPlayer, dh = drawHero; let inP = false;
   drawPlayer = function (x) { if (!ART2.heavy() || !E) return dp(x); const p = E.p; inkShadow(x, p.x, p.y + 6, 20); inP = true; try { dp(x); } finally { inP = false; } };
   drawHero = function (x, X, Y, s, o = {}) { if (!inP || o.aura === '#ffffff' || x.globalAlpha < 0.6 || !E || X !== E.p.x || Y !== E.p.y) return dh(x, X, Y, s, o);
-    heroAura(x, X, Y, s, o); const o2 = Object.assign({}, o, { noAura: true }); inkStamp(x, X, Y, 92 * (s || 1), g => dh(g, X, Y, s, o2), (o.form && P.race && RACES[P.race]) ? RACES[P.race].col : RIM.player, 2); }; }
+    heroAura(x, X, Y, s, o); const o2 = Object.assign({}, o, { noAura: true }); inkStamp(x, X, Y, 92 * (s || 1), g => dh(g, X, Y, s, o2), (o.form && P.race && RACES[P.race]) ? RACES[P.race].col : RIM.player, 1.2); }; }
 
 // ---------- painted spirit-energy slashes (CC0 sprites, tinted per attack colour) ----------
 function inkSlash(x, f, k) {
@@ -84,11 +84,11 @@ function inkCut(x, f, k) { x.save(); x.translate(f.x, f.y); x.rotate(f.ang); con
 
 // ---------- world mood: darker, colder floor so lit figures and energy pop; drifting fog texture on the ground ----------
 { const dl = drawLightsLive; drawLightsLive = function (x, E) { if (ART2.on() && E && E.scene) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = 'rgba(4,12,20,.26)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+    x.fillStyle = 'rgba(4,12,20,.14)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
     if (ART2.ready('fog')) { const W = x.canvas.width, H = x.canvas.height, D = 6, lw = Math.ceil(W / D), lh = Math.ceil(H / D), lc = ART2.layer(5, lw, lh), lg = lc.getContext('2d');
       if (!ART2.fogPat) { const fg = ART2.tinted('fog', '#1c3440'), c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(fg, 0, 0, 128, 128); ART2.fogPat = lg.createPattern(c, 'repeat'); }
       const ox = (E.t * 9 - E.cam.x * E.scale * 0.6) / D, oy = (E.t * 4 - E.cam.y * E.scale * 0.6) / D; lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lw, lh); lg.translate(((ox % 128) + 128) % 128 - 128, ((oy % 128) + 128) % 128 - 128); lg.fillStyle = ART2.fogPat; lg.fillRect(0, 0, lw + 256, lh + 256);
-      x.globalAlpha = 0.32; x.imageSmoothingEnabled = true; x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D); x.globalAlpha = 1; }
+      x.globalAlpha = 0.16; x.imageSmoothingEnabled = true; x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D); x.globalAlpha = 1; }
     x.restore(); } return dl(x, E); }; }
 
 // ---------- screen space: floating spirit dust, dark edge fog, hit flash ----------
@@ -120,7 +120,7 @@ var inkScreen = function (x, vw, vh, dt, t, camx, camy) {
   if ((ART2.fr = (ART2.fr || 0) + 1) % 2 || ART2.lw !== lw || ART2.lh !== lh) { ART2.lw = lw; ART2.lh = lh; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, lc.width, lc.height); lg.setTransform(1 / D, 0, 0, 1 / D, 0, 0);
     for (const f of ART2.fog) { if (!ART2.ready(f.n)) continue; f.u = (f.u + dt * 2 * f.sp) % 1; const img = ART2.tinted(f.n, '#03070b'), S = Math.min(vw, vh) * 0.55 * f.s, wob = Math.sin(t * 0.4 + f.r) * 10;
       let px, py; if (f.e === 0) { px = f.u * vw; py = -S * 0.35 + wob; } else if (f.e === 1) { px = (1 - f.u) * vw; py = vh - S * 0.55 + wob; } else if (f.e === 2) { px = -S * 0.4 + wob; py = f.u * vh; } else { px = vw - S * 0.6 + wob; py = (1 - f.u) * vh; }
-      lg.save(); lg.globalAlpha = 0.78; lg.translate(px + S / 2, py + S / 2); lg.rotate(f.r + t * 0.03); lg.drawImage(img, -S / 2, -S / 2, S, S); lg.restore(); }
+      lg.save(); lg.globalAlpha = 0.45; lg.translate(px + S / 2, py + S / 2); lg.rotate(f.r + t * 0.03); lg.drawImage(img, -S / 2, -S / 2, S, S); lg.restore(); }
     const vg = lg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.75, 'rgba(6,2,14,.35)'); vg.addColorStop(1, 'rgba(2,0,6,.8)'); lg.fillStyle = vg; lg.fillRect(0, 0, vw, vh); }
   x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D);
   if (ART2.flash > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(220,245,255,${Math.min(0.22, ART2.flash * 1.4)})`; x.fillRect(0, 0, vw, vh); x.restore(); ART2.flash = Math.max(0, ART2.flash - dt); }

@@ -2810,7 +2810,7 @@ function step(dt) {
     if (m.dodgeDmg || (P.race === 'relic' && P.relic.object === 'shoes') || p.pounce) for (const e of E.enemies) if (e.hp > 0 && dist(e, p) < e.r + p.r + 6 && !(p.dhit || (p.dhit = new Set())).has(e)) { p.dhit.add(e); hitEnemy(e, p.pounce ? (hasFlag('pounce2') ? 32 : 16) : (m.dodgeDmg || 8), 'melee', { kb: 120 }); if (p.pounce && hasFlag('pounce2')) p.res = Math.min(p.resMax, p.res + 10); }
     if (m.fireTrail && E.tick % 3 === 0) E.zones.push({ kind: 'field', x: p.x, y: p.y, r: 22, t: 2, dps: 8, from: 'p', col: '#ff7a2e', burnz: true });
     if (p.dodgeT <= 0) { p.pounce = false; p.dhit = null; p.dodgeEnd = E.t; p.dashStruck = false; }
-  } else if (p.moving) { p.x += mx * sp * dt; p.y += my * sp * dt; if (!E.btn.atk || !nearestEnemy(p.x, p.y, 300)) p.face = Math.atan2(my, mx); }
+  } else if (p.moving) { p.x += mx * sp * (p.swingSlow || 1) * dt; p.y += my * sp * (p.swingSlow || 1) * dt; if (!E.btn.atk || !nearestEnemy(p.x, p.y, 300)) p.face = Math.atan2(my, mx); }
   collideCircle(p, p.r);
   // timers
   if (p.ghosts) { p.ghosts.forEach(g => (g.t -= dt)); p.ghosts = p.ghosts.filter(g => g.t > 0); }
@@ -3219,7 +3219,7 @@ function render() {
     const pg = x.createLinearGradient(px - 40, 0, px + 40, 0); pg.addColorStop(0, hexA(E.flare.col, 0)); pg.addColorStop(0.5, hexA(E.flare.col, 0.75 * k)); pg.addColorStop(1, hexA(E.flare.col, 0)); x.fillStyle = pg; x.fillRect(px - 40 - (1 - k) * 60, 0, 80 + (1 - k) * 120, innerHeight);
     x.strokeStyle = hexA('#ffffff', 0.5 * k); x.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i * 0.224 + E.t, r0 = 90 + (1 - k) * 200; x.beginPath(); x.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); x.lineTo(px + Math.cos(a) * (r0 + 160), py + Math.sin(a) * (r0 + 160)); x.stroke(); } }
   if (E.joy.on) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(E.joy.ox, E.joy.oy, 52, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(E.joy.ox + E.joy.x * 52, E.joy.oy + E.joy.y * 52, 22, 0, 7); x.fill(); }
-  else if (!document.body.classList.contains('desk')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
+  else if (!document.body.classList.contains('desk') && !document.body.classList.contains('nohints')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
   drawHUD(x);
 }
 function drawPlayer(x) {
@@ -5965,7 +5965,7 @@ function playScene(shots, done) {
   CUT = { shots, i: -1, t: 0, shotT: 0, typed: 0, done, el, fit, raf: 0, cam: { z: 1, x: 0 }, picks: [] };
   const C = CUT;
   const next = () => {
-    const s = C.shots[C.i]; if (s && s.text && C.typed < s.text.length) { C.typed = s.text.length; return; } if (s && s.choice && !s.picked) return;
+    const s = C.shots[C.i]; if (s && s.text && C.typed < s.text.length) { C.typed = s.text.length; C.fullAt = performance.now(); C.shown = -1; return; } if (C.fullAt && performance.now() - C.fullAt < 350) return; if (s && s.choice && !s.picked) return;
     C.i++; if (C.i >= C.shots.length) return endScene(); const n = C.shots[C.i]; C.shotT = 0; C.typed = 0;
     if (n.fx === 'flash') el.classList.add('cut-flash'), setTimeout(() => el.classList.remove('cut-flash'), 400); if (n.fx === 'shake') { el.classList.add('cut-shake'); setTimeout(() => el.classList.remove('cut-shake'), 500); }
     if (n.sfx && SFX[n.sfx]) SFX[n.sfx]();
@@ -5982,7 +5982,7 @@ function playScene(shots, done) {
     paintCutBg(x, W, Hh, s.bg || 'threshold', C.t); for (const a of s.actors || []) drawActor(x, Object.assign({}, a, { alpha: Math.min(a.alpha == null ? 1 : a.alpha, C.shotT * 2.5) }), W, Hh, C.t);
     x.restore();
     if (s.title) { x.save(); x.globalAlpha = Math.min(1, C.shotT * 1.5); x.textAlign = 'center'; x.font = `700 ${Math.min(42, W * 0.08)}px "Cinzel", sans-serif`; x.fillStyle = '#fff'; x.shadowColor = s.col || '#ff3b5c'; x.shadowBlur = 24; x.fillText(s.title, W / 2, Hh * 0.42); if (s.sub) { x.shadowBlur = 0; x.font = 'italic 500 15px "Spectral", sans-serif'; x.fillStyle = '#d6d2ea'; x.fillText(s.sub, W / 2, Hh * 0.42 + 30); } x.restore(); }
-    if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); }
+    if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); } else if (s.text && C.shown !== C.i) { C.shown = C.i; $('#cutText').textContent = s.text; }
     $('#cutNext').style.opacity = (!s.text || C.typed >= (s.text || '').length) && !s.choice ? 1 : 0;
     C.raf = requestAnimationFrame(loop); };
   next(); loop();
@@ -6478,9 +6478,9 @@ function inkShadow(x, X, Y, r) { const g = x.createRadialGradient(X, Y, 0, X, Y,
 // enemies: replace the classic lit stamp with the ink stamp
 { const de = drawEnemy; drawEnemy = function (x, e, t) {
   if (!ART2.heavy() || !E || e.hidden || x.canvas !== ($('#bcv') || {}) || (!e.boss && !e.elite && E.enemies.length > 18)) return de(x, e, t);
-  inkShadow(x, e.x, e.y + e.r * 0.55, e.r * (e.boss ? 1.5 : 1.25));
+  inkShadow(x, e.x, e.y + e.r * 0.55, e.r * (e.boss ? 1.3 : 1.05));
   const raw = (typeof ART !== 'undefined' && ART.raw) || de;
-  inkStamp(x, e.x, e.y, e.r * (e.boss ? 7 : 6.4), g => raw(g, e, t), e.boss ? RIM.boss : e.elite ? RIM.elite : RIM.foe, e.boss ? 2.6 : 2);
+  inkStamp(x, e.x, e.y, e.r * (e.boss ? 7 : 6.4), g => raw(g, e, t), e.boss ? RIM.boss : e.elite ? RIM.elite : RIM.foe, e.boss ? 1.6 : 1.1);
 }; }
 // the soft aura glow is drawn outside the ink pass, so it never gets an outline
 function heroAura(x, X, Y, s, o) { const ch = o.ch || P, cos = ch.cos || {}, ca = cos.aura && cosById(cos.aura), col = o.aura || (o.form ? formColor(ch, o.form) : ca ? ca.col : null); if (!col) return;
@@ -6489,7 +6489,7 @@ function heroAura(x, X, Y, s, o) { const ch = o.ch || P, cos = ch.cos || {}, ca 
 { const dp = drawPlayer, dh = drawHero; let inP = false;
   drawPlayer = function (x) { if (!ART2.heavy() || !E) return dp(x); const p = E.p; inkShadow(x, p.x, p.y + 6, 20); inP = true; try { dp(x); } finally { inP = false; } };
   drawHero = function (x, X, Y, s, o = {}) { if (!inP || o.aura === '#ffffff' || x.globalAlpha < 0.6 || !E || X !== E.p.x || Y !== E.p.y) return dh(x, X, Y, s, o);
-    heroAura(x, X, Y, s, o); const o2 = Object.assign({}, o, { noAura: true }); inkStamp(x, X, Y, 92 * (s || 1), g => dh(g, X, Y, s, o2), (o.form && P.race && RACES[P.race]) ? RACES[P.race].col : RIM.player, 2); }; }
+    heroAura(x, X, Y, s, o); const o2 = Object.assign({}, o, { noAura: true }); inkStamp(x, X, Y, 92 * (s || 1), g => dh(g, X, Y, s, o2), (o.form && P.race && RACES[P.race]) ? RACES[P.race].col : RIM.player, 1.2); }; }
 
 // ---------- painted spirit-energy slashes (CC0 sprites, tinted per attack colour) ----------
 function inkSlash(x, f, k) {
@@ -6519,11 +6519,11 @@ function inkCut(x, f, k) { x.save(); x.translate(f.x, f.y); x.rotate(f.ang); con
 
 // ---------- world mood: darker, colder floor so lit figures and energy pop; drifting fog texture on the ground ----------
 { const dl = drawLightsLive; drawLightsLive = function (x, E) { if (ART2.on() && E && E.scene) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = 'rgba(4,12,20,.26)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+    x.fillStyle = 'rgba(4,12,20,.14)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
     if (ART2.ready('fog')) { const W = x.canvas.width, H = x.canvas.height, D = 6, lw = Math.ceil(W / D), lh = Math.ceil(H / D), lc = ART2.layer(5, lw, lh), lg = lc.getContext('2d');
       if (!ART2.fogPat) { const fg = ART2.tinted('fog', '#1c3440'), c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(fg, 0, 0, 128, 128); ART2.fogPat = lg.createPattern(c, 'repeat'); }
       const ox = (E.t * 9 - E.cam.x * E.scale * 0.6) / D, oy = (E.t * 4 - E.cam.y * E.scale * 0.6) / D; lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lw, lh); lg.translate(((ox % 128) + 128) % 128 - 128, ((oy % 128) + 128) % 128 - 128); lg.fillStyle = ART2.fogPat; lg.fillRect(0, 0, lw + 256, lh + 256);
-      x.globalAlpha = 0.32; x.imageSmoothingEnabled = true; x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D); x.globalAlpha = 1; }
+      x.globalAlpha = 0.16; x.imageSmoothingEnabled = true; x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D); x.globalAlpha = 1; }
     x.restore(); } return dl(x, E); }; }
 
 // ---------- screen space: floating spirit dust, dark edge fog, hit flash ----------
@@ -6555,7 +6555,7 @@ var inkScreen = function (x, vw, vh, dt, t, camx, camy) {
   if ((ART2.fr = (ART2.fr || 0) + 1) % 2 || ART2.lw !== lw || ART2.lh !== lh) { ART2.lw = lw; ART2.lh = lh; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, lc.width, lc.height); lg.setTransform(1 / D, 0, 0, 1 / D, 0, 0);
     for (const f of ART2.fog) { if (!ART2.ready(f.n)) continue; f.u = (f.u + dt * 2 * f.sp) % 1; const img = ART2.tinted(f.n, '#03070b'), S = Math.min(vw, vh) * 0.55 * f.s, wob = Math.sin(t * 0.4 + f.r) * 10;
       let px, py; if (f.e === 0) { px = f.u * vw; py = -S * 0.35 + wob; } else if (f.e === 1) { px = (1 - f.u) * vw; py = vh - S * 0.55 + wob; } else if (f.e === 2) { px = -S * 0.4 + wob; py = f.u * vh; } else { px = vw - S * 0.6 + wob; py = (1 - f.u) * vh; }
-      lg.save(); lg.globalAlpha = 0.78; lg.translate(px + S / 2, py + S / 2); lg.rotate(f.r + t * 0.03); lg.drawImage(img, -S / 2, -S / 2, S, S); lg.restore(); }
+      lg.save(); lg.globalAlpha = 0.45; lg.translate(px + S / 2, py + S / 2); lg.rotate(f.r + t * 0.03); lg.drawImage(img, -S / 2, -S / 2, S, S); lg.restore(); }
     const vg = lg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.75, 'rgba(6,2,14,.35)'); vg.addColorStop(1, 'rgba(2,0,6,.8)'); lg.fillStyle = vg; lg.fillRect(0, 0, vw, vh); }
   x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D);
   if (ART2.flash > 0) { x.save(); x.globalCompositeOperation = 'lighter'; x.fillStyle = `rgba(220,245,255,${Math.min(0.22, ART2.flash * 1.4)})`; x.fillRect(0, 0, vw, vh); x.restore(); ART2.flash = Math.max(0, ART2.flash - dt); }
@@ -6694,6 +6694,214 @@ function inkTitleLayer(x, W, H, mx, my, t) { if (!ART2.on() || !ART2.ready('ruin
 `;
   const st = document.createElement('style'); st.id = 'cultUi'; st.textContent = css; document.head.appendChild(st);
 })();
+// ================= COMBAT OVERHAUL =================
+// 1) Flash step: only the start of a dash is untouchable. Dash right as a hit lands and you flash-step behind the
+//    attacker (time slows, the screen cuts to an inverted manga panel, your next hits crit). Late dashes get hit.
+// 2) Commitment: you move slower while swinging, so you cannot attack and kite at full speed.
+// 3) Bosses: hit hard, keep pressure on, chain melee strings, read dashes, and blast you away if you stand in their
+//    face holding attack. Openings are short and earned. Every boss also gets a kind-specific string of its own.
+// 4) Spiritual pressure: a boss's arrival weighs on the screen and drops lesser enemies to their knees (visual).
+// 5) Impact frames: inverted panels with speed lines on flash steps, phase changes, boss and elite kills, ultimates.
+
+const FLASH_WIN = 0.2;
+// ---------- dash: early window only ----------
+{ const dg = dodge; dodge = function () { const p = E && E.p; const had = p && p.dodgeCh; dg(); if (p && p.dodgeT > 0 && had !== p.dodgeCh) { p.iframe = Math.min(p.iframe, 0.02); p.dashSeen = (p.dashSeen || []).filter(t => E.t - t < 1.6); p.dashSeen.push(E.t); } }; }
+{ const hp = hurtPlayer; hurtPlayer = function (d, src, srcPos, o = {}) { const p = E && E.p; if (!p) return hp(d, src, srcPos, o);
+  if (p.dodgeT > 0 && p.dodgeStart != null && E.t - p.dodgeStart >= FLASH_WIN + (E.m.parryWindow || 0)) { const keep = p.dodgeT; p.dodgeT = 0; const r = hp(d, src, srcPos, o); if (E && E.p) E.p.dodgeT = keep; return r; }
+  return hp(d, src, srcPos, o); }; }
+// perfect dash -> flash step behind the attacker
+{ const pd = perfectDodge; perfectDodge = function (src, o) { const p = E.p, refund = !p.lastFlashT || E.t - p.lastFlashT > 1.2; const ch = p.dodgeCh; pd(src, o); if (!refund) p.dodgeCh = ch; p.lastFlashT = E.t;
+  const sx = p.x, sy = p.y;
+  if (src && src.hp > 0 && !(o && o.proj) && dist(src, p) < 320) { const a = Math.atan2(src.y - p.y, src.x - p.x); p.x = clamp(src.x + Math.cos(a) * (src.r + 24), 30, WW - 30); p.y = clamp(src.y + Math.sin(a) * (src.r + 24), 30, WH - 30); collideCircle(p, p.r); p.face = a + Math.PI; p.dodgeT = 0; }
+  for (let i = 0; i <= 6; i++) (p.ghosts = p.ghosts || []).push({ x: lerp(sx, p.x, i / 6), y: lerp(sy, p.y, i / 6), t: 0.3 + i * 0.03, face: p.face });
+  fxLine(sx, sy, p.x, p.y, '#e8fbff', 3, 0.22); fxText(p.x, p.y - 40, 'FLASH STEP', '#bff4ff', true);
+  impactFrame(p.x, p.y, '#bff4ff', 0.14); E.hitStop = Math.max(E.hitStop, 0.08); }; }
+
+// ---------- impact frames (manga panel) ----------
+function impactFrame(x, y, col, dur = 0.16) { if (!E || reduced() || (E.impact && E.impact.t > 0.05) || (E.lastImpact && E.t - E.lastImpact < 0.5)) return; E.lastImpact = E.t; E.impact = { x, y, col, t: dur, max: dur, seed: Math.random() * 6 }; }
+function drawImpact(x, vw, vh) { const I = E.impact; if (!I) return; I.t -= Math.min(0.05, E.lastDt || 0.016) * (E.hitStop > 0 ? 0.6 : 1); if (I.t <= 0) { E.impact = null; return; }
+  const k = I.t / I.max, zs = E.scale * (1 + (E.zoomP || 0)) / E.dpr, px = (I.x - E.cam.x) * zs + vw / 2, py = (I.y - E.cam.y) * zs + vh / 2;
+  x.save(); x.globalCompositeOperation = 'difference'; x.fillStyle = `rgba(255,255,255,${k > 0.35 ? 1 : k / 0.35})`; x.fillRect(0, 0, vw, vh); x.globalCompositeOperation = 'source-over';
+  // speed lines toward the focus
+  x.fillStyle = `rgba(0,0,0,${0.85 * k})`; const R = Math.hypot(vw, vh);
+  for (let i = 0; i < 46; i++) { const a = I.seed + i * 0.1366 + Math.sin(i * 7.1) * 0.05, w = 0.008 + (i % 3) * 0.006, r0 = 70 + (i * 37 % 60); x.beginPath(); x.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); x.lineTo(px + Math.cos(a - w) * R, py + Math.sin(a - w) * R); x.lineTo(px + Math.cos(a + w) * R, py + Math.sin(a + w) * R); x.closePath(); x.fill(); }
+  // panel border cut
+  x.strokeStyle = `rgba(0,0,0,${k})`; x.lineWidth = 7; x.beginPath(); x.moveTo(-10, vh * 0.18); x.lineTo(vw + 10, vh * 0.1); x.moveTo(-10, vh * 0.86); x.lineTo(vw + 10, vh * 0.94); x.stroke();
+  x.restore(); }
+{ const df = drawForeground; drawForeground = function (x, E, vw, vh) { df(x, E, vw, vh); if (E && E.cfg.room !== 'hub') { drawPressure(x, vw, vh); drawImpact(x, vw, vh); } }; }
+{ const pc = bossPhaseChange; bossPhaseChange = function (b) { pc(b); impactFrame(b.x, b.y, b.col2, 0.22); }; }
+{ const od = onBossDown; onBossDown = function (b) { od(b); impactFrame(b.x, b.y, '#ffffff', 0.26); E.hitStop = Math.max(E.hitStop, 0.18); }; }
+{ const ke = killEnemy; killEnemy = function (e) { ke(e); if (e && e.elite && !e.boss && E) { impactFrame(e.x, e.y, '#ffffff', 0.12); E.hitStop = Math.max(E.hitStop, 0.07); } }; }
+{ const ul = ultimate; ultimate = function () { const p = E && E.p, before = p && p.ult; ul(); if (p && before >= 100 && p.ult < 100) { impactFrame(p.x, p.y, '#ffffff', 0.2); E.hitStop = Math.max(E.hitStop, 0.12); } }; }
+// heavier hits: finishers and crits stop time a little longer and shove harder
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { const d = he(e, base, kind, o); if (d && E && !o.dot && kind === 'melee') { const fin = E.p.combo === 0 && E.p.swing >= 1.4; if (fin || E._crit) { E.hitStop = Math.max(E.hitStop, fin ? 0.07 : 0.05); if (!e.boss) { const a = Math.atan2(e.y - E.p.y, e.x - E.p.x); e.x += Math.cos(a) * (fin ? 14 : 8); e.y += Math.sin(a) * (fin ? 14 : 8); } } } return d; }; }
+
+// ---------- spiritual pressure (visual) ----------
+{ const sb = spawnBoss; spawnBoss = function (id, extra) { const r = sb(id, extra); if (E) { E.pressure = { t: 0, col: BOSSES[id].col2 === '#111111' ? '#ffffff' : BOSSES[id].col2 };
+    for (const e of E.enemies) if (!e.boss && e.hp > 0) { e.st.slow = 2.5; fxText(e.x, e.y - e.r - 10, '…', '#ffffff'); } setTimeout(() => E && E.boss && impactFrame(E.boss.x, E.boss.y, E.pressure ? E.pressure.col : '#fff', 0.2), 400); } return r; }; }
+function drawPressure(x, vw, vh) { const P2 = E.pressure; if (!P2 || !E.boss || E.boss.hp <= 0) return; P2.t += E.lastDt || 0.016;
+  const b = E.boss, rage = b.phase === 2 ? 1.6 : b.phase === 1 ? 1.25 : 1, beat = (Math.sin(P2.t * 2.2) * 0.5 + 0.5), a = (0.1 + beat * 0.08) * rage * (b.state === 'wind' ? 1.4 : 1);
+  const g = x.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.25, vw / 2, vh / 2, Math.max(vw, vh) * 0.7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, hexA(P2.col, Math.min(0.4, a))); x.fillStyle = g; x.fillRect(0, 0, vw, vh);
+  // heavy motes pressed downward
+  x.fillStyle = hexA(P2.col, 0.35); for (let i = 0; i < 18; i++) { const sx = (i * 97.3 + Math.sin(i) * 40) % vw, sy = (P2.t * (90 + i * 9) * rage + i * 61) % vh; x.fillRect(sx, sy, 1.5, 7 + rage * 3); } }
+
+// ---------- commitment: slower while swinging ----------
+// (applied in the engine's movement step through E.p.swingSlow)
+{ const st = step; step = function (dt) { if (E && E.p) E.p.swingSlow = E.p.swingT > 0 || (E.btn && E.btn.atk && E.p.atkCd > 0) ? 0.6 : 1; return st(dt); }; }
+
+// ---------- bosses ----------
+// harder-hitting, more aggressive, shorter openings
+const BOSS_DMG2 = [24, 30, 36, 44, 54];
+// per-boss trims from bot runs (skilled bot should win often, the dash-and-hold bot never)
+const BOSS_TUNE2 = { iren: { dmg: 0.72 }, gorgath: { dmg: 0.58 }, ilse: { dmg: 0.56 }, kael: { dmg: 0.8, hp: 0.55 }, sen: { dmg: 1.15 }, madame: { dmg: 0.95 }, gnash: { dmg: 1.1 }, marrowmaw: { dmg: 1.0 } };
+{ const bt = bossTarget; bossTarget = function (id) { const T = bt(id), a = bossAct(id), t2 = BOSS_TUNE2[id] || {}; T.dmg = T.dmg / BOSS_DMG[a] * BOSS_DMG2[a] * (t2.dmg || 1); T.hp *= t2.hp || 1; return T; }; }
+for (const k in PUNISH) PUNISH[k] *= 0.6;
+// kind-specific melee strings: short tells, tracking between hits, so they cannot be dashed through blindly
+const STRINGS = {
+  sword: [{ k: 'cut', w: 0.32, len: 150, wd: 46 }, { k: 'cut', w: 0.22, len: 150, wd: 46, turn: 0.6 }, { k: 'thrust', w: 0.45, len: 260, wd: 30 }],
+  beast: [{ k: 'pounce', w: 0.38, r: 70 }, { k: 'pounce', w: 0.28, r: 70 }, { k: 'pounce', w: 0.5, r: 95 }],
+  giant: [{ k: 'stomp', w: 0.55, r: 120 }, { k: 'stomp', w: 0.45, r: 150, delay2: true }],
+  caster: [{ k: 'burst', w: 0.5, r: 60, n: 3 }, { k: 'burst', w: 0.4, r: 60, n: 4, lead: true }],
+  archer: [{ k: 'volley', w: 0.4, n: 5 }, { k: 'snipe', w: 0.6 }],
+  collector: [{ k: 'cut', w: 0.35, len: 130, wd: 60 }, { k: 'stomp', w: 0.45, r: 110 }],
+};
+function bossString(b, i) { const S = STRINGS[b.kind] || STRINGS.sword, s = S[i]; if (!s) return 0; const p = E.p, T = tele(), dmg = b.dmg, col = '#ff3b5c';
+  // lead the target a little on later hits, and aim where a fresh dash ended
+  const dashRead = p.dashSeen && p.dashSeen.length && E.t - p.dashSeen[p.dashSeen.length - 1] < 0.6;
+  const tx = p.x + (s.lead || dashRead ? (p.dodgeDir ? p.dodgeDir.x * 60 : 0) : 0), ty = p.y + (s.lead || dashRead ? (p.dodgeDir ? p.dodgeDir.y * 60 : 0) : 0), a = Math.atan2(ty - b.y, tx - b.x);
+  const w = s.w * T * (b.enraged ? 0.85 : 1);
+  switch (s.k) {
+    case 'cut': { const d = Math.min(70, Math.max(0, dist(p, b) - 60)); b.x += Math.cos(a) * d; b.y += Math.sin(a) * d; E.zones.push({ kind: 'line', x: b.x, y: b.y, ang: a + (s.turn ? rand(-0.15, 0.15) : 0), len: s.len, w: s.wd, delay: w, d0: w, dmg, from: 'e', col, src: b }); break; }
+    case 'thrust': E.zones.push({ kind: 'line', x: b.x, y: b.y, ang: a, len: s.len, w: s.wd, delay: w, d0: w, dmg: dmg * 1.3, from: 'e', col, src: b }); setTimeout(() => { if (!E || b.hp <= 0) return; b.x = clamp(b.x + Math.cos(a) * s.len * 0.8, 40, WW - 40); b.y = clamp(b.y + Math.sin(a) * s.len * 0.8, 40, WH - 40); }, w * 1000); break;
+    case 'pounce': { const L = Math.min(240, dist({ x: tx, y: ty }, b)); setTimeout(() => { if (!E || b.hp <= 0) return; b.x = clamp(b.x + Math.cos(a) * L, 40, WW - 40); b.y = clamp(b.y + Math.sin(a) * L, 40, WH - 40); }, w * 1000); E.zones.push({ kind: 'circle', x: clamp(b.x + Math.cos(a) * L, 40, WW - 40), y: clamp(b.y + Math.sin(a) * L, 40, WH - 40), r: s.r, delay: w, d0: w, dmg, from: 'e', col, src: b }); break; }
+    case 'stomp': E.zones.push({ kind: 'circle', x: b.x, y: b.y, r: s.r, delay: w, d0: w, dmg: dmg * 1.2, from: 'e', col, src: b }); if (s.delay2) E.zones.push({ kind: 'circle', x: b.x, y: b.y, r: s.r * 1.8, delay: w + 0.35, d0: w + 0.35, dmg: dmg * 0.8, from: 'e', col, src: b }); break;
+    case 'burst': for (let j = 0; j < s.n; j++) { const rr = j === 0 ? 0 : rand(40, 110), aa = rand(0, 6.28), dl = w + j * 0.12; E.zones.push({ kind: 'circle', x: clamp(tx + Math.cos(aa) * rr, 40, WW - 40), y: clamp(ty + Math.sin(aa) * rr, 40, WH - 40), r: s.r, delay: dl, d0: dl, dmg: dmg * 0.9, from: 'e', col, src: b }); } break;
+    case 'volley': setTimeout(() => E && b.hp > 0 && bossFan(b, s.n, 0.7, 330), w * 1000); E.fx.push({ ring: true, x: b.x, y: b.y, r0: b.r, r: b.r + 16, col, life: w, max: w, w: 3 }); break;
+    case 'snipe': E.zones.push({ kind: 'line', x: b.x, y: b.y, ang: a, len: 900, w: 16, delay: w, d0: w, dmg: dmg * 1.4, from: 'e', col, src: b }); break;
+  }
+  return w + 0.12; }
+// the string runs as its own move between the boss's signature moves
+{ const sm = startMove; startMove = function (b, mv) { if (mv !== 'string') return sm(b, mv); b.lastWasChain = false; b.state = 'move'; let i = 0, t = 0.05; b.mt = 99;
+    b.mtick = dt => { t -= dt; if (t > 0) return; const n = (STRINGS[b.kind] || STRINGS.sword).length + (b.phase >= 1 ? 0 : -1); if (i >= Math.max(2, n)) { b.mt = 0; return; } t = bossString(b, i % (STRINGS[b.kind] || STRINGS.sword).length); i++; }; }; }
+// interleave the string with the signature moves and keep up the pressure
+{ const nm = bossNextMove; bossNextMove = function (b) { b.sinceStr = (b.sinceStr || 0) + 1; if (b.sinceStr >= (b.phase === 0 ? 2 : 1) && BOSSES[b.bid].kind !== 'caster' || b.sinceStr >= 3) { b.sinceStr = 0; return 'string'; } return nm(b); }; }
+MOVE_N.string = ''; PUNISH.string = 0.45;
+// a dash read: right after a dash, an idle boss punishes where you landed
+// a pressure burst: stand in its face and keep hitting, and it blasts you away
+{ const bs = bossStep; bossStep = function (b, dt, spdMul) { const p = E.p;
+  b.hitLog = (b.hitLog || []).filter(t => E.t - t < 1.6);
+  if (b.state === 'idle' || b.state === 'move') {
+    if (!b.burstCd || E.t > b.burstCd) { if (b.hitLog.length >= 7 && dist(p, b) < b.r + 90) { b.burstCd = E.t + 4; b.hitLog = []; const T = tele(), w = 0.32 * T; E.zones.push({ kind: 'circle', x: b.x, y: b.y, r: b.r + 95, delay: w, d0: w, dmg: b.dmg * 1.1, from: 'e', col: '#ffffff', src: b, follow: b, burst: true }); fxText(b.x, b.y - b.r * 1.7, 'PRESSURE!', '#ffffff', true); } }
+    if (b.state === 'idle' && p.dashSeen && p.dashSeen.length >= 2 && E.t - p.dashSeen[p.dashSeen.length - 1] < 0.25 && (!b.readCd || E.t > b.readCd)) { b.readCd = E.t + 2.6 - b.phase * 0.5; const T = tele(), w = 0.42 * T; E.zones.push({ kind: 'circle', x: p.x + (p.dodgeDir ? p.dodgeDir.x * 50 : 0), y: p.y + (p.dodgeDir ? p.dodgeDir.y * 50 : 0), r: 72, delay: w, d0: w, dmg: b.dmg, from: 'e', col: '#ff3b5c', src: b }); }
+  }
+  const r = bs(b, dt, spdMul);
+  // stay close: idle bosses press in instead of hovering at range (archers and casters keep some distance)
+  if (b.state === 'idle') { const far = b.kind === 'archer' || b.kind === 'caster' ? 190 : 70, d = dist(p, b); if (d > far) { const a = Math.atan2(p.y - b.y, p.x - b.x), sp = b.spd * spdMul * (b.enraged ? 1.3 : 1.05); b.x += Math.cos(a) * sp * 0.5 * dt; b.y += Math.sin(a) * sp * 0.5 * dt; } b.stT = Math.min(b.stT, 0.55 - b.phase * 0.12); }
+  return r; }; }
+{ const he = hitEnemy; hitEnemy = function (e, base, kind, o = {}) { const d = he(e, base, kind, o); if (d && e && e.boss && !o.dot && E) (e.hitLog = e.hitLog || []).push(E.t); return d; }; }
+
+// ---------- controls hint bar: only in the first tutorial room unless switched on ----------
+{ const kb = buildKbBar; buildKbBar = function () { kb(); const show = (E && E.cfg && E.cfg.room === 'intro') || SV.settings.showKeys; const b = document.getElementById('kbBar'); if (b && !show) b.remove(); document.body.classList.toggle('nohints', !show); }; }
+{ const hs = hubSettings; hubSettings = function (b) { hs(b); const S = SV.settings; const div = document.createElement('div'); div.className = 'opt';
+  div.innerHTML = `<label>Controls hints</label><div class="chips"><button class="chip ${!S.showKeys ? 'on' : ''}" data-sk="0">Hidden</button><button class="chip ${S.showKeys ? 'on' : ''}" data-sk="1">Shown</button></div>`;
+  const first = b.querySelector('.opt'); if (first) first.after(div); else b.prepend(div);
+  div.querySelectorAll('[data-sk]').forEach(c => c.onclick = () => { S.showKeys = c.dataset.sk === '1'; save(); openStation('settings'); }); }; }
+// ================= BOSS RELEASES =================
+// In the final phase every boss calls out its release command, the screen cuts to an impact frame, and it unleashes a
+// signature attack built for that boss alone. It returns to that attack throughout the final phase.
+// Patterns are enemy telegraph zones, so they stay readable: every one has a gap or a safe moment to find.
+const RZ = {
+  // n blade lines out from the boss, fired one after another around the circle
+  star(b, o) { const n = o.n || 8, a0 = Math.atan2(E.p.y - b.y, E.p.x - b.x) + (o.off || 0); for (let i = 0; i < n; i++) { const dl = (o.w || 0.7) + i * (o.step || 0.08); E.zones.push({ kind: 'line', x: b.x, y: b.y, ang: a0 + i * 6.283 / n * (o.dir || 1), len: o.len || 700, w: o.wd || 26, delay: dl, d0: dl, dmg: b.dmg * (o.m || 0.9), from: 'e', col: o.col || b.col2, src: b }); } return (o.w || 0.7) + n * (o.step || 0.08); },
+  // circles that spiral in on the player
+  spiral(b, o) { const n = o.n || 10, p = E.p; for (let i = 0; i < n; i++) { const a = i * 0.9 + (o.off || 0), r = (o.r0 || 260) * (1 - i / n), dl = (o.w || 0.6) + i * (o.step || 0.11); E.zones.push({ kind: 'circle', x: clamp(p.x + Math.cos(a) * r, 40, WW - 40), y: clamp(p.y + Math.sin(a) * r, 40, WH - 40), r: o.r || 56, delay: dl, d0: dl, dmg: b.dmg * (o.m || 0.8), from: 'e', col: o.col || b.col2, src: b }); } return (o.w || 0.6) + n * (o.step || 0.11); },
+  // jaws: two bands snap shut over the player, then the middle
+  bite(b, o) { const p = E.p, a = Math.atan2(p.y - b.y, p.x - b.x), nx = -Math.sin(a), ny = Math.cos(a), w = o.w || 0.8;
+    for (const s of [-1, 1]) E.zones.push({ kind: 'line', x: p.x - Math.cos(a) * 300 + nx * s * 70, y: p.y - Math.sin(a) * 300 + ny * s * 70, ang: a, len: 600, w: 60, delay: w, d0: w, dmg: b.dmg, from: 'e', col: o.col || b.col2, src: b });
+    E.zones.push({ kind: 'line', x: p.x - Math.cos(a) * 300, y: p.y - Math.sin(a) * 300, ang: a, len: 600, w: 70, delay: w + 0.45, d0: w + 0.45, dmg: b.dmg * 1.2, from: 'e', col: o.col || b.col2, src: b }); return w + 0.6; },
+  // parallel lines across the arena with one gap
+  grid(b, o) { const vert = o.axis === 'v', N = o.n || 9, span = vert ? WW : WH, gap = randi(1, N - 2), w = o.w || 0.9; for (let i = 0; i < N; i++) { if (i === gap) continue; const c = (i + 0.5) / N * span; E.zones.push(vert ? { kind: 'line', x: c, y: -20, ang: Math.PI / 2, len: WH + 40, w: span / N * 0.8, delay: w, d0: w, dmg: b.dmg * (o.m || 0.9), from: 'e', col: o.col || b.col2, src: b } : { kind: 'line', x: -20, y: c, ang: 0, len: WW + 40, w: span / N * 0.8, delay: w, d0: w, dmg: b.dmg * (o.m || 0.9), from: 'e', col: o.col || b.col2, src: b }); } return w + 0.2; },
+  // a cage of strikes around the player with one opening, then the centre
+  cage(b, o) { const p = E.p, n = o.n || 10, R = o.R || 120, gap = randi(0, n - 1), w = o.w || 0.75; for (let i = 0; i < n; i++) { if (i === gap) continue; const a = i * 6.283 / n; E.zones.push({ kind: 'circle', x: clamp(p.x + Math.cos(a) * R, 40, WW - 40), y: clamp(p.y + Math.sin(a) * R, 40, WH - 40), r: o.r || 44, delay: w, d0: w, dmg: b.dmg * 0.8, from: 'e', col: o.col || b.col2, src: b }); }
+    E.zones.push({ kind: 'circle', x: p.x, y: p.y, r: R * 0.85, delay: w + 0.5, d0: w + 0.5, dmg: b.dmg * 1.3, from: 'e', col: o.col || b.col2, src: b }); return w + 0.6; },
+  // strikes that land where the player is, one after another
+  chase(b, o) { const n = o.n || 5; for (let i = 0; i < n; i++) setTimeout(() => { if (!E || b.hp <= 0) return; const w = o.w || 0.45; E.zones.push({ kind: 'circle', x: E.p.x, y: E.p.y, r: o.r || 62, delay: w, d0: w, dmg: b.dmg * (o.m || 0.85), from: 'e', col: o.col || b.col2, src: b }); }, i * (o.step || 380)); return n * (o.step || 380) / 1000 + 0.5; },
+  // a plus, then an X, centred on the player
+  cross(b, o) { const p = E.p, w = o.w || 0.7; for (let k = 0; k < 2; k++) for (let i = 0; i < 2; i++) { const a = i * Math.PI / 2 + k * Math.PI / 4, dl = w + k * 0.55; E.zones.push({ kind: 'line', x: p.x - Math.cos(a) * 700, y: p.y - Math.sin(a) * 700, ang: a, len: 1400, w: o.wd || 40, delay: dl, d0: dl, dmg: b.dmg, from: 'e', col: o.col || b.col2, src: b }); } return w + 0.8; },
+  // expanding rings with a beat between them
+  rings(b, o) { const n = o.n || 3; for (let i = 0; i < n; i++) setTimeout(() => { if (!E || b.hp <= 0) return; E.zones.push({ kind: 'wave', x: b.x, y: b.y, rad: b.r, spd: o.spd || 240, w: 16, max: 700, dmg: b.dmg * 0.8, from: 'e', col: o.col || b.col2, hitDone: false }); }, i * (o.step || 650)); return n * (o.step || 650) / 1000 + 0.6; },
+  // a storm of strikes scattered around the player
+  storm(b, o) { const n = o.n || 12, p = E.p; for (let i = 0; i < n; i++) { const dl = (o.w || 0.7) + i * (o.step || 0.07), a = rand(0, 6.28), r = rand(0, o.R || 220); E.zones.push({ kind: 'circle', x: clamp(p.x + Math.cos(a) * r, 40, WW - 40), y: clamp(p.y + Math.sin(a) * r, 40, WH - 40), r: o.r || 46, delay: dl, d0: dl, dmg: b.dmg * 0.75, from: 'e', col: o.col || b.col2, src: b, meteor: true }); } return (o.w || 0.7) + n * (o.step || 0.07) + 0.3; },
+  // the boss blinks next to the player and cuts, several times
+  blink(b, o) { const n = o.n || 4; for (let i = 0; i < n; i++) setTimeout(() => { if (!E || b.hp <= 0) return; const p = E.p, a = rand(0, 6.28); b.x = clamp(p.x + Math.cos(a) * 120, 40, WW - 40); b.y = clamp(p.y + Math.sin(a) * 120, 40, WH - 40); fxBurst(b.x, b.y, b.col2, 10); const aa = Math.atan2(p.y - b.y, p.x - b.x), w = o.w || 0.38; E.zones.push({ kind: 'line', x: b.x, y: b.y, ang: aa, len: 300, w: 44, delay: w, d0: w, dmg: b.dmg, from: 'e', col: o.col || b.col2, src: b }); }, i * (o.step || 620)); return n * (o.step || 620) / 1000 + 0.5; },
+};
+// release command, release name, and the sequence of patterns [pattern, options, start time]
+const RELEASES = {
+  gorrow: { cmd: 'Howl, Kurogane.', n: 'Hundred-Fang Ring', seq: [['star', { n: 10, step: 0.07 }, 0], ['star', { n: 10, step: 0.07, off: 0.31, dir: -1 }, 1.3], ['blink', { n: 3 }, 2.6]] },
+  iren: { cmd: 'Burn low, Hyakutōrō.', n: 'Hundred Lanterns', seq: [['spiral', { n: 12, r: 50 }, 0], ['spiral', { n: 12, r: 50, off: 3.1 }, 1.6], ['storm', { n: 8, R: 160 }, 3.0]] },
+  sen: { cmd: 'Scatter, Senbon.', n: 'Thousand Petal Storm', seq: [['chase', { n: 7, step: 300, r: 54 }, 0], ['star', { n: 12, step: 0.05, wd: 18 }, 2.3]] },
+  gnash: { cmd: '*a howl that splits the sand*', n: 'The Great Jaw', seq: [['bite', {}, 0], ['bite', { w: 0.6 }, 1.5], ['chase', { n: 3, r: 80, m: 1 }, 3.0]] },
+  gorgath: { cmd: '*the whole desert drops away*', n: 'Sinking Sea', seq: [['rings', { n: 3, spd: 200 }, 0], ['chase', { n: 4, r: 90, step: 500, m: 1.1 }, 1.0]] },
+  marrowmaw: { cmd: '*the ribs creak wide open*', n: 'Bone Cage', seq: [['cage', { n: 12, R: 130 }, 0], ['cage', { n: 10, R: 100, w: 0.6 }, 1.6]] },
+  ilse: { cmd: 'Draw, Tenkyū.', n: 'Heaven-Bow Volley', seq: [['grid', { axis: 'v', n: 9 }, 0], ['grid', { axis: 'h', n: 13 }, 1.4], ['star', { n: 6, wd: 16, step: 0.12 }, 2.7]] },
+  kael: { cmd: 'Melt, Shakunetsu.', n: 'Molten Forge', seq: [['rings', { n: 4, spd: 220, step: 520 }, 0], ['storm', { n: 10, R: 200 }, 1.6]] },
+  vex: { cmd: 'Mine. All of it.', n: 'Grand Collection', seq: [['cage', { n: 14, R: 150, r: 40 }, 0], ['storm', { n: 14, R: 260, step: 0.05 }, 1.5]] },
+  madame: { cmd: 'Close the shutters, Yomise.', n: 'Closing Time', seq: [['cross', { wd: 46 }, 0], ['chase', { n: 4, step: 420 }, 1.6]] },
+  saye: { cmd: 'Freeze, Hyōmon.', n: 'Frozen Gate', seq: [['grid', { axis: 'h', n: 11, col: '#bfefff' }, 0], ['cage', { n: 12, R: 120, col: '#bfefff' }, 1.4]] },
+  seraphine: { cmd: 'Dance, Ayatsuri.', n: 'String Theatre', seq: [['cross', { wd: 30 }, 0], ['cross', { wd: 30 }, 1.5], ['spiral', { n: 8 }, 3.0]] },
+  morrow: { cmd: 'Seal, Fūin-sho.', n: 'Forbidden Index', seq: [['grid', { axis: 'v', n: 11 }, 0], ['spiral', { n: 14, r: 44 }, 1.3]] },
+  elder: { cmd: '...FALL...', n: 'Canopy Collapse', seq: [['storm', { n: 18, R: 300, r: 60, step: 0.06 }, 0], ['rings', { n: 2 }, 1.8]] },
+  vesper: { cmd: 'Eclipse, Tsukikage.', n: 'Moonless Waltz', seq: [['blink', { n: 5, step: 520 }, 0], ['star', { n: 12, step: 0.05 }, 3.0]] },
+  twins: { cmd: 'Crossfire!', n: 'Twin Crossfire', seq: [['grid', { axis: 'v', n: 9 }, 0], ['grid', { axis: 'h', n: 13 }, 0.8], ['cross', {}, 2.0]] },
+  auren: { cmd: 'Judge them, Kōrin.', n: 'Radiant Judgement', seq: [['cross', { wd: 50, col: '#fff4c4' }, 0], ['storm', { n: 12, col: '#fff4c4' }, 1.6]] },
+  choir: { cmd: '...', n: 'Choir of Silence', seq: [['star', { n: 4, step: 0, wd: 40, col: '#ffffff' }, 0], ['star', { n: 4, step: 0, wd: 40, off: 0.785, col: '#ffffff' }, 1.0], ['rings', { n: 3, col: '#ffffff' }, 2.0]] },
+  tallow: { cmd: 'Wind down, Tokeiza.', n: 'Final Hour', seq: [['star', { n: 12, step: 0.18, wd: 22, len: 800 }, 0], ['chase', { n: 4 }, 2.6]] },
+  ratchet: { cmd: 'MAXIMUM OUTPUT!', n: 'Scrap Avalanche', seq: [['storm', { n: 16, R: 280 }, 0], ['bite', {}, 1.8]] },
+  crane: { cmd: 'Build, Sekitō.', n: 'Stone Tower', seq: [['cage', { n: 14, R: 140 }, 0], ['grid', { axis: 'h', n: 11 }, 1.6]] },
+};
+// default for any boss without a bespoke entry: a pattern pair chosen by its kind
+const KIND_REL = { sword: [['star', { n: 8 }, 0], ['blink', { n: 3 }, 1.4]], beast: [['bite', {}, 0], ['chase', { n: 4 }, 1.4]], giant: [['rings', { n: 3 }, 0], ['storm', { n: 12 }, 1.4]], caster: [['spiral', { n: 10 }, 0], ['cross', {}, 1.6]], archer: [['grid', { axis: 'v', n: 9 }, 0], ['star', { n: 6 }, 1.4]], collector: [['cage', { n: 12 }, 0], ['storm', { n: 10 }, 1.5]] };
+function bossRelease(b) {
+  const R0 = RELEASES[b.bid], seq = R0 ? R0.seq : (KIND_REL[b.kind] || KIND_REL.sword), name = R0 ? R0.n : 'Release';
+  b.state = 'move'; b.curMv = 'release'; b.mtick = null; let end = 0;
+  for (const [k, o, at] of seq) { if (at === 0) end = Math.max(end, RZ[k](b, o)); else setTimeout(() => { if (E && b.hp > 0) RZ[k](b, o); }, at * 1000), end = Math.max(end, at + 1.6); }
+  b.mt = end + 0.3; b.callout = { t: 2.2, n: name };
+  if (!b.released) { b.released = true; const p = E.p; impactFrame(b.x, b.y, b.col2, 0.24); E.hitStop = Math.max(E.hitStop, 0.14); fxText(b.x, b.y - b.r * 2.2, R0 ? R0.cmd : '', '#ffffff', true); }
+}
+PUNISH.release = 1.0; MOVE_N.release = '';
+// in the final phase: release right away, then again every 13 seconds
+{ const bs = bossStep; bossStep = function (b, dt, spdMul) { if (b.phase === 2 && b.state === 'idle' && b.hp > 0 && (!b.relAt || E.t > b.relAt)) { b.relAt = E.t + 13 - (b.enraged ? 2 : 0); bossRelease(b); return; } return bs(b, dt, spdMul); }; }
+// the phase-change cinematic speaks the release command
+{ const pc = bossPhaseChange; bossPhaseChange = function (b) { pc(b); const R0 = RELEASES[b.bid]; if (b.phase === 2 && R0 && E.cine) { E.cine.line = R0.cmd; E.cine.sub = 'RELEASE · ' + R0.n.toUpperCase(); } b.relAt = E.t + 2.4; }; }
+// ================= ONBOARDING: systems open one at a time =================
+// A new soul starts with the Gate, the Practice Yard, the Mirror Pool and the Registry. Everything else opens at early
+// milestones (all of it by the third expedition, never behind a grind), each with a short card saying what it is for.
+const UNLOCKS = {
+  status: { at: s => s.runs >= 1, req: 'after your first expedition', d: 'Your mentor turns Shards into permanent strength. Every expedition, win or lose, earns Shards to spend here.' },
+  shop: { at: s => s.runs >= 1, req: 'after your first expedition', d: 'Spend Coins on cosmetics, consumables and gear between expeditions.' },
+  skills: { at: s => s.runs >= 2 || s.bossKills >= 1, req: 'after a boss kill or two expeditions', d: 'Your skill tree. Pick a branch to shape how your race fights. Points come from Soul Levels.' },
+  gear: { at: s => s.runs >= 2 || s.bossKills >= 1, req: 'after a boss kill or two expeditions', d: 'Equip the weapons and relics you find. Gear stays with you between expeditions.' },
+  chest: { at: s => s.runs >= 2 || s.bossKills >= 1, req: 'after a boss kill or two expeditions', d: 'Bosses drop Spirit Chests. Open them here for gear and cosmetics.' },
+  codex: { at: s => s.runs >= 2 || s.bossKills >= 1, req: 'after a boss kill or two expeditions', d: 'Lore fragments you find are kept here: the history of the Veil and the people in it.' },
+  power: { at: s => s.runs >= 3 || s.bossKills >= 1, req: 'after a boss kill or three expeditions', d: 'Awaken your power: your release, your forms, and what your race becomes.' },
+  forge: { at: s => s.runs >= 3 || s.bossKills >= 2, req: 'after three expeditions', d: 'Strengthen gear you own with Shards.' },
+  hall: { at: s => s.runs >= 3 || s.bossKills >= 2, req: 'after three expeditions', d: 'The factions of the Veil. Side with one for perks, and their story.' },
+  rift: { at: s => s.runs >= 3 || s.bossKills >= 2, req: 'after three expeditions', d: 'Endless waves. See how far you can go.' },
+  records: { at: s => s.runs >= 1, req: 'after your first expedition', d: 'Your records, achievements and best runs.' },
+};
+function stOpen(id) { const u = UNLOCKS[id]; if (!u || !P || !P.stats) return true; if (P.unlockAll) return true; return u.at(P.stats); }
+// existing characters who have played a while get everything at once, no cards
+function onbInit() { if (!P || !P.stats) return; if (typeof devOn === 'function' && devOn()) P.unlockAll = true; if (P.onb == null) { P.onb = {}; if (P.stats.runs >= 3 || P.stats.bossKills >= 2) { for (const k in UNLOCKS) P.onb[k] = 1; } } }
+{ const os = openStation; openStation = function (id) { onbInit(); if (!stOpen(id)) { const u = UNLOCKS[id]; toast(`Opens ${u.req}.`); return; } return os(id); }; }
+// locked stations are dim, with a question mark
+{ const ds = drawStation; drawStation = function (x, s, t) { if (P && UNLOCKS[s.id] && !stOpen(s.id)) { x.save(); x.globalAlpha = 0.28; ds(x, s, t); x.restore(); x.save(); x.fillStyle = 'rgba(244,234,214,.85)'; x.font = '700 22px "Cinzel", serif'; x.textAlign = 'center'; x.fillText('?', s.x, s.y - (s.h || 40) - 8); x.restore(); return; } return ds(x, s, t); }; }
+// on returning to the hub, introduce anything that just opened, one card at a time
+function onbNext() { onbInit(); if (!P || !P.onb) return; const k = Object.keys(UNLOCKS).find(k => !P.onb[k] && stOpen(k)); if (!k) return; P.onb[k] = 1; save();
+  const S = STATIONS.find(s => s.id === k), name = S ? S.label : k;
+  setScr(`<div class="eyebrow">Newly opened</div><h1 class="h1">${esc(name)}</h1><p class="lede">${esc(UNLOCKS[k].d)}</p>${btn('onbGo', 'Show me', 'btn-pri wide')}${btn('onbLater', 'Later', 'btn-ghost wide')}`);
+  on('onbGo', () => { $('#scr').hidden = true; if (E) E.paused = false; openStation(k); });
+  on('onbLater', () => { $('#scr').hidden = true; if (E) E.paused = false; setTimeout(onbNext, 250); }); }
+{ const sh = showHub; showHub = function (tab) { const r = sh(tab); setTimeout(() => { if (E && E.cfg && E.cfg.room === 'hub' && !(typeof CUT !== 'undefined' && CUT) && $('#scr').hidden) onbNext(); }, 900); return r; }; }
 // ================= BOOT =================
 (function boot() {
   load();
