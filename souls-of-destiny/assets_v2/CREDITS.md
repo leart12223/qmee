@@ -11,3 +11,14 @@ All files here are **CC0 (public domain)** from OpenGameArt.org, resized and con
 | ruins_bg.png | "Background with ruins" — background_43.png (greyscaled) | https://opengameart.org/content/background-with-ruins |
 
 Rebuild the embedded copy after changing anything here: `python3 tools/embed_assets.py && ./build.sh`.
+
+## Menu art (CC0, OpenGameArt.org)
+
+| File | Source |
+|---|---|
+| ui_parchment.png | "Old parchment paper" — https://opengameart.org/content/old-parchment-paper |
+| ui_rune_circle.png | "Teleport circle sprite sheet" (one frame, white mask) — https://opengameart.org/content/teleport-circle-sprite-sheet |
+| ui_ink_splat.png | "Blood splat" (white mask, tinted in CSS) — https://opengameart.org/content/blood-splat |
+
+## Fonts (SIL Open Font License, via Google Fonts)
+Grenze Gotisch and Grenze (Omnibus-Type), Alegreya Sans (Huerta Tipográfica).
