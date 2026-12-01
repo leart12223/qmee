@@ -11,7 +11,7 @@ for (const st in CREATURES) { const s = CREATURES[st].swarm; if (!s) continue; i
 // offscreen lighting + outline
 const ART = { on: true, q: 2.4, pool: [] };
 function artCanvas(i, w, h) { let c = ART.pool[i]; if (!c) { c = document.createElement('canvas'); ART.pool[i] = c; } if (c.width < w || c.height < h) { c.width = Math.max(c.width, w); c.height = Math.max(c.height, h); } return c; }
-{ const de = drawEnemy; drawEnemy = function (x, e, t) {
+{ const de = drawEnemy; ART.raw = de; drawEnemy = function (x, e, t) {
   if (!ART.on || !E || e.hidden || (SV && SV.settings && SV.settings.lowfx) || ART.auto || (!e.boss && !e.elite && E.enemies.length > 16)) return de(x, e, t);
   const q = ART.q, S = e.r * (e.boss ? 7 : 6.4), w = Math.ceil(S * q), h = Math.ceil(S * 1.15 * q);
   const a = artCanvas(0, w, h), o = artCanvas(1, w, h), ax = a.getContext('2d'), ox = o.getContext('2d');

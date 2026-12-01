@@ -6,7 +6,7 @@ function drawHero(x, X, Y, s, o = {}) {
   x.save(); x.translate(X, Y); x.scale(s, s);
   const cos = ch.cos || {}, cosAura = cos.aura && cosById(cos.aura);
   // aura
-  const auraCol = o.aura || (form ? formColor(ch, form) : cosAura ? cosAura.col : null);
+  const auraCol = o.noAura ? null : (o.aura || (form ? formColor(ch, form) : cosAura ? cosAura.col : null));
   if (auraCol) { const g = x.createRadialGradient(0, -6, 4, 0, -6, 34); g.addColorStop(0, hexA(auraCol, 0.55)); g.addColorStop(1, hexA(auraCol, 0)); x.fillStyle = g; x.beginPath(); x.arc(0, -6, 34 + Math.sin(t * 6) * 2, 0, 7); x.fill(); }
   // shadow
   x.fillStyle = 'rgba(0,0,0,.32)'; x.beginPath(); x.ellipse(0, 12, 13, 5, 0, 0, 7); x.fill();

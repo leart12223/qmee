@@ -905,6 +905,7 @@ function render() {
   // fx
   for (const f of E.fx) {
     const k = f.life / f.max; x.globalAlpha = Math.max(0, k);
+    if (f.draw) { f.draw(x, f, k); x.globalAlpha = 1; continue; }
     if (f.ring) { x.strokeStyle = f.col; x.lineWidth = f.w; x.beginPath(); x.arc(f.x, f.y, lerp(f.r, f.r0, k), 0, 7); x.stroke(); }
     else if (f.arc) { const prog = Math.min(1, (1 - k) * 3), a0 = f.ang - f.a / 2, a1 = a0 + f.a * prog, R0 = f.range * 0.92;
       x.globalAlpha = Math.min(1, k * 1.6); x.fillStyle = f.col; x.beginPath(); const N = 14;
