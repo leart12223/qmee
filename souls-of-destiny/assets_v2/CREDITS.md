@@ -16,9 +16,9 @@ Rebuild the embedded copy after changing anything here: `python3 tools/embed_ass
 
 | File | Source |
 |---|---|
-| ui_parchment.png | "Old parchment paper" — https://opengameart.org/content/old-parchment-paper |
+| ui_parchment.png | "Old parchment paper" — https://opengameart.org/content/old-parchment-paper (currently unused) |
 | ui_rune_circle.png | "Teleport circle sprite sheet" (one frame, white mask) — https://opengameart.org/content/teleport-circle-sprite-sheet |
-| ui_ink_splat.png | "Blood splat" (white mask, tinted in CSS) — https://opengameart.org/content/blood-splat |
+| ui_ink_splat.png | "Blood splat" — https://opengameart.org/content/blood-splat (currently unused) |
 
 ## Fonts (SIL Open Font License, via Google Fonts)
-Grenze Gotisch and Grenze (Omnibus-Type), Alegreya Sans (Huerta Tipográfica).
+Lilita One (Juan Montoreano) and Nunito (Vernon Adams, Cyreal).
