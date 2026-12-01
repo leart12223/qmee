@@ -922,7 +922,7 @@ function render() {
   for (const t of E.texts) { // pop in, drift up, fade; crits are larger, gold and outlined
     const age = (t.max || 1) - t.life, pop = 1 + (t.crit ? 0.75 : t.big ? 0.4 : 0.3) * Math.max(0, 1 - age / 0.13), fade = Math.min(1, t.life / 0.28);
     x.save(); x.translate(t.x, t.y); x.scale(pop, pop); if (t.crit) x.rotate(Math.sin(t.x) * 0.06); x.globalAlpha = fade;
-    x.font = `${t.big ? 800 : 700} ${t.crit ? 17 : t.big ? 14 : 11}px "Lilita One", sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round';
+    x.font = `${t.big ? 800 : 700} ${t.crit ? 17 : t.big ? 14 : 11}px "Cinzel", sans-serif`; x.textAlign = 'center'; x.lineJoin = 'round';
     x.lineWidth = t.crit ? 4.5 : 3; x.strokeStyle = t.crit ? 'rgba(40,10,0,.85)' : 'rgba(0,0,0,.7)'; x.strokeText(t.t, 0, 0);
     if (t.crit) { const g = x.createLinearGradient(0, -12, 0, 4); g.addColorStop(0, '#fff6c9'); g.addColorStop(1, '#ffb52e'); x.fillStyle = g; } else x.fillStyle = t.col;
     x.fillText(t.t, 0, 0); x.restore(); }
@@ -936,7 +936,7 @@ function render() {
     const pg = x.createLinearGradient(px - 40, 0, px + 40, 0); pg.addColorStop(0, hexA(E.flare.col, 0)); pg.addColorStop(0.5, hexA(E.flare.col, 0.75 * k)); pg.addColorStop(1, hexA(E.flare.col, 0)); x.fillStyle = pg; x.fillRect(px - 40 - (1 - k) * 60, 0, 80 + (1 - k) * 120, innerHeight);
     x.strokeStyle = hexA('#ffffff', 0.5 * k); x.lineWidth = 2; for (let i = 0; i < 28; i++) { const a = i * 0.224 + E.t, r0 = 90 + (1 - k) * 200; x.beginPath(); x.moveTo(px + Math.cos(a) * r0, py + Math.sin(a) * r0); x.lineTo(px + Math.cos(a) * (r0 + 160), py + Math.sin(a) * (r0 + 160)); x.stroke(); } }
   if (E.joy.on) { x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 3; x.beginPath(); x.arc(E.joy.ox, E.joy.oy, 52, 0, 7); x.stroke(); x.fillStyle = 'rgba(255,255,255,.3)'; x.beginPath(); x.arc(E.joy.ox + E.joy.x * 52, E.joy.oy + E.joy.y * 52, 22, 0, 7); x.fill(); }
-  else if (!document.body.classList.contains('desk')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Lilita One", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
+  else if (!document.body.classList.contains('desk')) { x.fillStyle = 'rgba(255,255,255,.07)'; x.beginPath(); x.arc(90, innerHeight - 130, 52, 0, 7); x.fill(); x.fillStyle = 'rgba(255,255,255,.35)'; x.font = '600 11px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('MOVE', 90, innerHeight - 126); }
   drawHUD(x);
 }
 function drawPlayer(x) {
@@ -949,7 +949,7 @@ function drawPlayer(x) {
   if (p.form === 'ascend') { const rad = 130 * (1 + E.m.domain); x.strokeStyle = hexA(ELEMENTS[P.blade.element].col, 0.35); x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, rad, 0, 7); x.stroke(); }
   for (let i = 0; i < p.shields; i++) { const a = E.t * 2 + i * 3.14; x.fillStyle = hexA(P.relic.col, 0.8); x.beginPath(); x.arc(p.x + Math.cos(a) * 22, p.y - 4 + Math.sin(a) * 22, 4, 0, 7); x.fill(); }
   drawHero(x, p.x, p.y, HERO_S, { face: p.face, t: E.t, form: p.form, moving: p.moving && p.dodgeT <= 0, hurt: p.hurtT > 0 ? p.hurtT * 4 : 0, lean: p.dodgeT > 0 ? Math.cos(p.face) * 0.35 : 0, swing: p.swingT > 0 ? Math.sin((0.16 - p.swingT) / 0.16 * Math.PI) * 1.1 * p.swing : 0 });
-  if (p.stunT > 0) { x.strokeStyle = '#e8d7a8'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 8, 22, 0, 7); x.stroke(); x.fillStyle = '#e8d7a8'; x.font = '700 10px "Lilita One"'; x.textAlign = 'center'; x.fillText('FROZEN', p.x, p.y - 36); }
+  if (p.stunT > 0) { x.strokeStyle = '#e8d7a8'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y - 8, 22, 0, 7); x.stroke(); x.fillStyle = '#e8d7a8'; x.font = '700 10px "Cinzel"'; x.textAlign = 'center'; x.fillText('FROZEN', p.x, p.y - 36); }
   if (p.devourT > 0) { x.fillStyle = hexA(P.mask.auraCol, 0.4); x.beginPath(); x.arc(p.x, p.y, 26, 0, 7); x.fill(); }
   x.globalAlpha = 1;
 }
@@ -976,7 +976,7 @@ function drawHazard(x, h) {
 }
 function drawZone(x, z) {
   if (z.kind === 'band') { const g = x.createLinearGradient(0, z.y - z.h, 0, z.y + z.h); g.addColorStop(0, hexA(z.col, 0)); g.addColorStop(0.5, hexA(z.col, 0.55)); g.addColorStop(1, hexA(z.col, 0)); x.fillStyle = g; x.fillRect(-40, z.y - z.h, WW + 80, z.h * 2); x.strokeStyle = 'rgba(255,255,255,.6)'; x.lineWidth = 2; x.beginPath(); for (let xx = -40; xx < WW + 40; xx += 20) x.lineTo(xx, z.y + Math.sin(xx * 0.05 + E.t * 8) * 6); x.stroke(); return; }
-  if (z.kind === 'clock') { const k = z.t / z.max, p = E.p; x.strokeStyle = 'rgba(232,215,168,.9)'; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y, 60, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - k)); x.stroke(); x.fillStyle = 'rgba(232,215,168,.12)'; x.beginPath(); x.arc(p.x, p.y, 60, 0, 7); x.fill(); x.fillStyle = '#e8d7a8'; x.font = '700 11px "Lilita One"'; x.textAlign = 'center'; x.fillText('DODGE!', p.x, p.y - 66); return; }
+  if (z.kind === 'clock') { const k = z.t / z.max, p = E.p; x.strokeStyle = 'rgba(232,215,168,.9)'; x.lineWidth = 3; x.beginPath(); x.arc(p.x, p.y, 60, -Math.PI / 2, -Math.PI / 2 + 6.283 * (1 - k)); x.stroke(); x.fillStyle = 'rgba(232,215,168,.12)'; x.beginPath(); x.arc(p.x, p.y, 60, 0, 7); x.fill(); x.fillStyle = '#e8d7a8'; x.font = '700 11px "Cinzel"'; x.textAlign = 'center'; x.fillText('DODGE!', p.x, p.y - 66); return; }
   if (z.kind === 'pullP') { x.strokeStyle = hexA(z.col, 0.5); x.lineWidth = 2; for (let i = 0; i < 3; i++) { x.beginPath(); x.arc(z.x, z.y, ((E.t * 160 + i * 140) % 420), 0, 7); x.stroke(); } return; }
   if (z.kind === 'wave') { x.strokeStyle = hexA(z.col, 0.85); x.lineWidth = z.w; x.beginPath(); x.arc(z.x, z.y, z.rad, 0, 7); x.stroke(); return; }
   if (z.kind === 'field') { x.fillStyle = hexA(z.col, 0.2); x.beginPath(); x.arc(z.x, z.y, z.r, 0, 7); x.fill(); x.strokeStyle = hexA(z.col, 0.6); x.lineWidth = 1.5; x.beginPath(); x.arc(z.x, z.y, z.r, 0, 7); x.stroke(); return; }
@@ -1010,16 +1010,21 @@ function drawProj(x, q) {
 function drawHUD(x) {
   const p = E.p, W = innerWidth, top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) + 10;
   if (E.cfg.room === 'hub') { hubHUD(x, W, top); return; }
-  const bar = (X, Y, w, h, v, col, lbl) => { x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(X, Y, w, h); x.fillStyle = col; x.fillRect(X, Y, w * clamp(v, 0, 1), h); x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 1; x.strokeRect(X + 0.5, Y + 0.5, w - 1, h - 1); if (lbl) { x.font = '700 10px "Lilita One", sans-serif'; x.textAlign = 'left'; x.fillStyle = '#fff'; x.fillText(lbl, X + 5, Y + h - 3); } };
-  bar(12, top, Math.min(220, W * 0.55), 14, p.hp / p.maxHp, '#e8364f', `HP ${Math.ceil(p.hp)}/${p.maxHp}`);
-  bar(12, top + 18, Math.min(170, W * 0.42), 10, p.res / p.resMax, RACES[P.race].resCol, `${RACES[P.race].res} ${Math.round(p.res)}`);
-  if (p.form) bar(12, top + 32, Math.min(170, W * 0.42), 5, p.formT / p.formMax, '#ffffff');
-  x.textAlign = 'right'; x.font = '700 11px "Lilita One", sans-serif'; x.fillStyle = '#ffd36b';
+  // ornate bar: dark slanted backing, gradient fill with a bright edge, thin gold double frame, outlined serif label
+  const bar = (X, Y, w, h, v, col, lbl) => { const k = clamp(v, 0, 1), sl = Math.min(6, h * 0.5), shape = (x0, y0, ww, hh) => { x.beginPath(); x.moveTo(x0 + sl, y0); x.lineTo(x0 + ww, y0); x.lineTo(x0 + ww - sl, y0 + hh); x.lineTo(x0, y0 + hh); x.closePath(); };
+    x.save(); shape(X, Y, w, h); x.fillStyle = 'rgba(6,4,10,.78)'; x.fill(); x.clip();
+    if (k > 0) { const g = x.createLinearGradient(0, Y, 0, Y + h); g.addColorStop(0, shade(col, 0.35)); g.addColorStop(0.5, col); g.addColorStop(1, shade(col, -0.35)); x.fillStyle = g; x.fillRect(X, Y, w * k, h); x.fillStyle = 'rgba(255,255,255,.75)'; x.fillRect(X + w * k - 1.5, Y, 1.5, h); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X, Y, w * k, h * 0.35); }
+    x.restore(); x.lineWidth = 1.2; x.strokeStyle = '#d9b46a'; shape(X - 1.5, Y - 1.5, w + 3, h + 3); x.stroke(); x.strokeStyle = 'rgba(0,0,0,.8)'; x.lineWidth = 1; shape(X + 0.5, Y + 0.5, w - 1, h - 1); x.stroke();
+    if (lbl) { x.font = `700 ${h >= 12 ? 11 : 9}px "Cinzel", serif`; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.85)'; x.strokeText(lbl, X + w / 2, Y + h - (h >= 12 ? 2.5 : 1.5)); x.fillStyle = '#fff'; x.fillText(lbl, X + w / 2, Y + h - (h >= 12 ? 2.5 : 1.5)); } };
+  bar(14, top, Math.min(220, W * 0.55), 15, p.hp / p.maxHp, '#d8283f', `${Math.ceil(p.hp)} / ${p.maxHp}`);
+  bar(14, top + 21, Math.min(170, W * 0.42), 11, p.res / p.resMax, RACES[P.race].resCol, `${RACES[P.race].res} ${Math.round(p.res)}`);
+  if (p.form) bar(14, top + 37, Math.min(170, W * 0.42), 5, p.formT / p.formMax, '#ffffff');
+  x.textAlign = 'right'; x.font = '700 11px "Cinzel", sans-serif'; x.fillStyle = '#ffd36b';
   if (R) x.fillText(`${R.gold} gold`, W - 58, top + 11);
   x.fillStyle = '#c9cfe8'; x.fillText(E.cfg.label || '', W - 58, top + 25);
   if (E.cfg.room === 'endless') { x.fillStyle = '#ff6fd0'; x.fillText(`Wave ${E.wave}`, W - 58, top + 39); }
   const bs = E.bosses.filter(b => b.hp > 0);
-  if (bs.length) { const hp = sum(bs, b => b.hp), mx = sum(E.bosses, b => b.maxHp), w = W - 40; x.textAlign = 'center'; x.font = '800 13px "Lilita One", sans-serif'; x.fillStyle = '#fff'; x.fillText(BOSSES[E.boss.bid].n, W / 2, top + 58); bar(20, top + 63, w, 9, hp / mx, '#ff3b5c'); for (const t of [0.33, 0.66]) { x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(20 + w * t, top + 63, 2, 9); } }
+  if (bs.length) { const hp = sum(bs, b => b.hp), mx = sum(E.bosses, b => b.maxHp), w = W - 40; x.textAlign = 'center'; x.font = '800 13px "Cinzel", sans-serif'; x.fillStyle = '#fff'; x.fillText(BOSSES[E.boss.bid].n, W / 2, top + 58); bar(20, top + 63, w, 9, hp / mx, '#ff3b5c'); for (const t of [0.33, 0.66]) { x.fillStyle = 'rgba(0,0,0,.6)'; x.fillRect(20 + w * t, top + 63, 2, 9); } }
   // button states
   const set = (id, frac, ready) => { const b = document.getElementById(id); if (!b) return; const i = b.querySelector('i'); if (i) i.style.height = clamp(frac, 0, 1) * 100 + '%'; b.classList.toggle('ready', !!ready); };
   if (E.cfg.room === 'hub') { set('cbDg', p.dodgeCh > 0 ? 0 : p.dodgeRech / dodgeCd(), p.dodgeCh > 0); return; }
@@ -1072,10 +1077,10 @@ function hubStep() {
 }
 function useStation() { if (!E || !E.near) { toast('Walk up to a glowing place to use it'); return; } SFX.confirm(); openStation(E.near.id); }
 function hubHUD(x, W, top) {
-  x.textAlign = 'left'; x.font = '700 15px "Lilita One", sans-serif'; x.fillStyle = '#fff'; x.fillText(HUB_NAMES[P.race] || 'The Threshold', 14, top + 14);
-  x.font = '600 12px "Lilita One", sans-serif'; x.fillStyle = RACES[P.race].col; x.fillText(`${P.name} · ${RACES[P.race].n}`, 14, top + 32);
-  x.textAlign = 'right'; x.font = '700 14px "Lilita One", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`${P.coins} coins`, W - 60, top + 14); x.fillStyle = '#b8a6ff'; x.fillText(`${P.shards} shards`, W - 60, top + 32);
-  if (!E.near) { x.textAlign = 'center'; x.font = '600 12px "Nunito", sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText(document.body.classList.contains('desk') ? 'Walk to a glowing place and press E' : 'Walk to a glowing place and tap Use', W / 2, innerHeight - 30); }
+  x.textAlign = 'left'; x.font = '700 15px "Cinzel", sans-serif'; x.fillStyle = '#fff'; x.fillText(HUB_NAMES[P.race] || 'The Threshold', 14, top + 14);
+  x.font = '600 12px "Cinzel", sans-serif'; x.fillStyle = RACES[P.race].col; x.fillText(`${P.name} · ${RACES[P.race].n}`, 14, top + 32);
+  x.textAlign = 'right'; x.font = '700 14px "Cinzel", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`${P.coins} coins`, W - 60, top + 14); x.fillStyle = '#b8a6ff'; x.fillText(`${P.shards} shards`, W - 60, top + 32);
+  if (!E.near) { x.textAlign = 'center'; x.font = '600 12px "Spectral", sans-serif'; x.fillStyle = 'rgba(255,255,255,.55)'; x.fillText(document.body.classList.contains('desk') ? 'Walk to a glowing place and press E' : 'Walk to a glowing place and tap Use', W / 2, innerHeight - 30); }
 }
 
 // ---------- dash combat ----------

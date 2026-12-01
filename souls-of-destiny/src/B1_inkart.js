@@ -84,9 +84,9 @@ function inkCut(x, f, k) { x.save(); x.translate(f.x, f.y); x.rotate(f.ang); con
 
 // ---------- world mood: darker, colder floor so lit figures and energy pop; drifting fog texture on the ground ----------
 { const dl = drawLightsLive; drawLightsLive = function (x, E) { if (ART2.on() && E && E.scene) { x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-    x.fillStyle = 'rgba(10,4,22,.24)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
+    x.fillStyle = 'rgba(4,12,20,.26)'; x.fillRect(0, 0, x.canvas.width, x.canvas.height);
     if (ART2.ready('fog')) { const W = x.canvas.width, H = x.canvas.height, D = 6, lw = Math.ceil(W / D), lh = Math.ceil(H / D), lc = ART2.layer(5, lw, lh), lg = lc.getContext('2d');
-      if (!ART2.fogPat) { const fg = ART2.tinted('fog', '#2a1846'), c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(fg, 0, 0, 128, 128); ART2.fogPat = lg.createPattern(c, 'repeat'); }
+      if (!ART2.fogPat) { const fg = ART2.tinted('fog', '#1c3440'), c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(fg, 0, 0, 128, 128); ART2.fogPat = lg.createPattern(c, 'repeat'); }
       const ox = (E.t * 9 - E.cam.x * E.scale * 0.6) / D, oy = (E.t * 4 - E.cam.y * E.scale * 0.6) / D; lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, lw, lh); lg.translate(((ox % 128) + 128) % 128 - 128, ((oy % 128) + 128) % 128 - 128); lg.fillStyle = ART2.fogPat; lg.fillRect(0, 0, lw + 256, lh + 256);
       x.globalAlpha = 0.32; x.imageSmoothingEnabled = true; x.drawImage(lc, 0, 0, lw, lh, 0, 0, lw * D, lh * D); x.globalAlpha = 1; }
     x.restore(); } return dl(x, E); }; }
@@ -94,6 +94,17 @@ function inkCut(x, f, k) { x.save(); x.translate(f.x, f.y); x.rotate(f.ang); con
 // ---------- screen space: floating spirit dust, dark edge fog, hit flash ----------
 function dustSprite(col) { const k = 'd' + col; let c = ART2.tint.get(k); if (c) return c; c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, `rgba(${col},1)`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(0, 0, 32, 32); ART2.tint.set(k, c); return c; }
 var inkScreen = function (x, vw, vh, dt, t, camx, camy) {
+  // HD-2D finish: a small copy of the frame gives a depth-of-field blur at the top and bottom edges and a soft bloom,
+  // then a teal-shadow / warm-light grade (cheap: everything works on a 1/8-size copy)
+  if (!SV.settings.lowfx) { const cv = x.canvas, W = cv.width, H = cv.height, D = 8, lw = Math.max(8, Math.ceil(W / D)), lh = Math.max(8, Math.ceil(H / D));
+    const L = ART2.layer(7, lw, lh), lg = L.getContext('2d'), T = ART2.layer(8, lw, lh), tg = T.getContext('2d');
+    lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'copy'; lg.imageSmoothingEnabled = true; lg.drawImage(cv, 0, 0, W, H, 0, 0, lw, lh); lg.globalCompositeOperation = 'source-over';
+    tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'copy'; tg.drawImage(L, 0, 0, lw, lh, 0, 0, lw, lh); tg.globalCompositeOperation = 'destination-in';
+    const m = tg.createLinearGradient(0, 0, 0, lh); m.addColorStop(0, 'rgba(0,0,0,1)'); m.addColorStop(0.2, 'rgba(0,0,0,.85)'); m.addColorStop(0.36, 'rgba(0,0,0,0)'); m.addColorStop(0.7, 'rgba(0,0,0,0)'); m.addColorStop(0.88, 'rgba(0,0,0,.85)'); m.addColorStop(1, 'rgba(0,0,0,1)'); tg.fillStyle = m; tg.fillRect(0, 0, lw, lh); tg.globalCompositeOperation = 'source-over';
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingEnabled = true; x.drawImage(T, 0, 0, lw, lh, 0, 0, W, H);
+    x.globalCompositeOperation = 'lighter'; x.globalAlpha = 0.07; x.drawImage(L, 0, 0, lw, lh, 0, 0, W, H); x.globalAlpha = 1;
+    x.globalCompositeOperation = 'soft-light'; const gr = x.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, 'rgba(10,70,85,.5)'); gr.addColorStop(0.55, 'rgba(20,24,40,.25)'); gr.addColorStop(1, 'rgba(190,100,40,.35)'); x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    x.restore(); }
   if (!ART2.dust.length) for (let i = 0; i < 46; i++) ART2.dust.push({ x: Math.random(), y: Math.random(), z: 0.4 + Math.random() * 0.9, ph: Math.random() * 6, c: i % 3 });
   if (!ART2.fog.length) for (let i = 0; i < 14; i++) ART2.fog.push({ e: i % 4, u: Math.random(), s: 0.7 + Math.random() * 0.8, sp: 0.004 + Math.random() * 0.01, n: 'smoke' + (1 + i % 3), r: Math.random() * 6 });
   // spirit dust: cyan, violet and a few red motes rising slowly with a soft glow
@@ -107,7 +118,7 @@ var inkScreen = function (x, vw, vh, dt, t, camx, camy) {
   // painted at low resolution every other frame (it is soft anyway) and stretched over the screen
   const D = 3, lw = Math.ceil(vw / D), lh = Math.ceil(vh / D), lc = ART2.layer(6, lw, lh), lg = lc.getContext('2d');
   if ((ART2.fr = (ART2.fr || 0) + 1) % 2 || ART2.lw !== lw || ART2.lh !== lh) { ART2.lw = lw; ART2.lh = lh; lg.setTransform(1, 0, 0, 1, 0, 0); lg.globalCompositeOperation = 'source-over'; lg.globalAlpha = 1; lg.clearRect(0, 0, lc.width, lc.height); lg.setTransform(1 / D, 0, 0, 1 / D, 0, 0);
-    for (const f of ART2.fog) { if (!ART2.ready(f.n)) continue; f.u = (f.u + dt * 2 * f.sp) % 1; const img = ART2.tinted(f.n, '#07030f'), S = Math.min(vw, vh) * 0.55 * f.s, wob = Math.sin(t * 0.4 + f.r) * 10;
+    for (const f of ART2.fog) { if (!ART2.ready(f.n)) continue; f.u = (f.u + dt * 2 * f.sp) % 1; const img = ART2.tinted(f.n, '#03070b'), S = Math.min(vw, vh) * 0.55 * f.s, wob = Math.sin(t * 0.4 + f.r) * 10;
       let px, py; if (f.e === 0) { px = f.u * vw; py = -S * 0.35 + wob; } else if (f.e === 1) { px = (1 - f.u) * vw; py = vh - S * 0.55 + wob; } else if (f.e === 2) { px = -S * 0.4 + wob; py = f.u * vh; } else { px = vw - S * 0.6 + wob; py = (1 - f.u) * vh; }
       lg.save(); lg.globalAlpha = 0.78; lg.translate(px + S / 2, py + S / 2); lg.rotate(f.r + t * 0.03); lg.drawImage(img, -S / 2, -S / 2, S, S); lg.restore(); }
     const vg = lg.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.28, vw / 2, vh / 2, Math.max(vw, vh) * 0.72); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(0.75, 'rgba(6,2,14,.35)'); vg.addColorStop(1, 'rgba(2,0,6,.8)'); lg.fillStyle = vg; lg.fillRect(0, 0, vw, vh); }

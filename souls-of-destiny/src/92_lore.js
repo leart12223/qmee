@@ -154,4 +154,4 @@ function hubCodex(b) {
 }
 // ----- Soul Level in the hub HUD -----
 { const hh = hubHUD; hubHUD = function (x, W, top) { hh(x, W, top); if (typeof migrateLevel === 'function') migrateLevel(); const w = 120, X = 14, Y = top + 40; x.fillStyle = 'rgba(0,0,0,.5)'; x.fillRect(X, Y, w, 6); x.fillStyle = '#ffc24a'; x.fillRect(X, Y, w * (P.lvl >= LV_MAX ? 1 : P.xp / xpNeed(P.lvl)), 6);
-  x.textAlign = 'left'; x.font = '700 10px "Lilita One", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`Soul Lv ${P.lvl}`, X + w + 6, Y + 6); }; }
+  x.textAlign = 'left'; x.font = '700 10px "Cinzel", sans-serif'; x.fillStyle = '#ffd36b'; x.fillText(`Soul Lv ${P.lvl}`, X + w + 6, Y + 6); }; }

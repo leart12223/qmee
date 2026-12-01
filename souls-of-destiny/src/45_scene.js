@@ -187,7 +187,7 @@ function paintBackdrop(x, T, A, rr, pk, rnd) {
       x.fillStyle = '#2a2620'; x.beginPath(); x.moveTo(-SC_OX, 0); x.lineTo(-SC_OX, -110); x.quadraticCurveTo(WW / 2, -230, WW + SC_OX, -110); x.lineTo(WW + SC_OX, 0); x.fill();
       for (let i = 0; i < 12; i++) { const px = -SC_OX + i * 80; x.strokeStyle = '#3a342a'; x.lineWidth = 6; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, -110); x.stroke(); }
       for (let i = 0; i < 6; i++) { const lx = 40 + i * 140; x.fillStyle = '#ff8a2e'; x.shadowColor = '#ff8a2e'; x.shadowBlur = 16; x.fillRect(lx, -96, 26, 6); } x.shadowBlur = 0;
-      x.fillStyle = '#c8b08a'; x.font = '700 18px "Lilita One", sans-serif'; x.textAlign = 'center'; x.fillText('LINE 4 · OUT OF SERVICE', WW / 2, -60); break; }
+      x.fillStyle = '#c8b08a'; x.font = '700 18px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('LINE 4 · OUT OF SERVICE', WW / 2, -60); break; }
     case 'shelves': { sky('#0a0810', '#1a1426');
       for (let bx = -SC_OX; bx < WW + SC_OX; bx += 120) { x.fillStyle = '#2a1e16'; x.fillRect(bx, top + 10, 112, wallH - 14); for (let sy = top + 24; sy < -8; sy += 26) { x.fillStyle = '#3a2a1e'; x.fillRect(bx, sy + 18, 112, 4); for (let k = bx + 4; k < bx + 108;) { const w = rr(4, 9), h = rr(12, 18); x.fillStyle = pk(['#5a2a2a', '#2a3a5a', '#3a5a3a', '#5a4a2a', '#4a2a5a']); x.fillRect(k, sy + 18 - h, w, h); k += w + 1; } } }
       x.strokeStyle = '#ffd36b'; x.lineWidth = 3; x.beginPath(); x.arc(WW / 2, top + 80, 42, 0, 7); x.stroke(); x.save(); x.translate(WW / 2, top + 80); for (let i = 0; i < 12; i++) { x.rotate(Math.PI / 6); x.fillStyle = '#ffd36b'; x.fillRect(36, -1.5, 6, 3); } x.restore(); break; }
@@ -359,7 +359,7 @@ function drawStation(x, s, t) {
       x.strokeStyle = hexA('#ffffff', 0.5); x.lineWidth = 1.5; for (let i = 0; i < 3; i++) { x.beginPath(); x.ellipse(0, -66, 10 + i * 8 + Math.sin(t * 3 + i) * 2, 22 + i * 14, t * 0.5 + i, 0, 5); x.stroke(); } break; }
     case 'rift': { x.rotate(-0.2); const g = x.createLinearGradient(-10, -90, 10, 0); g.addColorStop(0, '#ff6fd0'); g.addColorStop(1, '#7ff0ff'); x.fillStyle = g; x.shadowColor = '#ff6fd0'; x.shadowBlur = 24 * glow; x.beginPath(); x.moveTo(0, -100); x.lineTo(10, -60); x.lineTo(4, -55); x.lineTo(14, -10); x.lineTo(-2, -48); x.lineTo(-8, -44); x.closePath(); x.fill(); x.shadowBlur = 0; break; }
     case 'dummy': for (const [dx, dy] of [[-22, 0], [22, 6]]) { x.fillStyle = '#6a4a2a'; x.fillRect(dx - 3, dy - 40, 6, 40); x.fillStyle = '#c8a26a'; x.beginPath(); x.ellipse(dx, dy - 40, 11, 14, 0, 0, 7); x.fill(); x.fillStyle = '#8a6a3a'; x.fillRect(dx - 16, dy - 30, 32, 5); x.strokeStyle = '#c43030'; x.lineWidth = 1.5; x.beginPath(); x.arc(dx, dy - 40, 5, 0, 7); x.stroke(); } break;
-    case 'shrine': { x.fillStyle = '#3a3a4a'; x.fillRect(-26, -60, 52, 60); x.fillStyle = '#4a4a5e'; x.fillRect(-32, -66, 64, 8); x.fillStyle = hexA(c, glow); x.shadowColor = c; x.shadowBlur = 16; x.font = '700 22px "Lilita One", sans-serif'; x.textAlign = 'center'; x.fillText('✦', 0, -24); x.shadowBlur = 0; break; }
+    case 'shrine': { x.fillStyle = '#3a3a4a'; x.fillRect(-26, -60, 52, 60); x.fillStyle = '#4a4a5e'; x.fillRect(-32, -66, 64, 8); x.fillStyle = hexA(c, glow); x.shadowColor = c; x.shadowBlur = 16; x.font = '700 22px "Cinzel", sans-serif'; x.textAlign = 'center'; x.fillText('✦', 0, -24); x.shadowBlur = 0; break; }
     case 'altar': { x.fillStyle = '#2a2a38'; x.beginPath(); x.ellipse(0, 0, 44, 18, 0, 0, 7); x.fill(); x.fillStyle = '#3a3a4c'; x.beginPath(); x.ellipse(0, -8, 38, 15, 0, 0, 7); x.fill(); x.strokeStyle = hexA(c, glow); x.lineWidth = 2; x.beginPath(); x.ellipse(0, -8, 30, 11, 0, 0, 7); x.stroke();
       x.fillStyle = hexA(c, 0.8); x.shadowColor = c; x.shadowBlur = 20; x.beginPath(); x.arc(0, -40 + Math.sin(t * 2) * 4, 9, 0, 7); x.fill(); x.shadowBlur = 0; break; }
     case 'rack': { x.fillStyle = '#4a3424'; x.fillRect(-36, -50, 6, 50); x.fillRect(30, -50, 6, 50); x.fillRect(-36, -52, 72, 6); x.strokeStyle = '#cfd6e0'; x.lineWidth = 2.5; for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(-24 + i * 16, -46); x.lineTo(-20 + i * 16, -6); x.stroke(); } break; }
@@ -375,7 +375,7 @@ function drawStation(x, s, t) {
   }
   x.restore();
   // label
-  x.font = `700 ${near ? 13 : 11}px "Lilita One", sans-serif`; x.textAlign = 'center';
+  x.font = `700 ${near ? 13 : 11}px "Cinzel", sans-serif`; x.textAlign = 'center';
   const ly = s.y - (s.h || 70) - 10; const w = x.measureText(s.label).width + 14;
   x.fillStyle = near ? 'rgba(255,59,92,.92)' : 'rgba(10,9,16,.78)'; x.fillRect(s.x - w / 2, ly - 13, w, 18);
   x.fillStyle = '#fff'; x.fillText(s.label, s.x, ly);

@@ -10,7 +10,7 @@ function drawWorldMap(cv, sel, t) {
   const x = cv.getContext('2d'), d = cv._d || 1, W = cv.width / d, H = cv.height / d; x.setTransform(d, 0, 0, d, 0, 0);
   const g = x.createRadialGradient(W / 2, H / 2, 10, W / 2, H / 2, Math.max(W, H) * 0.7); g.addColorStop(0, '#2a1d3a'); g.addColorStop(0.6, '#140f1e'); g.addColorStop(1, '#07060b'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   // rings for the acts
-  for (let a = 0; a < 4; a++) { const rr = [0.95, 0.73, 0.52, 0.32][a], r = W * 0.44 * rr, ry = H * 0.44 * rr; x.strokeStyle = `rgba(255,255,255,${0.05 + (P.actsCleared && P.actsCleared[a] ? 0.07 : 0)})`; x.setLineDash([3, 6]); x.beginPath(); x.ellipse(W / 2, H / 2, r, ry, 0, 0, 7); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.28)'; x.font = '600 9px "Lilita One"'; x.textAlign = 'left'; x.fillText(`ACT ${a + 1}`, W / 2 - r * 0.71 + 4, H / 2 + ry * 0.71 + 12); x.textAlign = 'center'; }
+  for (let a = 0; a < 4; a++) { const rr = [0.95, 0.73, 0.52, 0.32][a], r = W * 0.44 * rr, ry = H * 0.44 * rr; x.strokeStyle = `rgba(255,255,255,${0.05 + (P.actsCleared && P.actsCleared[a] ? 0.07 : 0)})`; x.setLineDash([3, 6]); x.beginPath(); x.ellipse(W / 2, H / 2, r, ry, 0, 0, 7); x.stroke(); x.setLineDash([]); x.fillStyle = 'rgba(255,255,255,.28)'; x.font = '600 9px "Cinzel"'; x.textAlign = 'left'; x.fillText(`ACT ${a + 1}`, W / 2 - r * 0.71 + 4, H / 2 + ry * 0.71 + 12); x.textAlign = 'center'; }
   // swirling veil at the centre
   for (let i = 0; i < 3; i++) { x.strokeStyle = `rgba(160,123,255,${0.18 - i * 0.04})`; x.lineWidth = 2; x.beginPath(); x.ellipse(W / 2, H / 2, 30 + i * 12 + Math.sin(t + i) * 3, (30 + i * 12) * 0.8, t * 0.2 + i, 0, 5); x.stroke(); }
   x.textAlign = 'center';
@@ -19,7 +19,7 @@ function drawWorldMap(cv, sel, t) {
     if (fac) { x.fillStyle = hexA(FACTIONS[fac].col, 0.12); x.beginPath(); x.arc(p.x, p.y, 22, 0, 7); x.fill(); }
     const pulse = ok ? 1 + Math.sin(t * 2.5 + p.x) * 0.08 : 1; x.fillStyle = ok ? hexA(col, 0.9) : '#3a3445'; x.shadowColor = col; x.shadowBlur = ok ? 14 : 0; x.beginPath(); x.arc(p.x, p.y, (sel === g2.a ? 10 : 7) * pulse, 0, 7); x.fill(); x.shadowBlur = 0;
     if (sel === g2.a) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.arc(p.x, p.y, 15, 0, 7); x.stroke(); }
-    x.fillStyle = ok ? (seen ? '#eceaf6' : '#cfc9e6') : '#6a6480'; x.font = `${sel === g2.a ? 700 : 600} 9.5px "Nunito", sans-serif`; x.fillText(ok ? A.n : '???', p.x, p.y > H / 2 ? p.y + 19 : p.y - 13);
+    x.fillStyle = ok ? (seen ? '#eceaf6' : '#cfc9e6') : '#6a6480'; x.font = `${sel === g2.a ? 700 : 600} 9.5px "Spectral", sans-serif`; x.fillText(ok ? A.n : '???', p.x, p.y > H / 2 ? p.y + 19 : p.y - 13);
     out.push({ a: g2.a, x: p.x, y: p.y }); }
   cv._hits = out;
 }

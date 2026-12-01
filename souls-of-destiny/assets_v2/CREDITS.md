@@ -21,4 +21,4 @@ Rebuild the embedded copy after changing anything here: `python3 tools/embed_ass
 | ui_ink_splat.png | "Blood splat" — https://opengameart.org/content/blood-splat (currently unused) |
 
 ## Fonts (SIL Open Font License, via Google Fonts)
-Lilita One (Juan Montoreano) and Nunito (Vernon Adams, Cyreal).
+Cinzel (Natanael Gama) and Spectral (Production Type). Filigree ornaments are original SVG drawn in src/B2_menus.js.

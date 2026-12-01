@@ -66,7 +66,7 @@ function playScene(shots, done) {
     x.save(); x.translate(W / 2, Hh / 2); x.scale(C.cam.z, C.cam.z); x.translate(-W / 2 + C.cam.x * W, -Hh / 2);
     paintCutBg(x, W, Hh, s.bg || 'threshold', C.t); for (const a of s.actors || []) drawActor(x, Object.assign({}, a, { alpha: Math.min(a.alpha == null ? 1 : a.alpha, C.shotT * 2.5) }), W, Hh, C.t);
     x.restore();
-    if (s.title) { x.save(); x.globalAlpha = Math.min(1, C.shotT * 1.5); x.textAlign = 'center'; x.font = `700 ${Math.min(42, W * 0.08)}px "Lilita One", sans-serif`; x.fillStyle = '#fff'; x.shadowColor = s.col || '#ff3b5c'; x.shadowBlur = 24; x.fillText(s.title, W / 2, Hh * 0.42); if (s.sub) { x.shadowBlur = 0; x.font = 'italic 500 15px "Nunito", sans-serif'; x.fillStyle = '#d6d2ea'; x.fillText(s.sub, W / 2, Hh * 0.42 + 30); } x.restore(); }
+    if (s.title) { x.save(); x.globalAlpha = Math.min(1, C.shotT * 1.5); x.textAlign = 'center'; x.font = `700 ${Math.min(42, W * 0.08)}px "Cinzel", sans-serif`; x.fillStyle = '#fff'; x.shadowColor = s.col || '#ff3b5c'; x.shadowBlur = 24; x.fillText(s.title, W / 2, Hh * 0.42); if (s.sub) { x.shadowBlur = 0; x.font = 'italic 500 15px "Spectral", sans-serif'; x.fillStyle = '#d6d2ea'; x.fillText(s.sub, W / 2, Hh * 0.42 + 30); } x.restore(); }
     if (s.text && C.typed < s.text.length) { const before = Math.floor(C.typed); C.typed = Math.min(s.text.length, C.typed + dt * 48); if (Math.floor(C.typed) !== before && before % 2 === 0 && s.text[before] !== ' ') blip(s.who || 'narrator'); $('#cutText').textContent = s.text.slice(0, Math.floor(C.typed)); }
     $('#cutNext').style.opacity = (!s.text || C.typed >= (s.text || '').length) && !s.choice ? 1 : 0;
     C.raf = requestAnimationFrame(loop); };

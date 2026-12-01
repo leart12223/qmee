@@ -85,7 +85,7 @@ styleDef('blade', [
       if (n === 3) { H.zone({ kind: 'circle', x, y, r: 120, delay: 0.45, d0: 0.45, dmg: 90, col: '#ffd36b', boom: true }); showCry('Grand Cannon'); }
       H.cd(n === 3 ? 2.2 : 0.8); },
     tick(dt, p) { if (p.runeT > 0) { p.runeT -= dt; if (p.runeT <= 0) p.runes = 0; } },
-    drawFx(x, p) { for (let i = 0; i < (p.runes || 0); i++) { const a = E.t * 2 + i * 2.09; x.fillStyle = '#ffd36b'; x.font = '700 11px "Lilita One"'; x.textAlign = 'center'; x.fillText('✦', p.x + Math.cos(a) * 22, p.y - 44 + Math.sin(a) * 6); } } },
+    drawFx(x, p) { for (let i = 0; i < (p.runes || 0); i++) { const a = E.t * 2 + i * 2.09; x.fillStyle = '#ffd36b'; x.font = '700 11px "Cinzel"'; x.textAlign = 'center'; x.fillText('✦', p.x + Math.cos(a) * 22, p.y - 44 + Math.sin(a) * 6); } } },
   { id: 'b_shadow', n: 'Shadowblade', t: 'Strike from nowhere', d: 'Every dash wraps you in shadow. Your first strike from the shadow deals triple damage and gives the dash back. Fragile, deadly, always moving.', play: ['After dashing you are Veiled for 1.5s', 'A hit from the Veil deals 3x damage, always crits and refunds a dash', 'Special: Shadow Swap. Teleport behind the nearest enemy and stab', '20% less max HP'], tags: ['melee', 'dash', 'crit'], sp: 'Shadow Swap',
     mods: { maxHpPct: -0.2 },
     attack(p) { H.aim(90); const veil = p.veilT > 0; H.arc(veil ? 34 : 10, 1.6, 62, { col: veil ? '#8a6bff' : '#c9c2d8', crit: veil, kb: veil ? 200 : 50 }); if (veil) { p.veilT = 0; p.dodgeCh = Math.min(p.dodgeMax, p.dodgeCh + 1); fxBurst(p.x, p.y, '#8a6bff', 14); E.hitStop = 0.05; } p.swingT = 0.12; p.swing = 1.1; p.atkCd = 0.3 / E.st.atkSpd; SFX.blade(); },

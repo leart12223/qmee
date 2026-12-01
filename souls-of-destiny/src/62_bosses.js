@@ -165,10 +165,10 @@ function bossStep(b, dt, spdMul) {
   const W = innerWidth, H = innerHeight, top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) + 10;
   const b = E.boss;
   if (b && b.hp > 0) {
-    x.textAlign = 'center'; x.font = '700 9px "Lilita One", sans-serif';
+    x.textAlign = 'center'; x.font = '700 9px "Cinzel", sans-serif';
     x.fillStyle = b.phase === 2 ? '#ff6b7f' : '#c9cfe8'; x.fillText(b.phase === 2 ? 'FINAL PHASE' : 'PHASE ' + (b.phase + 1) + ' / 3', W / 2, top + 84);
-    if (b.state === 'tired') { x.fillStyle = '#ffd36b'; x.font = '800 11px "Lilita One", sans-serif'; x.fillText('OPEN · hit it now', W / 2, top + 98); }
-    for (const q of E.bosses) if (q.hp > 0 && q.callout) { x.font = '800 15px "Lilita One", sans-serif'; x.fillStyle = 'rgba(0,0,0,.55)'; const tw = x.measureText(q.callout.n).width + 24; x.fillRect(W / 2 - tw / 2, H * 0.22 - 15, tw, 22); x.fillStyle = '#fff'; x.fillText(q.callout.n, W / 2, H * 0.22); }
+    if (b.state === 'tired') { x.fillStyle = '#ffd36b'; x.font = '800 11px "Cinzel", sans-serif'; x.fillText('OPEN · hit it now', W / 2, top + 98); }
+    for (const q of E.bosses) if (q.hp > 0 && q.callout) { x.font = '800 15px "Cinzel", sans-serif'; x.fillStyle = 'rgba(0,0,0,.55)'; const tw = x.measureText(q.callout.n).width + 24; x.fillRect(W / 2 - tw / 2, H * 0.22 - 15, tw, 22); x.fillStyle = '#fff'; x.fillText(q.callout.n, W / 2, H * 0.22); }
   }
   if (E.cine) {
     const c = E.cine; c.t -= 1 / 60; if (c.t <= 0) { E.cine = null; return; }
@@ -176,9 +176,9 @@ function bossStep(b, dt, spdMul) {
     x.fillStyle = '#000'; x.fillRect(0, 0, W, bh); x.fillRect(0, H - bh, W, bh);
     if (c.final) { x.fillStyle = hexA(c.col, 0.18 * k); x.fillRect(0, bh, W, H - bh * 2); }
     x.globalAlpha = k; x.textAlign = 'center';
-    x.font = '800 12px "Lilita One", sans-serif'; x.fillStyle = c.col; x.fillText(c.sub, W / 2, bh - 12);
-    x.font = '800 20px "Lilita One", sans-serif'; x.fillStyle = '#fff'; x.fillText(c.name.toUpperCase(), W / 2, H * 0.62 + 40);
-    x.font = 'italic 600 14px "Nunito", sans-serif'; x.fillStyle = '#e8e8f0';
+    x.font = '800 12px "Cinzel", sans-serif'; x.fillStyle = c.col; x.fillText(c.sub, W / 2, bh - 12);
+    x.font = '800 20px "Cinzel", sans-serif'; x.fillStyle = '#fff'; x.fillText(c.name.toUpperCase(), W / 2, H * 0.62 + 40);
+    x.font = 'italic 600 14px "Spectral", sans-serif'; x.fillStyle = '#e8e8f0';
     const words = ('"' + c.line + '"').split(' '); let line = '', ly = H * 0.62 + 64; for (const w of words) { if (x.measureText(line + w).width > W - 60) { x.fillText(line, W / 2, ly); line = ''; ly += 18; } line += w + ' '; } x.fillText(line, W / 2, ly);
     x.globalAlpha = 1;
   }
