@@ -123,7 +123,7 @@ function runOver(won) {
   if (won) { P.stats.wins++; P.stats.bestBuild = R.ups.slice().sort((a, b) => 'leruc'.indexOf(a.r) - 'leruc'.indexOf(b.r)).slice(0, 6).map(u => u.n); unlockAch('win'); allWinCheck(); if (SV.slots < 3) SV.slots = 3; if (P.stats.wins >= 2 && SV.slots < 4) SV.slots = 4; P.maxRank = Math.max(P.maxRank || 0, Math.min(4, R.rank + 1)); }
   else P.stats.deaths++;
   P.stats.bestAct = Math.max(P.stats.bestAct, R.act + (won ? 1 : 0));
-  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, coins, ups: R.ups.slice(), essence: R.essence, area: AREAS[R.acts[R.act]].n, time: Math.round((Date.now() - R.start) / 1000) };
+  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, coins, ups: R.ups.slice(), essence: R.essence, area: (AREAS[R.acts[R.act]] || AREAS[(R.acts || []).filter(Boolean).pop()] || { n: '' }).n, time: Math.round((Date.now() - R.start) / 1000) };
   R = null; save();
   showRunEnd(summary);
 }

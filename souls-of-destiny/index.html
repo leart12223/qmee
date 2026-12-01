@@ -3697,7 +3697,7 @@ function runOver(won) {
   if (won) { P.stats.wins++; P.stats.bestBuild = R.ups.slice().sort((a, b) => 'leruc'.indexOf(a.r) - 'leruc'.indexOf(b.r)).slice(0, 6).map(u => u.n); unlockAch('win'); allWinCheck(); if (SV.slots < 3) SV.slots = 3; if (P.stats.wins >= 2 && SV.slots < 4) SV.slots = 4; P.maxRank = Math.max(P.maxRank || 0, Math.min(4, R.rank + 1)); }
   else P.stats.deaths++;
   P.stats.bestAct = Math.max(P.stats.bestAct, R.act + (won ? 1 : 0));
-  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, coins, ups: R.ups.slice(), essence: R.essence, area: AREAS[R.acts[R.act]].n, time: Math.round((Date.now() - R.start) / 1000) };
+  const summary = { won, act: R.act + 1, rooms: R.rooms, kills: R.kills, gold: R.gold, shards, coins, ups: R.ups.slice(), essence: R.essence, area: (AREAS[R.acts[R.act]] || AREAS[(R.acts || []).filter(Boolean).pop()] || { n: '' }).n, time: Math.round((Date.now() - R.start) / 1000) };
   R = null; save();
   showRunEnd(summary);
 }
@@ -4085,8 +4085,10 @@ function offerUpgrades(boost, cb, title, inBattle) {
     <div class="cards">${opts.map((u, i) => { const ex = R.ups.find(x => x.id === u.id); return `<button class="ucard r-${u.r}" data-up="${i}" style="--rr:${RAR[u.r].col}"><small>${RAR[u.r].n}${u.race ? ' · ' + RACES[u.race].n : ''}${ex ? ' · owned ×' + ex.lvl : ''}</small><b>${esc(u.n)}</b><span>${esc(u.d)}</span></button>`; }).join('')}</div>
     ${btn('upSkip', 'Skip (+20 gold)', 'btn-ghost wide')}`;
   inBattle ? setScr(html) : setApp(`<div class="cre">${html}</div>`);
-  onAll('[data-up]', e => { applyUpgrade(opts[+e.dataset.up]); save(); cb(); });
-  on('upSkip', () => { R.gold += 20; cb(); });
+  // one choice per screen: later taps (or a failed next step) can never stack extra Echoes
+  let done = false; const once = f => e => { if (done) return; done = true; document.querySelectorAll('[data-up],#upSkip').forEach(b => b.disabled = true); f(e); };
+  onAll('[data-up]', once(e => { applyUpgrade(opts[+e.dataset.up]); save(); cb(); }));
+  on('upSkip', once(() => { R.gold += 20; cb(); }));
 }
 function showShop() {
   const st = calcStats(), price = { c: 45, r: 80, e: 130, l: 210 };
@@ -6187,7 +6189,7 @@ function huntPool() { return Object.keys(P.defeated || {}).filter(id => BOSSES[i
 // forays and contracts end after their last act's boss (the rest of the boss flow, story choices included, still runs)
 { const ou = offerUpgrades; offerUpgrades = function (boost, cb, title, inBattle) { if (R && (R.foray || R.contract) && title === 'Boss defeated' && R.act >= R.endAct) { const won = () => { if (R.contract) { addRep(R.contract, 12); P.coins += 200; toast(`Contract fulfilled: +200 coins, +12 ${FACTIONS[R.contract].n}`); } runOver(true); }; return ou(boost, won, R.contract ? 'Contract fulfilled' : 'Foray complete', inBattle); } return ou(boost, cb, title, inBattle); }; }
 // forays/contracts/hunts are not full wins: no ending, smaller run-win bonus handled by the act number
-{ const ro = runOver; runOver = function (won) { if (R && (R.foray || R.contract || R.hunt) && won) { R.sideRun = true; R.act = Math.min(R.act, 3); } return ro(won); }; }
+{ const ro = runOver; runOver = function (won) { if (R && (R.foray || R.contract || R.hunt) && won) { R.sideRun = true; const k = R.acts[R.act] || (R.acts || []).filter(Boolean).pop(); R.act = Math.min(R.act, 3); if (!R.acts[R.act]) R.acts[R.act] = k; } return ro(won); }; }
 // contracts have their realms chosen in advance
 { const cr = chooseRegion; chooseRegion = function (act, cb) { if (R && R.contract && R.acts[act]) return cb(); return cr(act, cb); }; }
 // ----- Gate: the expedition menu -----

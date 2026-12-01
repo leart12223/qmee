@@ -333,8 +333,10 @@ function offerUpgrades(boost, cb, title, inBattle) {
     <div class="cards">${opts.map((u, i) => { const ex = R.ups.find(x => x.id === u.id); return `<button class="ucard r-${u.r}" data-up="${i}" style="--rr:${RAR[u.r].col}"><small>${RAR[u.r].n}${u.race ? ' · ' + RACES[u.race].n : ''}${ex ? ' · owned ×' + ex.lvl : ''}</small><b>${esc(u.n)}</b><span>${esc(u.d)}</span></button>`; }).join('')}</div>
     ${btn('upSkip', 'Skip (+20 gold)', 'btn-ghost wide')}`;
   inBattle ? setScr(html) : setApp(`<div class="cre">${html}</div>`);
-  onAll('[data-up]', e => { applyUpgrade(opts[+e.dataset.up]); save(); cb(); });
-  on('upSkip', () => { R.gold += 20; cb(); });
+  // one choice per screen: later taps (or a failed next step) can never stack extra Echoes
+  let done = false; const once = f => e => { if (done) return; done = true; document.querySelectorAll('[data-up],#upSkip').forEach(b => b.disabled = true); f(e); };
+  onAll('[data-up]', once(e => { applyUpgrade(opts[+e.dataset.up]); save(); cb(); }));
+  on('upSkip', once(() => { R.gold += 20; cb(); }));
 }
 function showShop() {
   const st = calcStats(), price = { c: 45, r: 80, e: 130, l: 210 };

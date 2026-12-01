@@ -75,7 +75,7 @@ function huntPool() { return Object.keys(P.defeated || {}).filter(id => BOSSES[i
 // forays and contracts end after their last act's boss (the rest of the boss flow, story choices included, still runs)
 { const ou = offerUpgrades; offerUpgrades = function (boost, cb, title, inBattle) { if (R && (R.foray || R.contract) && title === 'Boss defeated' && R.act >= R.endAct) { const won = () => { if (R.contract) { addRep(R.contract, 12); P.coins += 200; toast(`Contract fulfilled: +200 coins, +12 ${FACTIONS[R.contract].n}`); } runOver(true); }; return ou(boost, won, R.contract ? 'Contract fulfilled' : 'Foray complete', inBattle); } return ou(boost, cb, title, inBattle); }; }
 // forays/contracts/hunts are not full wins: no ending, smaller run-win bonus handled by the act number
-{ const ro = runOver; runOver = function (won) { if (R && (R.foray || R.contract || R.hunt) && won) { R.sideRun = true; R.act = Math.min(R.act, 3); } return ro(won); }; }
+{ const ro = runOver; runOver = function (won) { if (R && (R.foray || R.contract || R.hunt) && won) { R.sideRun = true; const k = R.acts[R.act] || (R.acts || []).filter(Boolean).pop(); R.act = Math.min(R.act, 3); if (!R.acts[R.act]) R.acts[R.act] = k; } return ro(won); }; }
 // contracts have their realms chosen in advance
 { const cr = chooseRegion; chooseRegion = function (act, cb) { if (R && R.contract && R.acts[act]) return cb(); return cr(act, cb); }; }
 // ----- Gate: the expedition menu -----
