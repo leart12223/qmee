@@ -32,6 +32,8 @@ def encoder(ins):
     return 0, 0
 
 
+write("HA", ["x", "y", "S", "C"], [[x, y, x ^ y, x & y] for x, y in itertools.product((0, 1), repeat=2)])
+
 # FullAdder: exhaustive
 write("FullAdder", ["A", "B", "Cin", "S", "Cout"],
       [[a, b, c, (a + b + c) & 1, (a + b + c) >> 1] for a, b, c in itertools.product((0, 1), repeat=3)])

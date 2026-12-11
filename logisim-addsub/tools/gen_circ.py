@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate addsub.circ (Logisim-evolution 3.9) for the decimal add/subtract project.
+"""Generate addsub.circ (Logisim 2.7.1; also opens in Logisim-evolution) for the decimal add/subtract project.
 
 Every gate-level subcircuit is described as a netlist and then laid out
 automatically: input pins on the left, one vertical rail per signal, gates
@@ -93,13 +93,16 @@ enc.append(Gate("OR", ["S8", "S9"], "Q3"))
 sub("PriorityEncoder10to4", [f"I{j}" for j in range(10)], ["Q0", "Q1", "Q2", "Q3", "V"], enc,
     note="S_k = I_k AND NOT(I_0..I_k-1): one-hot of the lowest active input. Q = binary of k, V = any input active.")
 
+sub("HA", ["x", "y"], ["S", "C"], [
+    Gate("XOR", ["x", "y"], "S"),
+    Gate("AND", ["x", "y"], "C"),
+], note="Half adder: S = x xor y,  C = x.y")
+
 sub("FullAdder", ["A", "B", "Cin"], ["S", "Cout"], [
-    Gate("XOR", ["A", "B"], "P"),
-    Gate("AND", ["A", "B"], "G"),
-    Gate("XOR", ["P", "Cin"], "S"),
-    Gate("AND", ["P", "Cin"], "T"),
+    Inst("HA", ["A", "B"], ["P", "G"], label="HA1"),
+    Inst("HA", ["P", "Cin"], ["S", "T"], label="HA2"),
     Gate("OR", ["G", "T"], "Cout"),
-], note="S = A xor B xor Cin,  Cout = AB + Cin(A xor B)")
+], note="Full adder from two half adders: S = A xor B xor Cin,  Cout = AB + Cin(A xor B)")
 
 # 5-bit adder/subtractor: R = A + (B xor M) + M  (two's complement when M=1)
 asub = [Gate("XOR", [f"B{i}", "M"], f"Bx{i}") for i in range(4)]
@@ -167,7 +170,7 @@ dec = [
 sub("SevenSegDecoder", ["D0", "D1", "D2", "D3", "F"], [f"seg_{x}" for x in "abcdefg"], dec,
     note="Digits 0-9 from D3..D0 (D=D3 C=D2 B=D1 A=D0); F=1 forces the letter F (segments a,e,f,g).")
 
-ORDER = ["FullAdder", "PriorityEncoder10to4", "AddSub5", "ResultLogic", "SevenSegDecoder"]
+ORDER = ["HA", "FullAdder", "PriorityEncoder10to4", "AddSub5", "ResultLogic", "SevenSegDecoder"]
 
 # --------------------------------------------------------------- xml bits
 def a(name, val):
@@ -225,7 +228,8 @@ def layout(name):
     x = PIN_X + 60
     for i, n in enumerate(s["inputs"]):
         y = PIN_Y0 + PIN_DY * i
-        out.append(comp("0", "Pin", (PIN_X, y), a("label", n), a("appearance", "classic")))
+        out.append(comp("0", "Pin", (PIN_X, y), a("tristate", "false"), a("label", n)))
+        PINLOC.setdefault(name, {})[n] = (PIN_X, y)
         rail_x[n] = x
         rail_pts[n] = [y]
         out.append(wire((PIN_X, y), (x, y)))
@@ -238,7 +242,7 @@ def layout(name):
     ypos = {}
     for e in order:
         lo, hi = e.extent()
-        ypos[e] = cursor - lo
+        ypos[e] = -(-(cursor - lo) // 10) * 10
         cursor = ypos[e] + hi + 10
     # horizontal placement: columns per level, rails in the channel after each
     xpos = {}
@@ -286,9 +290,9 @@ def layout(name):
             if n in outset:
                 q = (out_x, p[1])
                 out.append(wire(cur, q))
+                PINLOC.setdefault(name, {})[s["out_names"][n]] = q
                 out.append(comp("0", "Pin", q, a("facing", "west"), a("output", "true"),
-                                a("label", s["out_names"][n]), a("labelloc", "east"),
-                                a("appearance", "classic")))
+                                a("label", s["out_names"][n]), a("labelloc", "east")))
             elif e.kind == "gate":
                 out.append(text((p[0] + 4 + 3 * len(n), p[1] - 8), n, size=10, color="#0000c0"))
     for n, pts in rail_pts.items():
@@ -309,37 +313,47 @@ def build_main():
     def tun(p, label, facing):
         out.append(comp("0", "Tunnel", p, a("label", label), a("facing", facing)))
 
-    def inst(name, lefttop, label, nets):
-        """nets: port label -> tunnel label; lefttop = top-left corner of the box"""
-        bx, by = GEOM[name]["bounds"][:2]
-        loc = (lefttop[0] - bx, lefttop[1] - by)
-        loc = (loc[0] // 10 * 10, loc[1] // 10 * 10)
-        out.append(comp(f"__{name}", name, loc, a("label", label)))
-        g = GEOM[name]
-        # stubs alternate between two lengths so neighbouring tunnels do not overlap
-        for k, p in enumerate(SUBS[name]["inputs"]):
-            dx, dy = g["ports"][p]
-            q = (loc[0] + dx, loc[1] + dy)
-            L = 20 if k % 2 == 0 else 60
-            out.append(wire((q[0] - L, q[1]), q))
-            tun((q[0] - L, q[1]), nets.get(p, p), "east")
-        outs = sorted(SUBS[name]["outputs"], key=lambda p: g["ports"][p][1])
-        for k, p in enumerate(outs):
-            dx, dy = g["ports"][p]
-            q = (loc[0] + dx, loc[1] + dy)
-            L = 20 if k % 2 == 0 else 60
-            out.append(wire(q, (q[0] + L, q[1])))
-            tun((q[0] + L, q[1]), nets.get(p, p), "west")
+    def inst(name, first_in, label, nets, direct=()):
+        """Place a subcircuit so that its first input port lands on first_in.
+        nets: port label -> tunnel label.  Ports in `direct` get no tunnel (wired by hand).
+        Returns the absolute position of every port."""
+        g = GEOM[name]["ports"]
+        p0 = SUBS[name]["inputs"][0]
+        loc = (first_in[0] - g[p0][0], first_in[1] - g[p0][1])
+        out.append(comp(f"__{name}", name, loc))
+        pos = {p: (loc[0] + dx, loc[1] + dy) for p, (dx, dy) in g.items()}
+        for p in SUBS[name]["inputs"]:
+            if p in direct:
+                continue
+            q = pos[p]
+            out.append(wire((q[0] - 30, q[1]), q))
+            tun((q[0] - 30, q[1]), nets.get(p, p), "east")
+        for p in SUBS[name]["outputs"]:
+            q = pos[p]
+            out.append(wire(q, (q[0] + 30, q[1])))
+            tun((q[0] + 30, q[1]), nets.get(p, p), "west")
+        return pos
+
+    def switches(prefix, x, y0, ports):
+        """Input pins 30 px apart wired straight to ports 20 px apart (no crossings)."""
+        for i in range(10):
+            pin = (x, y0 + 30 * i)
+            out.append(comp("0", "Pin", pin, a("tristate", "false"), a("label", f"{prefix}{i}")))
+            q = ports[f"I{i}"]
+            xm = x + 40 + 10 * i
+            out.append(wire(pin, (xm, pin[1])))
+            out.append(wire((xm, pin[1]), (xm, q[1])))
+            out.append(wire((xm, q[1]), q))
 
     def in_pin(p, label):
-        out.append(comp("0", "Pin", p, a("label", label), a("appearance", "classic")))
+        out.append(comp("0", "Pin", p, a("tristate", "false"), a("label", label)))
         out.append(wire(p, (p[0] + 30, p[1])))
         tun((p[0] + 30, p[1]), label, "west")
 
-    def led(p, net, label=None, color=None):
+    def led(p, net, color=None):
         out.append(wire((p[0] - 30, p[1]), p))
         tun((p[0] - 30, p[1]), net, "east")
-        attrs = [a("label", label or net), a("labelloc", "east")]
+        attrs = [a("label", net), a("labelloc", "east")]
         if color:
             attrs.append(a("color", color))
         out.append(comp("5", "LED", p, *attrs))
@@ -348,109 +362,137 @@ def build_main():
         out.append(wire((p[0] - 30, p[1]), p))
         tun((p[0] - 30, p[1]), net, "east")
         out.append(comp("0", "Pin", p, a("facing", "west"), a("output", "true"), a("label", label),
-                        a("labelloc", "east"), a("appearance", "classic")))
+                        a("labelloc", "east")))
 
     def heading(p, s, sub_s=None):
         out.append(text(p, s, size=14, bold=True))
         if sub_s:
             out.append(text((p[0], p[1] + 18), sub_s, size=11))
 
-    out.append(text((1000, 20), "Decimal Adder / Subtractor  (A, B = 0..9;  M = 0: A + B,  M = 1: A - B)",
-                    size=18, bold=True))
+    Wd = {n: -(-GEOM[n]["bounds"][2] // 10) * 10 for n in GEOM}
+    XE = 220
+    XL1 = XE + Wd["PriorityEncoder10to4"] + 170
+    XA = XL1 + 170
+    XR = XA + Wd["AddSub5"] + 180
+    XD = XR + Wd["ResultLogic"] + 190
+    SX = XD + Wd["SevenSegDecoder"] + 170
+    out.append(text((SX // 2 + 60, 20), "Decimal Adder / Subtractor   (M = 0: A + B,   M = 1: A - B)", size=18, bold=True))
 
-    # ---- inputs
-    heading((80, 60), "INPUT A", "A0..A9 (active high)")
-    heading((80, 470), "INPUT B", "B0..B9 (active high)")
-    for i in range(10):
-        in_pin((80, 100 + 35 * i), f"A{i}")
-        in_pin((80, 510 + 35 * i), f"B{i}")
-    heading((80, 880), "MODE", "M=0 add, M=1 subtract")
-    in_pin((80, 920), "M")
-    out.append(comp("0", "Constant", (80, 970), a("value", "0x0")))
-    out.append(wire((80, 970), (110, 970)))
-    tun((110, 970), "ZERO", "west")
-    out.append(text((80, 995), "constant 0 (A4)", size=10))
+    # ---- stage 1: inputs and priority encoders
+    heading((160, 52), "STAGE 1: INPUT A + PRIORITY ENCODER")
+    pa = inst("PriorityEncoder10to4", (XE, 100), "ENC_A",
+              {"Q0": "QA0", "Q1": "QA1", "Q2": "QA2", "Q3": "QA3", "V": "VA"}, direct=[f"I{i}" for i in range(10)])
+    switches("A", 60, 100, pa)
+    heading((160, 432), "INPUT B + PRIORITY ENCODER")
+    pb = inst("PriorityEncoder10to4", (XE, 480), "ENC_B",
+              {"Q0": "QB0", "Q1": "QB1", "Q2": "QB2", "Q3": "QB3", "V": "VB"}, direct=[f"I{i}" for i in range(10)])
+    switches("B", 60, 480, pb)
+    heading((110, 830), "MODE", "M = 0 add,  M = 1 subtract")
+    in_pin((60, 870), "M")
+    out.append(comp("0", "Constant", (60, 920), a("value", "0x0")))
+    out.append(wire((60, 920), (90, 920)))
+    tun((90, 920), "ZERO", "west")
+    out.append(text((80, 945), "constant 0", size=10))
 
-    # ---- encoders
-    heading((350, 60), "STAGE 1: PRIORITY ENCODERS", "lowest active input wins")
-    inst("PriorityEncoder10to4", (280, 120), "ENC_A",
-         {**{f"I{i}": f"A{i}" for i in range(10)}, "Q0": "QA0", "Q1": "QA1", "Q2": "QA2", "Q3": "QA3", "V": "VA"})
-    inst("PriorityEncoder10to4", (280, 520), "ENC_B",
-         {**{f"I{i}": f"B{i}" for i in range(10)}, "Q0": "QB0", "Q1": "QB1", "Q2": "QB2", "Q3": "QB3", "V": "VB"})
-    heading((730, 80), "A (binary)")
+    heading((XL1, 70), "A in binary")
     for k, n in enumerate(["QA3", "QA2", "QA1", "QA0", "VA"]):
-        led((720, 110 + 35 * k), n, color="#00c000" if n == "VA" else None)
-    heading((730, 480), "B (binary)")
+        led((XL1, 110 + 30 * k), n, color="#00c000" if n == "VA" else None)
+    heading((XL1, 460), "B in binary")
     for k, n in enumerate(["QB3", "QB2", "QB1", "QB0", "VB"]):
-        led((720, 510 + 35 * k), n, color="#00c000" if n == "VB" else None)
+        led((XL1, 490 + 30 * k), n, color="#00c000" if n == "VB" else None)
 
-    # ---- add/sub
-    heading((960, 60), "STAGE 2: 5-BIT ADDER / SUBTRACTOR", "R = A + B  or  A + ~B + 1")
-    inst("AddSub5", (920, 120), "ADDSUB",
+    # ---- stage 2: adder / subtractor
+    heading((XA + 60, 52), "STAGE 2: ADDER / SUBTRACTOR")
+    inst("AddSub5", (XA, 100), "ADDSUB",
          {"A0": "QA0", "A1": "QA1", "A2": "QA2", "A3": "QA3", "B0": "QB0", "B1": "QB1", "B2": "QB2",
           "B3": "QB3", "M": "M", "Z": "ZERO", "C5": "C5"})
-    heading((960, 480), "Result R (binary)", "R4 R3 R2 R1 R0")
-    for k, n in enumerate(["R4", "R3", "R2", "R1", "R0"]):
-        led((950, 530 + 35 * k), n, color="#ff8000")
-    led((950, 530 + 35 * 5), "C5", color="#808080")
+    heading((XA + 60, 460), "Result R in binary")
+    for k, n in enumerate(["R4", "R3", "R2", "R1", "R0", "C5"]):
+        led((XA + 40, 490 + 30 * k), n, color="#ff8000" if n != "C5" else "#808080")
 
-    # ---- result logic
-    heading((1320, 60), "STAGE 3: SIGN / MAGNITUDE / FAULT")
-    inst("ResultLogic", (1260, 120), "RESULT",
-         {"MAG0": "MAG0", "MAG1": "MAG1", "MAG2": "MAG2", "MAG3": "MAG3"})
-    heading((1310, 480), "Magnitude + flags")
+    # ---- stage 3: sign / magnitude / fault
+    heading((XR + 60, 52), "STAGE 3: SIGN / MAGNITUDE / FAULT")
+    inst("ResultLogic", (XR, 100), "RESULT", {})
+    heading((XR + 60, 460), "Magnitude and flags")
     for k, n in enumerate(["MAG3", "MAG2", "MAG1", "MAG0"]):
-        led((1290, 510 + 35 * k), n, color="#ff8000")
+        led((XR + 40, 490 + 30 * k), n, color="#ff8000")
     for k, n in enumerate(["NEG", "OV", "FAULT"]):
-        led((1290, 670 + 35 * k), n, color="#ff0000" if n != "NEG" else "#ff8000")
+        led((XR + 40, 630 + 30 * k), n, color="#ff0000" if n != "NEG" else "#ff8000")
 
-    # ---- decoder + displays
-    heading((1770, 60), "STAGE 4: 7-SEGMENT DECODER", "gate level, F on fault")
-    inst("SevenSegDecoder", (1700, 120), "DECODER",
+    # ---- stage 4: decoder and displays
+    heading((XD + 60, 52), "STAGE 4: 7-SEGMENT DECODER")
+    inst("SevenSegDecoder", (XD, 100), "DECODER",
          {"D0": "MAG0", "D1": "MAG1", "D2": "MAG2", "D3": "MAG3", "F": "FAULT",
-          **{f"seg_{s}": f"SEG_{s}" for s in "abcdefg"}})
-    heading((1760, 480), "Decoded segments")
-    for k, sname in enumerate("abcdefg"):
-        out_pin((1740, 510 + 35 * k), f"SEG_{sname}", f"seg_{sname}")
-    out_pin((1740, 510 + 35 * 7), "SIGN_G", "sign_g")
+          **{f"seg_{x}": f"SEG_{x}" for x in "abcdefg"}})
+    heading((XD + 60, 460), "Decoded segments")
+    for k, x in enumerate("abcdefg"):
+        out_pin((XD + 40, 490 + 30 * k), f"SEG_{x}", f"seg_{x}")
+    out_pin((XD + 40, 490 + 30 * 7), "SIGN_G", "sign_g")
 
-    heading((2090, 330), "OUTPUT DISPLAYS", "sign            magnitude")
-    # sign display: only segment G is driven
-    sx, sy = 1990, 470
-    out.append(comp("5", "7-Segment Display", (sx, sy), a("label", "SIGN"), a("labelloc", "south")))
+    heading((SX + 50, 330), "OUTPUT", "sign        digit")
+    sx, sy = SX, 470
+    out.append(comp("5", "7-Segment Display", (sx, sy)))
     out.append(wire((sx, sy), (sx, sy - 20)))
     out.append(wire((sx - 20, sy - 20), (sx, sy - 20)))
     tun((sx - 20, sy - 20), "SIGN_G", "east")
-    # magnitude display
-    mx, my = 2160, 470
-    out.append(comp("5", "7-Segment Display", (mx, my), a("label", "DIGIT"), a("labelloc", "south")))
+    mx, my = SX + 120, 470
+    out.append(comp("5", "7-Segment Display", (mx, my)))
     top = [("g", 0), ("f", 10), ("a", 20), ("b", 30)]
     bot = [("e", 0), ("d", 10), ("c", 20)]
-    for k, (sname, dx) in enumerate(top):
+    for k, (x, dx) in enumerate(top):
         y = my - 20 - 20 * k
-        tx = mx - 40 - 50 * (k % 2)          # stagger so the tunnels do not overlap
+        tx = mx - 30 - 50 * (k % 2)
         out.append(wire((mx + dx, my), (mx + dx, y)))
         out.append(wire((tx, y), (mx + dx, y)))
-        tun((tx, y), f"SEG_{sname}", "east")
-    for k, (sname, dx) in enumerate(bot):
-        y = my + 60 + 20 + 20 * k
-        tx = mx - 40 - 50 * (k % 2)
+        tun((tx, y), f"SEG_{x}", "east")
+    for k, (x, dx) in enumerate(bot):
+        y = my + 80 + 20 * k
+        tx = mx - 30 - 50 * (k % 2)
         out.append(wire((mx + dx, my + 60), (mx + dx, y)))
         out.append(wire((tx, y), (mx + dx, y)))
-        tun((tx, y), f"SEG_{sname}", "east")
+        tun((tx, y), f"SEG_{x}", "east")
     return [o for o in out if o]
 
 
 # --------------------------------------------------------------- file assembly
+PINLOC = {}
+
+
+def appearance(name):
+    """Custom symbol (like the lab's HA/FA): a box with every pin named, pins 20 px apart."""
+    s = SUBS[name]
+    ins, outs = s["inputs"], [s["out_names"][o] for o in s["outputs"]]
+    longest = max(len(n) for n in ins) + max(len(n) for n in outs)
+    W = max(80, 10 * ((longest * 7 + 40) // 10 + 1), 10 * ((len(name) * 8 + 20) // 10 + 1))
+    H = 20 * max(len(ins), len(outs)) + 30
+    x0, y0 = 50, 50
+    el = [f'<rect fill="#ffffff" height="{H}" stroke="#000000" stroke-width="2" width="{W}" x="{x0}" y="{y0}"/>',
+          f'<text font-family="SansSerif" font-size="11" font-weight="bold" text-anchor="middle" '
+          f'x="{x0 + W // 2}" y="{y0 + 14}">{escape(name)}</text>']
+    for i, n in enumerate(ins):
+        y = y0 + 30 + 20 * i
+        px, py = PINLOC[name][n]
+        el.append(f'<circ-port height="8" pin="{px},{py}" width="8" x="{x0 - 4}" y="{y - 4}"/>')
+        el.append(f'<text font-family="SansSerif" font-size="10" text-anchor="start" x="{x0 + 5}" y="{y + 4}">{escape(n)}</text>')
+    for j, n in enumerate(outs):
+        y = y0 + 30 + 20 * j
+        px, py = PINLOC[name][n]
+        el.append(f'<circ-port height="10" pin="{px},{py}" width="10" x="{x0 + W - 5}" y="{y - 5}"/>')
+        el.append(f'<text font-family="SansSerif" font-size="10" text-anchor="end" x="{x0 + W - 5}" y="{y + 4}">{escape(n)}</text>')
+    el.append(f'<circ-anchor facing="east" height="6" width="6" x="{x0 + W - 3}" y="{y0 + 27}"/>')
+    return "    <appear>\n" + "\n".join("      " + e for e in el) + "\n    </appear>\n"
+
+
 def circuit_xml(name, body):
-    return f'  <circuit name="{name}">\n    {a("circuit", name)}\n    {a("appearance", "logisim_evolution")}\n' + \
+    app = appearance(name) if name in SUBS else ""
+    return f'  <circuit name="{name}">\n    {a("circuit", name)}\n' + app + \
         "\n".join(body) + "\n  </circuit>"
 
 
 def project(circuits, main="main"):
     head = f'''<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<project source="3.9.0" version="1.0">
-  This file is intended to be loaded by Logisim-evolution v3.9.0(https://github.com/logisim-evolution/).
+<project source="2.7.1" version="1.0">
+  This file is intended to be loaded by Logisim (http://www.cburch.com/logisim/).
 
   <lib desc="#Wiring" name="0"/>
   <lib desc="#Gates" name="1"/>

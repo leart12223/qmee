@@ -24,7 +24,7 @@ public class Render {
     if (a.length > 4) on.addAll(Arrays.asList(a[4].split(",")));
     for (com.cburch.logisim.comp.Component c : circ.getNonWires())
       if (c.getFactory() instanceof Pin) {
-        Instance p = ((InstanceComponent) c).getInstance();
+        Instance p = Instance.getInstanceFor(c);
         if (!Pin.FACTORY.isInputPin(p)) continue;
         String l = c.getAttributeSet().getValue(StdAttr.LABEL);
         InstanceState is = st.getInstanceState(p);

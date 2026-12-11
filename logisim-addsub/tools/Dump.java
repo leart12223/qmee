@@ -18,8 +18,9 @@ public class Dump {
         int i = 0;
         for (EndData e : comp.getEnds()) {
           String tip = "";
-          if (comp instanceof InstanceComponent) {
-            java.lang.reflect.Method m = InstanceComponent.class.getDeclaredMethod("getPorts"); m.setAccessible(true); @SuppressWarnings("unchecked") java.util.List<Port> ps = (java.util.List<Port>) m.invoke(comp);
+          Instance inst = Instance.getInstanceFor(comp);
+          if (inst != null) {
+            java.util.List<Port> ps = inst.getPorts();
             if (i < ps.size()) { String t = ps.get(i).getToolTip()==null?"":ps.get(i).getToolTip().toString(); tip = t; }
           }
           sb.append(" | " + e.getLocation() + (e.isInput()?" in":"") + (e.isOutput()?" out":"") + " w=" + e.getWidth().getWidth() + " [" + tip + "]");

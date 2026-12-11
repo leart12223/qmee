@@ -1,6 +1,6 @@
 # Decimal Adder / Subtractor with Seven-Segment Output — Design Report
 
-**Circuit file:** `addsub.circ` (Logisim-evolution 3.9)
+**Circuit file:** `addsub.circ` (Logisim 2.7.1; also opens in Logisim-evolution)
 **Function:** two decimal inputs A and B (0–9), selected by ten active-high switches each, and a mode bit M. M = 0 computes A + B, M = 1 computes A − B. A sign display and a digit display show the result. **F** appears on the digit display when either input is missing or the result is above 9.
 
 ![Main circuit, 3 − 8 = −5](images/main_3minus8.png)
@@ -14,7 +14,7 @@ I split the system into four stages. Each stage has a clear input/output contrac
 | Stage | Subcircuit | Inputs | Outputs | Job |
 |---|---|---|---|---|
 | 1 | `PriorityEncoder10to4` (×2) | I0..I9 | Q3..Q0, V | pick the lowest active switch, report validity |
-| 2 | `AddSub5` (uses 5 × `FullAdder`) | A3..A0, B3..B0, M | R4..R0 | 5-bit two's-complement add/subtract |
+| 2 | `AddSub5` (uses 5 × `FullAdder`, each made of 2 × `HA`) | A3..A0, B3..B0, M | R4..R0 | 5-bit two's-complement add/subtract |
 | 3 | `ResultLogic` | R4..R0, M, VA, VB | MAG3..MAG0, NEG, OV, FAULT, SIGN_G | sign, magnitude, range check, fault |
 | 4 | `SevenSegDecoder` | D3..D0, F | seg_a..seg_g | digit 0–9 or the letter F |
 
@@ -49,7 +49,7 @@ B'_i = B_i ⊕ M          (i = 0..3, B'_4 = 0 ⊕ M = M)
 R    = A + B' + M       (carry-in = M)
 ```
 
-With M = 1 this is A + ¬B + 1 = A − B in two's complement. With M = 0 it is a plain unsigned sum. Five gate-level full adders (S = A⊕B⊕Cin, Cout = AB + Cin(A⊕B)) form a ripple-carry chain. Bit 4 of A comes from a constant 0. The final carry C5 is shown on an LED for information only.
+With M = 1 this is A + ¬B + 1 = A − B in two's complement. With M = 0 it is a plain unsigned sum. Five full adders form a ripple-carry chain. Each full adder is two half adders plus an OR gate (S = A⊕B⊕Cin, Cout = AB + Cin(A⊕B)), the same construction as in the earlier lab. Bit 4 of A comes from a constant 0. The final carry C5 is shown on an LED for information only.
 
 ### 1.3 Sign, magnitude and fault logic
 
@@ -137,16 +137,18 @@ In the Logisim file the main sheet shows the same stages from left to right. Lab
 | ![Priority encoder](images/PriorityEncoder10to4.png) | ![Adder/subtractor](images/AddSub5.png) |
 | ![Result logic](images/ResultLogic.png) | ![Seven-segment decoder](images/SevenSegDecoder.png) |
 
-![Full adder](images/FullAdder.png)
+| ![Half adder](images/HA.png) | ![Full adder](images/FullAdder.png) |
+|---|---|
 
 ---
 
 ## 4. Testing and validation
 
-Testing followed warning note 4: each subcircuit first, then the whole system. Expected outputs come from Python reference models (`tools/make_vectors.py`) that are written independently of the netlists. The vectors are run against `addsub.circ` with Logisim-evolution's own simulator (`tools/TestRunner.java`). A static wiring check (`tools/check_conn.py`) confirms that every component port is connected and every tunnel label has a partner.
+Testing followed warning note 4: each subcircuit first, then the whole system. Expected outputs come from Python reference models (`tools/make_vectors.py`) that are written independently of the netlists. The vectors are run against `addsub.circ` with the simulator inside Logisim 2.7.1 itself (`tools/TestRunner.java`). A static wiring check (`tools/check_conn.py`) confirms that every component port is connected and every tunnel label has a partner.
 
 | Circuit | Vectors | Coverage | Result |
 |---|---|---|---|
+| `HA` | 4 | exhaustive | 4 / 4 pass |
 | `FullAdder` | 8 | exhaustive | 8 / 8 pass |
 | `PriorityEncoder10to4` | 1024 | **all** 2¹⁰ switch patterns (priority, multiple inputs, none) | 1024 / 1024 pass |
 | `AddSub5` | 512 | all 4-bit A, B × both modes | 512 / 512 pass |
@@ -182,13 +184,14 @@ Rendered from the simulated circuit (same order, left to right, top to bottom):
 3. **"0" versus "no input".** Both give encoder output 0000. The validity bit V keeps them apart, and FAULT uses ¬VA + ¬VB.
 4. **Showing a magnitude, not a two's-complement code.** A conditional negate (XOR with NEG, then add NEG) turns −5 = 11011 into 0101 for the decoder, using only gates.
 5. **Letter F without a second decoder.** Instead of a separate "F" path and a multiplexer, FAULT is folded into the segment equations: ORed into a/e/f/g, ANDed (inverted) into b/c/d. That costs only a few extra gate inputs.
-6. **Keeping a large gate-level design readable and correct.** Every gate-level sheet uses the same layout: input rails on the left, gates in columns by logic level, and outputs on the right. Joints are drawn only where a wire really connects. The main sheet uses named tunnels so the four stages read left to right like the block diagram.
+6. **Version differences.** The first version targeted Logisim-evolution and showed broken connections in Logisim 2.7.1, because the two versions place subcircuit pins differently. The final file gives every subcircuit its own symbol, with named pins 20 px apart, so its pins sit in the same place in both versions. It was tested in 2.7.1. Input pins are also set to non-tristate so they start at 0 rather than floating.
+7. **Keeping a large gate-level design readable and correct.** Every gate-level sheet uses the same layout: input rails on the left, gates in columns by logic level, and outputs on the right. Joints are drawn only where a wire really connects. The main sheet uses named tunnels so the four stages read left to right like the block diagram.
 
 ---
 
 ## 6. How to use the circuit
 
-1. Open `addsub.circ` in **Logisim-evolution 3.9** or newer.
+1. Open `addsub.circ` in **Logisim 2.7.1**. Logisim-evolution also works: it shows a one-time notice about the older file format, and you just click OK.
 2. Choose the Poke tool and click the switches A0..A9 and B0..B9. Several may be on at once: the lowest one wins. Set M to 0 to add or 1 to subtract.
 3. Read the result on the two displays. The LEDs show the binary value at each stage.
 4. Optional: open *Simulate → Test Vector* on the `main` circuit and load `tests/main.txt` to replay all 844 system checks. Each subcircuit has a matching file in `tests/`.

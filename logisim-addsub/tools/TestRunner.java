@@ -21,7 +21,7 @@ public class TestRunner {
     for (Component c : circ.getNonWires())
       if (c.getFactory() instanceof Pin) {
         Object l = c.getAttributeSet().getValue(StdAttr.LABEL);
-        pins.put(l.toString(), ((InstanceComponent) c).getInstance());
+        pins.put(l.toString(), Instance.getInstanceFor(c));
       }
     BufferedReader br = new BufferedReader(new FileReader(args[2]));
     String[] head = br.readLine().trim().split("\\s+");
