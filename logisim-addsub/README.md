@@ -4,7 +4,7 @@ A combinational circuit that adds or subtracts two decimal digits (0–9) and sh
 
 - `addsub.circ` — the circuit (Logisim 2.7.1; also opens in Logisim-evolution). Circuits: `main`, `PriorityEncoder10to4`, `HA`, `AddSub5`, `FullAdder`, `ResultLogic`, `SevenSegDecoder`.
 - `REPORT.md` — design report: reasoning, block diagram, equations, test results, challenges.
-- `tests/` — test-vector files for each circuit (Logisim *Simulate → Test Vector* format).
+- `tests/` — test-vector files for each circuit (Logisim-evolution *Simulate → Test Vector* format; `tools/run_tests.sh` runs them in 2.7.1).
 - `images/` — renders of every sheet and of the eight example cases.
 - `tools/` — the generator and the test harness:
   - `gen_circ.py` builds `addsub.circ` from gate netlists.

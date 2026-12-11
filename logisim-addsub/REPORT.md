@@ -194,4 +194,4 @@ Rendered from the simulated circuit (same order, left to right, top to bottom):
 1. Open `addsub.circ` in **Logisim 2.7.1**. Logisim-evolution also works: it shows a one-time notice about the older file format, and you just click OK.
 2. Choose the Poke tool and click the switches A0..A9 and B0..B9. Several may be on at once: the lowest one wins. Set M to 0 to add or 1 to subtract.
 3. Read the result on the two displays. The LEDs show the binary value at each stage.
-4. Optional: open *Simulate → Test Vector* on the `main` circuit and load `tests/main.txt` to replay all 844 system checks. Each subcircuit has a matching file in `tests/`.
+4. Optional: Logisim 2.7.1 has no test-vector window, but in Logisim-evolution you can open *Simulate → Test Vector* on the `main` circuit and load `tests/main.txt` to replay all 844 system checks. Each subcircuit has a matching file in `tests/`.
