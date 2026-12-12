@@ -81,96 +81,94 @@ def sub(name, inputs, outputs, elems, out_names=None, note=None):
                       out_names=out_names or {o: o for o in outputs}, note=note)
 
 
-# 10-to-4 priority encoder, lowest active input wins (I0 highest priority)
-enc = []
-for k in range(1, 10):
-    enc.append(Gate("AND", [f"I{k}"] + [f"~I{j}" for j in range(k - 1, -1, -1)], f"S{k}"))
-enc.append(Gate("OR", [f"I{j}" for j in range(10)], "V"))
-enc.append(Gate("OR", ["S1", "S3", "S5", "S7", "S9"], "Q0"))
-enc.append(Gate("OR", ["S2", "S3", "S6", "S7"], "Q1"))
-enc.append(Gate("OR", ["S4", "S5", "S6", "S7"], "Q2"))
-enc.append(Gate("OR", ["S8", "S9"], "Q3"))
-sub("PriorityEncoder10to4", [f"I{j}" for j in range(10)], ["Q0", "Q1", "Q2", "Q3", "V"], enc,
-    note="S_k = I_k AND NOT(I_0..I_k-1): one-hot of the lowest active input. Q = binary of k, V = any input active.")
-
+# ---- Lab 3: half adder from gates
 sub("HA", ["x", "y"], ["S", "C"], [
     Gate("XOR", ["x", "y"], "S"),
     Gate("AND", ["x", "y"], "C"),
-], note="Half adder: S = x xor y,  C = x.y")
+], note="Half adder (Lab 3):  S = x xor y,   C = x.y")
 
-sub("FullAdder", ["A", "B", "Cin"], ["S", "Cout"], [
-    Inst("HA", ["A", "B"], ["P", "G"], label="HA1"),
-    Inst("HA", ["P", "Cin"], ["S", "T"], label="HA2"),
-    Gate("OR", ["G", "T"], "Cout"),
-], note="Full adder from two half adders: S = A xor B xor Cin,  Cout = AB + Cin(A xor B)")
+# ---- Lab 3: full adder from two half adders and an OR gate
+sub("FA", ["x", "y", "Cin"], ["S", "Cout"], [
+    Inst("HA", ["x", "y"], ["S1", "C1"], label="HA1"),
+    Inst("HA", ["S1", "Cin"], ["S", "C2"], label="HA2"),
+    Gate("OR", ["C1", "C2"], "Cout"),
+], note="Full adder from two half adders (Lab 3):  S = x xor y xor Cin,   Cout = C1 + C2")
 
-# 5-bit adder/subtractor: R = A + (B xor M) + M  (two's complement when M=1)
+# ---- Lab 3: 4-bit adder-subtractor (XOR as controlled inverter, M into the first carry)
 asub = [Gate("XOR", [f"B{i}", "M"], f"Bx{i}") for i in range(4)]
 carry = "M"
-for i in range(5):
-    a = f"A{i}" if i < 4 else "Z"
-    b = f"Bx{i}" if i < 4 else "M"            # bit 4 of B is 0, 0 xor M = M
-    asub.append(Inst("FullAdder", [a, b, carry], [f"R{i}", f"C{i + 1}"], label=f"FA{i}"))
+for i in range(4):
+    asub.append(Inst("FA", [f"A{i}", f"Bx{i}", carry], [f"S{i}", f"C{i + 1}"], label=f"FA{i}"))
     carry = f"C{i + 1}"
-sub("AddSub5", ["A0", "A1", "A2", "A3", "B0", "B1", "B2", "B3", "M", "Z"],
-    ["R0", "R1", "R2", "R3", "R4", "C5"], asub,
-    note="M=0: R = A + B.  M=1: R = A + not(B) + 1 = A - B (5-bit two's complement). Z must be tied to 0 (A4).")
+sub("AddSub4", ["A0", "A1", "A2", "A3", "B0", "B1", "B2", "B3", "M"], ["S0", "S1", "S2", "S3", "C4"], asub,
+    note="Lab 3 adder-subtractor:  M = 0: S = A + B.   M = 1: S = A + B' + 1 = A - B  (C4 = 1 when A >= B)")
 
-# result analysis: sign, magnitude, range check, fault, sign-display segment
-res = [
-    Gate("AND", ["M", "R4"], "NEG"),
-    Gate("OR", ["R2", "R1"], "T1"),
-    Gate("AND", ["R3", "T1"], "T2"),
-    Gate("OR", ["R4", "T2"], "BIG"),
+# ---- Lecture 6 priority encoder with valid output; lowest input has priority (brief)
+enc = []
+for k in range(1, 10):
+    enc.append(Gate("AND", [f"I{k}"] + [f"~I{j}" for j in range(k - 1, -1, -1)], f"P{k}"))
+enc.append(Gate("OR", [f"I{j}" for j in range(10)], "V"))
+enc.append(Gate("OR", ["P1", "P3", "P5", "P7", "P9"], "Q0"))
+enc.append(Gate("OR", ["P2", "P3", "P6", "P7"], "Q1"))
+enc.append(Gate("OR", ["P4", "P5", "P6", "P7"], "Q2"))
+enc.append(Gate("OR", ["P8", "P9"], "Q3"))
+sub("PriorityEncoder", [f"I{j}" for j in range(10)], ["Q0", "Q1", "Q2", "Q3", "V"], enc,
+    note="P_k = I_k with every lower input off (negated inputs).  Q = binary of k (OR of the P's),  V = 1 if any input is on.")
+
+# ---- sign, range check and fault (K-map for S > 9, Lab 3 carry rule for the sign)
+sub("ResultCheck", ["S1", "S2", "S3", "C4", "M", "VA", "VB"], ["NEG", "OV", "FAULT"], [
+    Gate("AND", ["M", "~C4"], "NEG"),
+    Gate("OR", ["S2", "S1"], "T1"),
+    Gate("AND", ["S3", "T1"], "T2"),
+    Gate("OR", ["C4", "T2"], "BIG"),
     Gate("AND", ["~M", "BIG"], "OV"),
     Gate("OR", ["~VA", "~VB", "OV"], "FAULT"),
-    Gate("AND", ["NEG", "~FAULT"], "SIGN_G"),
-]
-for i in range(4):
-    res.append(Gate("XOR", [f"R{i}", "NEG"], f"X{i}"))
-c = "NEG"
-for i in range(4):
-    res.append(Gate("XOR", [f"X{i}", c], f"MAG{i}"))
-    if i < 3:
-        res.append(Gate("AND", [f"X{i}", c], f"K{i + 1}"))
-        c = f"K{i + 1}"
-sub("ResultLogic", ["R0", "R1", "R2", "R3", "R4", "M", "VA", "VB"],
-    ["MAG0", "MAG1", "MAG2", "MAG3", "NEG", "OV", "FAULT", "SIGN_G"], res,
-    note="NEG = M.R4;  OV = not M.(R4 + R3(R2+R1));  FAULT = not VA + not VB + OV;  MAG = NEG ? -R : R")
+], note="NEG = M.C4'  (subtract, no carry: A < B).   OV = M'.(C4 + S3(S2 + S1))  (sum > 9).   FAULT = VA' + VB' + OV")
 
-# BCD (0-9) + fault to seven segments, letter F when FAULT=1
-# D3=D, D2=C, D1=B, D0=A
+# ---- 2's complement of a negative result: XOR as controlled inverter, then +1 with half adders
+cmp_ = [Gate("XOR", [f"S{i}", "NEG"], f"X{i}") for i in range(4)]
+cmp_.append(Inst("HA", ["X0", "NEG"], ["MAG0", "K1"], label="HA0"))
+cmp_.append(Inst("HA", ["X1", "K1"], ["MAG1", "K2"], label="HA1"))
+cmp_.append(Inst("HA", ["X2", "K2"], ["MAG2", "K3"], label="HA2"))
+cmp_.append(Gate("XOR", ["X3", "K3"], "MAG3"))
+sub("Complement", ["S0", "S1", "S2", "S3", "NEG"], ["MAG0", "MAG1", "MAG2", "MAG3"], cmp_,
+    note="NEG = 0: MAG = S.   NEG = 1: MAG = S' + 1 (2's complement, Lab 3) so -5 = 1011 becomes 0101.")
+
+# ---- Mini Project 2: BCD to seven-segment decoder, from truth table + K-maps (A = MSB, D = LSB)
 dec = [
-    Gate("AND", ["D2", "D0"], "CA"),
-    Gate("AND", ["~D2", "~D0"], "nCnA"),
-    Gate("AND", ["D1", "~D0"], "BnA"),
-    Gate("AND", ["~D1", "~D0"], "nBnA"),
-    Gate("AND", ["D2", "~D1"], "CnB"),
-    Gate("AND", ["~D2", "D1"], "nCB"),
-    Gate("AND", ["D2", "~D0"], "CnA"),
-    Gate("AND", ["~F", "~D2"], "b1"),
-    Gate("AND", ["~F", "~D1", "~D0"], "b2"),
-    Gate("AND", ["~F", "D1", "D0"], "b3"),
-    Gate("AND", ["~F", "D2"], "c1"),
-    Gate("AND", ["~F", "~D1"], "c2"),
-    Gate("AND", ["~F", "D0"], "c3"),
-    Gate("AND", ["~F", "D3"], "d1"),
-    Gate("AND", ["~F", "~D2", "~D0"], "d2"),
-    Gate("AND", ["~F", "D1", "~D0"], "d3"),
-    Gate("AND", ["~F", "~D2", "D1"], "d4"),
-    Gate("AND", ["~F", "D2", "~D1", "D0"], "d5"),
-    Gate("OR", ["D3", "D1", "CA", "nCnA", "F"], "seg_a"),
-    Gate("OR", ["b1", "b2", "b3"], "seg_b"),
-    Gate("OR", ["c1", "c2", "c3"], "seg_c"),
-    Gate("OR", ["d1", "d2", "d3", "d4", "d5"], "seg_d"),
-    Gate("OR", ["nCnA", "BnA", "F"], "seg_e"),
-    Gate("OR", ["D3", "nBnA", "CnB", "CnA", "F"], "seg_f"),
-    Gate("OR", ["D3", "CnB", "nCB", "BnA", "F"], "seg_g"),
+    Gate("AND", ["B", "D"], "BD"),
+    Gate("AND", ["~B", "~D"], "nBnD"),
+    Gate("AND", ["~C", "~D"], "nCnD"),
+    Gate("AND", ["C", "D"], "CD"),
+    Gate("AND", ["C", "~D"], "CnD"),
+    Gate("AND", ["~B", "C"], "nBC"),
+    Gate("AND", ["B", "~C", "D"], "BnCD"),
+    Gate("AND", ["B", "~C"], "BnC"),
+    Gate("AND", ["B", "~D"], "BnD"),
+    Gate("OR", ["A", "C", "BD", "nBnD"], "seg_a"),
+    Gate("OR", ["~B", "nCnD", "CD"], "seg_b"),
+    Gate("OR", ["B", "~C", "D"], "seg_c"),
+    Gate("OR", ["A", "CnD", "nBnD", "nBC", "BnCD"], "seg_d"),
+    Gate("OR", ["nBnD", "CnD"], "seg_e"),
+    Gate("OR", ["A", "nCnD", "BnC", "BnD"], "seg_f"),
+    Gate("OR", ["A", "BnC", "nBC", "CnD"], "seg_g"),
 ]
-sub("SevenSegDecoder", ["D0", "D1", "D2", "D3", "F"], [f"seg_{x}" for x in "abcdefg"], dec,
-    note="Digits 0-9 from D3..D0 (D=D3 C=D2 B=D1 A=D0); F=1 forces the letter F (segments a,e,f,g).")
+sub("BCD7Seg", ["A", "B", "C", "D"], [f"seg_{x}" for x in "abcdefg"], dec,
+    note="Mini Project 2: a = A+C+BD+B'D'  b = B'+C'D'+CD  c = B+C'+D  d = A+CD'+B'D'+B'C+BC'D  e = B'D'+CD'  f = A+C'D'+BC'+BD'  g = A+BC'+B'C+CD'")
 
-ORDER = ["HA", "FullAdder", "PriorityEncoder10to4", "AddSub5", "ResultLogic", "SevenSegDecoder"]
+# ---- display control: OR forces a segment on, AND (inhibit) forces it off (Lab 1)
+dc = [Gate("OR", ["seg_a", "FAULT"], "out_a"),
+      Gate("AND", ["seg_b", "~FAULT"], "out_b"),
+      Gate("AND", ["seg_c", "~FAULT"], "out_c"),
+      Gate("AND", ["seg_d", "~FAULT"], "out_d"),
+      Gate("OR", ["seg_e", "FAULT"], "out_e"),
+      Gate("OR", ["seg_f", "FAULT"], "out_f"),
+      Gate("OR", ["seg_g", "FAULT"], "out_g"),
+      Gate("AND", ["NEG", "~FAULT"], "sign_g")]
+sub("DisplayControl", [f"seg_{x}" for x in "abcdefg"] + ["FAULT", "NEG"], [f"out_{x}" for x in "abcdefg"] + ["sign_g"], dc,
+    note="FAULT = 1 shows F: segments a, e, f, g forced on (OR), b, c, d and the minus sign inhibited (AND with FAULT').")
+
+ORDER = ["HA", "FA", "AddSub4", "PriorityEncoder", "ResultCheck", "Complement", "BCD7Seg", "DisplayControl"]
 
 # --------------------------------------------------------------- xml bits
 def a(name, val):
@@ -371,28 +369,25 @@ def build_main():
 
     Wd = {n: -(-GEOM[n]["bounds"][2] // 10) * 10 for n in GEOM}
     XE = 220
-    XL1 = XE + Wd["PriorityEncoder10to4"] + 170
+    XL1 = XE + Wd["PriorityEncoder"] + 170
     XA = XL1 + 170
-    XR = XA + Wd["AddSub5"] + 180
-    XD = XR + Wd["ResultLogic"] + 190
-    SX = XD + Wd["SevenSegDecoder"] + 170
+    XR = XA + Wd["AddSub4"] + 180
+    XD = XR + max(Wd["ResultCheck"], Wd["Complement"]) + 220
+    XC = XD + Wd["BCD7Seg"] + 260
+    SX = XC + Wd["DisplayControl"] + 170
     out.append(text((SX // 2 + 60, 20), "Decimal Adder / Subtractor   (M = 0: A + B,   M = 1: A - B)", size=18, bold=True))
 
-    # ---- stage 1: inputs and priority encoders
+    # ---- stage 1: switches and priority encoders
     heading((160, 52), "STAGE 1: INPUT A + PRIORITY ENCODER")
-    pa = inst("PriorityEncoder10to4", (XE, 100), "ENC_A",
+    pa = inst("PriorityEncoder", (XE, 100), "ENC_A",
               {"Q0": "QA0", "Q1": "QA1", "Q2": "QA2", "Q3": "QA3", "V": "VA"}, direct=[f"I{i}" for i in range(10)])
     switches("A", 60, 100, pa)
     heading((160, 432), "INPUT B + PRIORITY ENCODER")
-    pb = inst("PriorityEncoder10to4", (XE, 480), "ENC_B",
+    pb = inst("PriorityEncoder", (XE, 480), "ENC_B",
               {"Q0": "QB0", "Q1": "QB1", "Q2": "QB2", "Q3": "QB3", "V": "VB"}, direct=[f"I{i}" for i in range(10)])
     switches("B", 60, 480, pb)
     heading((110, 830), "MODE", "M = 0 add,  M = 1 subtract")
     in_pin((60, 870), "M")
-    out.append(comp("0", "Constant", (60, 920), a("value", "0x0")))
-    out.append(wire((60, 920), (90, 920)))
-    tun((90, 920), "ZERO", "west")
-    out.append(text((80, 945), "constant 0", size=10))
 
     heading((XL1, 70), "A in binary")
     for k, n in enumerate(["QA3", "QA2", "QA1", "QA0", "VA"]):
@@ -401,33 +396,36 @@ def build_main():
     for k, n in enumerate(["QB3", "QB2", "QB1", "QB0", "VB"]):
         led((XL1, 490 + 30 * k), n, color="#00c000" if n == "VB" else None)
 
-    # ---- stage 2: adder / subtractor
-    heading((XA + 60, 52), "STAGE 2: ADDER / SUBTRACTOR")
-    inst("AddSub5", (XA, 100), "ADDSUB",
-         {"A0": "QA0", "A1": "QA1", "A2": "QA2", "A3": "QA3", "B0": "QB0", "B1": "QB1", "B2": "QB2",
-          "B3": "QB3", "M": "M", "Z": "ZERO", "C5": "C5"})
-    heading((XA + 60, 460), "Result R in binary")
-    for k, n in enumerate(["R4", "R3", "R2", "R1", "R0", "C5"]):
-        led((XA + 40, 490 + 30 * k), n, color="#ff8000" if n != "C5" else "#808080")
+    # ---- stage 2: Lab 3 adder-subtractor
+    heading((XA + 60, 52), "STAGE 2: ADD / SUBTRACT")
+    inst("AddSub4", (XA, 100), "ADDSUB",
+         {"A0": "QA0", "A1": "QA1", "A2": "QA2", "A3": "QA3", "B0": "QB0", "B1": "QB1", "B2": "QB2", "B3": "QB3"})
+    heading((XA + 60, 460), "Result in binary")
+    for k, n in enumerate(["C4", "S3", "S2", "S1", "S0"]):
+        led((XA + 40, 490 + 30 * k), n, color="#ff8000")
 
-    # ---- stage 3: sign / magnitude / fault
-    heading((XR + 60, 52), "STAGE 3: SIGN / MAGNITUDE / FAULT")
-    inst("ResultLogic", (XR, 100), "RESULT", {})
-    heading((XR + 60, 460), "Magnitude and flags")
+    # ---- stage 3: sign / fault check and 2's complement
+    heading((XR + 60, 52), "STAGE 3: CHECK + MAGNITUDE")
+    inst("ResultCheck", (XR, 100), "CHECK", {})
+    inst("Complement", (XR, 330), "COMPLEMENT", {})
+    heading((XR + 60, 520), "Magnitude and flags")
     for k, n in enumerate(["MAG3", "MAG2", "MAG1", "MAG0"]):
-        led((XR + 40, 490 + 30 * k), n, color="#ff8000")
+        led((XR + 40, 550 + 30 * k), n, color="#ff8000")
     for k, n in enumerate(["NEG", "OV", "FAULT"]):
-        led((XR + 40, 630 + 30 * k), n, color="#ff0000" if n != "NEG" else "#ff8000")
+        led((XR + 40, 690 + 30 * k), n, color="#ff0000" if n != "NEG" else "#ff8000")
 
-    # ---- stage 4: decoder and displays
-    heading((XD + 60, 52), "STAGE 4: 7-SEGMENT DECODER")
-    inst("SevenSegDecoder", (XD, 100), "DECODER",
-         {"D0": "MAG0", "D1": "MAG1", "D2": "MAG2", "D3": "MAG3", "F": "FAULT",
-          **{f"seg_{x}": f"SEG_{x}" for x in "abcdefg"}})
-    heading((XD + 60, 460), "Decoded segments")
+    # ---- stage 4: Mini Project 2 decoder and the display control
+    heading((XD + 60, 52), "STAGE 4: BCD TO 7-SEGMENT")
+    inst("BCD7Seg", (XD, 100), "BCD7SEG",
+         {"A": "MAG3", "B": "MAG2", "C": "MAG1", "D": "MAG0", **{f"seg_{x}": f"SEG_{x}" for x in "abcdefg"}})
+    heading((XC + 60, 52), "STAGE 5: DISPLAY CONTROL")
+    inst("DisplayControl", (XC, 100), "DISPCTRL",
+         {**{f"seg_{x}": f"SEG_{x}" for x in "abcdefg"}, **{f"out_{x}": f"DISP_{x}" for x in "abcdefg"},
+          "sign_g": "SIGN_G"})
+    heading((XC + 60, 460), "Segments sent to the displays")
     for k, x in enumerate("abcdefg"):
-        out_pin((XD + 40, 490 + 30 * k), f"SEG_{x}", f"seg_{x}")
-    out_pin((XD + 40, 490 + 30 * 7), "SIGN_G", "sign_g")
+        out_pin((XC + 40, 490 + 30 * k), f"DISP_{x}", f"seg_{x}")
+    out_pin((XC + 40, 490 + 30 * 7), "SIGN_G", "sign_g")
 
     heading((SX + 50, 330), "OUTPUT", "sign        digit")
     sx, sy = SX, 470
@@ -441,16 +439,16 @@ def build_main():
     bot = [("e", 0), ("d", 10), ("c", 20)]
     for k, (x, dx) in enumerate(top):
         y = my - 20 - 20 * k
-        tx = mx - 30 - 50 * (k % 2)
+        tx = mx - 30 - 60 * (k % 2)
         out.append(wire((mx + dx, my), (mx + dx, y)))
         out.append(wire((tx, y), (mx + dx, y)))
-        tun((tx, y), f"SEG_{x}", "east")
+        tun((tx, y), f"DISP_{x}", "east")
     for k, (x, dx) in enumerate(bot):
         y = my + 80 + 20 * k
-        tx = mx - 30 - 50 * (k % 2)
+        tx = mx - 30 - 60 * (k % 2)
         out.append(wire((mx + dx, my + 60), (mx + dx, y)))
         out.append(wire((tx, y), (mx + dx, y)))
-        tun((tx, y), f"SEG_{x}", "east")
+        tun((tx, y), f"DISP_{x}", "east")
     return [o for o in out if o]
 
 

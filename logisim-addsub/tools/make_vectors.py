@@ -32,52 +32,57 @@ def encoder(ins):
     return 0, 0
 
 
-write("HA", ["x", "y", "S", "C"], [[x, y, x ^ y, x & y] for x, y in itertools.product((0, 1), repeat=2)])
+B01 = (0, 1)
 
-# FullAdder: exhaustive
-write("FullAdder", ["A", "B", "Cin", "S", "Cout"],
-      [[a, b, c, (a + b + c) & 1, (a + b + c) >> 1] for a, b, c in itertools.product((0, 1), repeat=3)])
+write("HA", ["x", "y", "S", "C"], [[x, y, x ^ y, x & y] for x, y in itertools.product(B01, repeat=2)])
 
-# PriorityEncoder10to4: all 1024 input combinations
+write("FA", ["x", "y", "Cin", "S", "Cout"],
+      [[x, y, c, (x + y + c) & 1, (x + y + c) >> 1] for x, y, c in itertools.product(B01, repeat=3)])
+
+rows = []
+for A, B, M in itertools.product(range(16), range(16), B01):
+    total = A + ((B ^ 15) if M else B) + M
+    rows.append(bits(A, 4) + bits(B, 4) + [M] + bits(total & 15, 4) + [total >> 4])
+write("AddSub4", [f"A{i}" for i in range(4)] + [f"B{i}" for i in range(4)] + ["M"] +
+      [f"S{i}" for i in range(4)] + ["C4"], rows)
+
 rows = []
 for v in range(1024):
     ins = bits(v, 10)
     q, valid = encoder(ins)
     rows.append(ins + bits(q, 4) + [valid])
-write("PriorityEncoder10to4", [f"I{i}" for i in range(10)] + ["Q0", "Q1", "Q2", "Q3", "V"], rows)
+write("PriorityEncoder", [f"I{i}" for i in range(10)] + ["Q0", "Q1", "Q2", "Q3", "V"], rows)
 
-# AddSub5: every 4-bit A, B and both modes
 rows = []
-for A, B, M in itertools.product(range(16), range(16), (0, 1)):
-    bx = (B ^ (0b11111 if M else 0)) & 0b11111
-    total = A + bx + M
-    rows.append(bits(A, 4) + bits(B, 4) + [M, 0] + bits(total & 31, 5) + [total >> 5])
-write("AddSub5", [f"A{i}" for i in range(4)] + [f"B{i}" for i in range(4)] + ["M", "Z"] +
-      [f"R{i}" for i in range(5)] + ["C5"], rows)
-
-# ResultLogic: every 5-bit R, M, VA, VB
-rows = []
-for R, M, VA, VB in itertools.product(range(32), (0, 1), (0, 1), (0, 1)):
-    r = [(R >> i) & 1 for i in range(5)]
-    neg = M & r[4]
-    ov = (1 - M) & (r[4] | (r[3] & (r[2] | r[1])))
+for S, C4, M, VA, VB in itertools.product(range(0, 16, 2), B01, B01, B01, B01):
+    s = bits(S, 4)  # S0 is not an input here, so even S covers every S3..S1
+    neg = M & (1 - C4)
+    ov = (1 - M) & (C4 | (s[3] & (s[2] | s[1])))
     fault = (1 - VA) | (1 - VB) | ov
-    mag = (-R) & 15 if neg else R & 15
-    rows.append(r + [M, VA, VB] + bits(mag, 4) + [neg, ov, fault, neg & (1 - fault)])
-write("ResultLogic", [f"R{i}" for i in range(5)] + ["M", "VA", "VB"] +
-      ["MAG0", "MAG1", "MAG2", "MAG3", "NEG", "OV", "FAULT", "SIGN_G"], rows)
+    rows.append(s[1:] + [C4, M, VA, VB, neg, ov, fault])
+write("ResultCheck", ["S1", "S2", "S3", "C4", "M", "VA", "VB", "NEG", "OV", "FAULT"], rows)
 
-# SevenSegDecoder: digits 0-9, and F forced for every D value
 rows = []
-for D, F in itertools.product(range(16), (0, 1)):
-    if F:
-        segs = SEGS["F"]
-    elif D <= 9:
-        segs = SEGS[D]
-    else:
-        continue                      # 10-15 never reach the decoder without FAULT
-    rows.append(bits(D, 4) + [F] + [int(s in segs) for s in "abcdefg"])
-write("SevenSegDecoder", ["D0", "D1", "D2", "D3", "F"] + [f"seg_{s}" for s in "abcdefg"], rows)
+for S, NEG in itertools.product(range(16), B01):
+    mag = (-S) & 15 if NEG else S
+    rows.append(bits(S, 4) + [NEG] + bits(mag, 4))
+write("Complement", ["S0", "S1", "S2", "S3", "NEG", "MAG0", "MAG1", "MAG2", "MAG3"], rows)
+
+rows = []
+for d in range(10):                 # 10-15 are don't-cares (never shown without FAULT)
+    A, B, C, D = (d >> 3) & 1, (d >> 2) & 1, (d >> 1) & 1, d & 1
+    rows.append([A, B, C, D] + [int(x in SEGS[d]) for x in "abcdefg"])
+write("BCD7Seg", ["A", "B", "C", "D"] + [f"seg_{x}" for x in "abcdefg"], rows)
+
+rows = []
+for segs, F, N in itertools.product(range(128), B01, B01):
+    sb = bits(segs, 7)
+    outs = []
+    for i, x in enumerate("abcdefg"):
+        outs.append(sb[i] | F if x in "aefg" else sb[i] & (1 - F))
+    rows.append(sb + [F, N] + outs + [N & (1 - F)])
+write("DisplayControl", [f"seg_{x}" for x in "abcdefg"] + ["FAULT", "NEG"] +
+      [f"out_{x}" for x in "abcdefg"] + ["sign_g"], rows)
 
 
 # main: whole system, from switches to segments
@@ -100,7 +105,7 @@ rows = []
 cases = []
 for a in [None] + list(range(10)):
     for b in [None] + list(range(10)):
-        for M in (0, 1):
+        for M in B01:
             cases.append((onehot(a), onehot(b), M))
 rng = random.Random(2026)
 for _ in range(600):                      # several switches on at once (priority)
