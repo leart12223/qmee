@@ -38,7 +38,7 @@ export function castAbility(caster, a) {
   const hits = Math.max(1, Math.min(g.hits || 1, 12));
   const range = Math.min(g.range || 25, 60);
   sfxPlay(a.id && a.id.includes('getsuga') ? 'getsuga' : a.id && a.id.includes('cero') ? 'cero' : ELEMENT_SFX[g.element] || 'kido');
-  if (a.name && !a.silent) emit('castName', { name: a.name, kanji: a.kanji, color: col, incantation: a.incantation });
+  if (a.name && !a.silent && ((g.damage || 0) >= 180 || a.id === 'ult' || type === 'transform')) emit('castName', { name: a.name, kanji: a.kanji, color: col, incantation: a.incantation });
   const style = 10 + Math.min(20, (g.damage || 50) / 20);
   const hitOpts = (e) => ({ heavy: dmg > 150, dir: yawTo(caster.pos, e.pos), push: 3, color: col, status: status || (Math.random() < 0.25 ? ELEMENT_STATUS[g.element] : null), statusT: Math.min(g.duration || 2.5, 4), launch: inl.launch || 0, stun: 26 });
   const credit = (n) => { if (caster.style && n > 0) { caster.style.hit(a.id, style, { extra: n - 1, airTarget: false }); emit('style'); caster.comboHits += n; caster.comboT = 2.2; emit('combo', caster.comboHits); caster.awaken = Math.min(100, caster.awaken + 1.5 * n); } };
@@ -91,7 +91,6 @@ export function castAbility(caster, a) {
         for (const e of tgt) for (let h = 0; h < Math.min(hits, 8); h++) setTimeout(() => !e.dead && damageEnemy(e, dmg / Math.min(hits, 8) * (type === 'summon' ? 1.2 : 1), { ...hitOpts(e), dir: yawTo(center, e.pos), launch: inl.launch || (sh === 'pillar' ? 3 : 0) }), h * 90);
         credit(tgt.length); shake(0.4); if (dmg > 150) impactFrame(3);
       }, delay);
-      if (type === 'summon') emit('toast', { text: a.name, small: true });
       break;
     }
     case 'bind': case 'debuff': {
@@ -116,7 +115,6 @@ export function castAbility(caster, a) {
       if (/arterie|strength|shunko|shunkō|burst|frenzy/.test(id)) caster.buffs.burst = { t: dur };
       if (/shunko|shunkō/.test(id)) caster.buffs.shunko = { t: dur };
       ring(caster.pos.clone().setY(0.1), col, 3, 0.4); sfxPlay('charge');
-      emit('toast', { text: a.name, small: true });
       break;
     }
     case 'heal': {
@@ -152,7 +150,7 @@ export function castAbility(caster, a) {
       break;
     }
     case 'passive': default:
-      emit('toast', { text: a.name + ' (passive)', small: true });
+      
   }
 }
 
@@ -185,7 +183,7 @@ export function updateProjectiles(dt) {
       if (p.enemy) {
         if (pl && !pl.dead && pos.distanceTo(pl.center(new THREE.Vector3())) < p.radius + pl.radius + 0.3) {
           const blocked = pl.receiveHit(p.owner, p.dmg, { status: p.status });
-          if (blocked && pl.reflect > 0 && pl.counterUntil > 0) { pl.reflect--; p.enemy = false; p.owner = pl; p.dir.negate(); p.dmg *= 2; orient(p); emit('toast', { text: 'Reflected!', small: true }); }
+          if (blocked && pl.reflect > 0 && pl.counterUntil > 0) { pl.reflect--; p.enemy = false; p.owner = pl; p.dir.negate(); p.dmg *= 2; orient(p); }
           else dead = true;
         }
       } else {

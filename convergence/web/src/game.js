@@ -63,7 +63,7 @@ export class Player extends Actor {
     this.wclass = weaponClass(f.weapon);
     this.moves = MOVESETS[this.wclass];
     if (this.release > 0) this.styleWeaponForRelease();
-    if (announce) { emit('toast', { text: f.name, small: true }); this.style.freshForm = true; }
+    if (announce) { this.style.freshForm = true; }
   }
   styleWeaponForRelease() {
     const g = this.char.weapon.group; const s = this.release === 2 ? 1.25 : 1.1;
@@ -100,7 +100,7 @@ export class Player extends Actor {
     if (consume('assist1')) emit('assist', 0);
     if (consume('assist2')) emit('assist', 1);
     if (consume('release')) this.tryRelease();
-    if (consume('fly')) { this.flying = !this.flying && this.canFly(); emit('toast', { text: this.flying ? 'Flight' : 'Landing', small: true }); }
+    if (consume('fly')) { this.flying = !this.flying && this.canFly();  }
     if (consume('garganta')) emit('portal');
   }
   tick() {
@@ -203,7 +203,7 @@ export class Player extends Actor {
       const near = G.enemies.find((en) => !en.dead && en.pos.distanceTo(this.pos) < 1.8 + en.radius && F - en.lastEnemyStep > 30);
       if (near) { near.lastEnemyStep = F; this.jump(0.95); this.airJumps = 1; this.airDash = 1; this.style.bonus('enemyStep'); emit('style'); ring(this.pos.clone(), '#ffffff', 1.5, 0.25, false); sfxPlay('step'); return true; }
       if (this.airJumps > 0) { this.airJumps--; this.jump(0.9); afterimage(this.char, this.custom.colors.glow, 0.25); return true; }
-      if (!this.reishiStand) { this.reishiStand = true; this.vel.y = 0; ring(this.pos.clone(), this.custom.colors.glow, 1.2, 0.4); emit('toast', { text: 'Reishi foothold', small: true }); return true; }
+      if (!this.reishiStand) { this.reishiStand = true; this.vel.y = 0; ring(this.pos.clone(), this.custom.colors.glow, 1.2, 0.4); return true; }
       this.reishiStand = false; return true;
     }
     for (let i = 0; i < 4; i++) { e = b.take(['w' + i], F); if (e) { if (this.castSlot(i)) return true; } }
@@ -272,7 +272,7 @@ export class Player extends Actor {
     if (this.dead || G.mode === 'cutscene') return true;
     const F = G.frame;
     if (this.invuln > 0) { // perfect dodge
-      if (!this._pdT || G.time - this._pdT > 0.5) { this._pdT = G.time; this.style.bonus('perfectDodge'); emit('style'); emit('toast', { text: 'Perfect Dodge', small: true }); slowmo(0.35, 0.6); }
+      if (!this._pdT || G.time - this._pdT > 0.5) { this._pdT = G.time; this.style.bonus('perfectDodge'); emit('style'); slowmo(0.35, 0.6); }
       return true;
     }
     const facing = Math.abs(angleDiff(yawTo(this.pos, src.pos), this.yaw)) < Math.PI * 0.6;
@@ -465,10 +465,10 @@ export class Player extends Actor {
     return this.castData(a);
   }
   castData(a) {
-    if ((this.cooldowns[a.id] || 0) > 0) { emit('toast', { text: 'Cooling down', small: true }); return false; }
+    if ((this.cooldowns[a.id] || 0) > 0) { return false; }
     const cost = Math.min(a.cost?.amount || 0, this.maxRes * 0.6);
     if (a.cost?.resource === 'hp') { if (this.hp <= cost) return false; this.hp -= cost; }
-    else if (this.race === 'hollow' ? this.res < cost * 0.6 : this.res < cost) { emit('toast', { text: 'Not enough ' + this.info.res, small: true }); sfxPlay('ui'); return false; }
+    else if (this.race === 'hollow' ? this.res < cost * 0.6 : this.res < cost) { sfxPlay('ui'); return false; }
     else this.res -= this.race === 'hollow' ? cost * 0.6 : cost;
     this.cooldowns[a.id] = Math.max(0.3, a.cooldown || 1);
     this.state = 'cast'; this.mf = 0; this.castAbility = a; this.castFired = false;
@@ -497,7 +497,7 @@ export class Player extends Actor {
       if (this.awaken >= 35 && this.state !== 'release') { this.awaken -= 35; this.ultimate(); }
       return;
     }
-    if (this.awaken < 100) { emit('toast', { text: 'Awakening gauge not full', small: true }); return; }
+    if (this.awaken < 100) { return; }
     const lvl = this.profile.level;
     const tier = lvl >= RELEASE_LEVEL[1] ? 2 : lvl >= RELEASE_LEVEL[0] ? 1 : 0;
     G.mode = 'cutscene'; this.state = 'release';
@@ -555,8 +555,8 @@ export class Player extends Actor {
     this.char.root.traverse((o) => { if (o.userData.releasePart) o.parent && (o.userData.kill = true); });
     const kill = []; this.char.root.traverse((o) => { if (o.userData.kill) kill.push(o); }); kill.forEach((o) => o.parent.remove(o));
     this.applyForm(false);
-    FX.gradeTarget = World.realm === 'hell' ? 0.25 : World.realm === 'hueco' ? 0.2 : 0.12; FX.grade.set(World.realm === 'hell' ? '#ff8a7a' : World.realm === 'hueco' ? '#e8eaff' : '#b8c4ff');
-    emit('toast', { text: 'Release ended', small: true }); emit('style');
+    FX.gradeTarget = World.realm === 'hell' ? 0.1 : World.realm === 'hueco' ? 0.2 : 0; FX.grade.set(World.realm === 'hell' ? '#ff8a7a' : World.realm === 'hueco' ? '#e8eaff' : '#ffffff');
+    emit('style');
   }
   ultimate() {
     const p = this.custom.power || {};
@@ -614,7 +614,7 @@ export function damageEnemy(e, dmg, o = {}) {
   hitSpark(c, o.color || '#ffffff', o.heavy ? 1.4 : 1, !!o.heavy);
   sfxPlay(o.heavy ? 'hitHeavy' : 'hit');
   emit('damage', { pos: c.clone(), dmg, crit: o.crit });
-  if (e.maxPoise > 0) { e.poise -= o.poise || 8; if (e.poise <= 0 && !e.staggered) { e.staggered = true; e.hitstun = 90; e.poise = e.maxPoise; emit('toast', { text: 'BREAK', small: true }); impactFrame(4); } }
+  if (e.maxPoise > 0) { e.poise -= o.poise || 8; if (e.poise <= 0 && !e.staggered) { e.staggered = true; e.hitstun = 90; e.poise = e.maxPoise; impactFrame(4); } }
   const armored = e.maxPoise > 0 && !e.staggered && e.hitstun <= 0 && !o.heavy;
   if (!armored && !e.immovable) {
     e.hitstun = Math.max(e.hitstun, hitstun(o.stun || 22, G.player ? G.player.comboHits : 0));
@@ -660,7 +660,7 @@ export function tickClash(dt) {
   c.bar -= c.rate * 0.04 * dt;
   // timing rings every 0.8 s; pressing special on the ring adds 15%
   const ringPhase = (c.t % 0.8) / 0.8; c.ringOn = ringPhase > 0.8;
-  if (consume('special')) { if (c.ringOn && c.lastRing !== Math.floor(c.t / 0.8)) { c.bar += 0.15; c.lastRing = Math.floor(c.t / 0.8); sfxPlay('justBlock'); emit('toast', { text: 'Perfect!', small: true }); } }
+  if (consume('special')) { if (c.ringOn && c.lastRing !== Math.floor(c.t / 0.8)) { c.bar += 0.15; c.lastRing = Math.floor(c.t / 0.8); sfxPlay('justBlock'); } }
   // pose: blades locked
   const mid = p.pos.clone().add(e.pos).multiplyScalar(0.5);
   p.yaw = yawTo(p.pos, e.pos); applyPose(p.char, lerpPose(POSES.guard, POSES.lunge, 0.4 + Math.sin(c.t * 30) * 0.05)); p.syncVisual();
@@ -671,7 +671,7 @@ export function tickClash(dt) {
       emit('toast', { text: 'CLASH WON' }); impactFrame(4); shake(0.6); sfxPlay('hitHeavy');
       damageEnemy(e, 60 * p.dmgMult(), { heavy: true, dir: p.yaw, push: 4 });
     } else {
-      emit('toast', { text: 'Overpowered…', small: true });
+      
       p.hitstun = 40; p.vel.set(-Math.sin(p.yaw) * 8, 3, -Math.cos(p.yaw) * 8); p.onGround = false;
     }
     emit('clashEnd');
@@ -702,7 +702,7 @@ export function updateCamera(dt) {
   R.camera.lookAt(c.look);
   const fovT = 62 + (FX.speed > 0.2 ? 10 * FX.speed : 0) + (FX.impactT > 0 ? -6 : 0);
   R.camera.fov += (fovT - R.camera.fov) * Math.min(1, dt * 12); R.camera.updateProjectionMatrix();
-  followShadow(p.pos);
+  followShadow(p.pos, c.yaw);
 }
 
 // ---------------- the fixed-step loop ----------------

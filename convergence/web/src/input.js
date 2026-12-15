@@ -36,7 +36,9 @@ export function initInput(canvas) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { Input._mouseDX += e.movementX; Input._mouseDY += e.movementY; } });
   addEventListener('wheel', (e) => { Input._wheel = (Input._wheel || 0) + Math.sign(e.deltaY); });
-  addEventListener('touchstart', () => { if (!Input.touchOn) { Input.touchOn = true; Input.mode = 'touch'; document.getElementById('touch')?.classList.add('on'); } }, { passive: true });
+  const goTouch = () => { if (!Input.touchOn) { Input.touchOn = true; Input.mode = 'touch'; document.body.classList.add('touch'); document.getElementById('touch')?.classList.add('on'); } };
+  addEventListener('touchstart', goTouch, { passive: true });
+  if (matchMedia('(pointer: coarse)').matches) goTouch();
 }
 
 export function buildTouch(root) {
@@ -56,13 +58,32 @@ export function buildTouch(root) {
   root.addEventListener('touchmove', (e) => { for (const tt of e.changedTouches) if (tt.identifier === lid) { Input._mouseDX += (tt.clientX - lx) * 1.6; Input._mouseDY += (tt.clientY - ly) * 1.6; lx = tt.clientX; ly = tt.clientY; } }, { passive: true });
   root.addEventListener('touchend', (e) => { for (const tt of e.changedTouches) if (tt.identifier === lid) lid = null; }, { passive: true });
   const btns = t.querySelector('.btns');
-  const layout = [['light', 'ATK', 150, 150], ['heavy', 'HVY', 150, 80], ['special', 'SPC', 80, 150], ['jump', 'JMP', 90, 210 - 50], ['dash', 'STEP', 10, 120], ['guard', 'GRD', 10, 190], ['lock', 'LOCK', 150, 10], ['wheel', 'ABIL', 80, 80], ['release', 'REL', 80, 10], ['assist1', 'AST', 10, 50]];
-  for (const [a, label, x, y] of layout) {
-    const b = document.createElement('div'); b.className = 'tb'; b.textContent = label; b.style.left = x + 'px'; b.style.top = y + 'px';
+  const top = document.createElement('div'); top.className = 'toprow'; t.appendChild(top);
+  // [action, label, sub, cx, cy, radius] — cluster in a 260x260 box anchored bottom-right
+  const layout = [
+    ['light', '斬', '', 200, 200, 46], ['heavy', '重', '', 108, 220, 32], ['special', '技', '', 214, 106, 32],
+    ['jump', '跳', '', 128, 142, 28], ['dash', '瞬', '', 44, 226, 26], ['guard', '防', '', 58, 160, 24],
+    ['w0', '', '', 64, 84, 21], ['w1', '', '', 112, 60, 21], ['w2', '', '', 164, 46, 21], ['w3', '', '', 220, 40, 21],
+    ['lock', '◎', '', 22, 104, 18],
+  ];
+  const bind = (b, a) => {
     b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); keyDown(a); b.classList.add('on'); }, { passive: false });
-    b.addEventListener('touchend', (e) => { e.preventDefault(); keyUp(a); b.classList.remove('on'); }, { passive: false });
-    btns.appendChild(b);
+    const up = (e) => { e.preventDefault(); keyUp(a); b.classList.remove('on'); };
+    b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
+  };
+  for (const [a, k, sub, x, y, r] of layout) {
+    const b = document.createElement('div'); b.className = 'tb' + (a === 'light' ? ' main' : '') + (a[0] === 'w' ? ' skill' : ''); b.dataset.a = a;
+    b.innerHTML = `<i>${k}</i>${sub ? `<small>${sub}</small>` : ''}`;
+    Object.assign(b.style, { left: x - r + 'px', top: y - r + 'px', width: r * 2 + 'px', height: r * 2 + 'px' });
+    bind(b, a); btns.appendChild(b);
   }
+  for (const [a, label] of [['pause', '❚❚']]) {
+    const b = document.createElement('div'); b.className = 'tt'; b.dataset.a = a; b.textContent = label; bind(b, a); top.appendChild(b);
+  }
+  // release: only shown (glowing) when the awakening gauge is full
+  const rel = document.createElement('div'); rel.className = 'rel'; rel.dataset.a = 'release'; rel.innerHTML = '<i>解</i>'; bind(rel, 'release'); t.appendChild(rel);
+  const asr = document.createElement('div'); asr.className = 'asr'; t.appendChild(asr);
+  for (const a of ['assist1', 'assist2']) { const b = document.createElement('div'); b.className = 'as'; b.dataset.a = a; bind(b, a); asr.appendChild(b); }
   return t;
 }
 

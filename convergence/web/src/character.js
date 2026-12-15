@@ -8,8 +8,8 @@ import { toonMat, addOutlines } from './render.js';
 const D = THREE.MathUtils.degToRad;
 
 export const DEFAULT_COLORS = {
-  soul_reaper: { skin: '#f2cdb0', hair: '#1c1a22', eye: '#3a2a1a', cloth_primary: '#141218', cloth_secondary: '#f4f0e6', cloth_accent: '#f4f0e6', glow: '#7fd0ff', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
-  quincy: { skin: '#f0d2bc', hair: '#22252e', eye: '#1e2a3a', cloth_primary: '#f2f2f6', cloth_secondary: '#e9edf5', cloth_accent: '#2a6fd8', glow: '#8fe3ff', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
+  soul_reaper: { skin: '#f2cdb0', hair: '#1c1a22', eye: '#5a3a22', cloth_primary: '#2c2b3c', cloth_secondary: '#f4f0e6', cloth_accent: '#f4f0e6', glow: '#7fd0ff', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
+  quincy: { skin: '#f0d2bc', hair: '#22252e', eye: '#2a4a7a', cloth_primary: '#e4e8f2', cloth_secondary: '#d4dbea', cloth_accent: '#2a6fd8', glow: '#8fe3ff', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
   hollow: { skin: '#e8d0bc', hair: '#5fb6ff', eye: '#18d0c0', cloth_primary: '#f1efe8', cloth_secondary: '#151318', cloth_accent: '#151318', glow: '#ff2a4a', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
 };
 
@@ -116,6 +116,8 @@ export function buildCharacter(custom, opts = {}) {
   for (const s of [-1, 1]) {
     const e = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), white); e.position.set(0.042 * s, 0.13, 0.118); e.scale.set(fem ? 1.0 : 1.1, fem ? 1.3 : 1.0, 1); e.userData.noOutline = true; joints.head.add(e);
     const iris = new THREE.Mesh(new THREE.CircleGeometry(0.018, 12), eyeM); iris.position.set(0.044 * s, 0.128, 0.121); iris.scale.y = 1.3; iris.userData.noOutline = true; iris.userData.iris = true; joints.head.add(iris);
+    const hi = new THREE.Mesh(new THREE.CircleGeometry(0.0065, 8), white); hi.position.set(0.05 * s, 0.138, 0.1225); hi.userData.noOutline = true; joints.head.add(hi);
+    const lash = box(0.052, 0.009, 0.008, black); lash.position.set(0.043 * s, 0.158, 0.119); lash.rotation.z = -0.12 * s; lash.userData.noOutline = true; joints.head.add(lash);
     const brow = box(0.05, 0.008, 0.01, black); brow.position.set(0.045 * s, 0.175, 0.115); brow.rotation.z = -0.15 * s; brow.userData.noOutline = true; brow.userData.brow = s; joints.head.add(brow);
   }
   const mouth = box(0.035, 0.005, 0.01, black); mouth.position.set(0, 0.045, 0.112); mouth.userData.noOutline = true; mouth.userData.mouth = true; joints.head.add(mouth);
@@ -137,8 +139,9 @@ export function buildCharacter(custom, opts = {}) {
   const weapon = buildWeapon(c.weapon, joints, ch, black);
   for (const a of c.accessories || []) buildAccessory(a, joints, ch, black);
 
+  joints.head.scale.setScalar(1.16); // anime proportions
   root.scale.setScalar(c.height || 1);
-  if (opts.outline !== false) addOutlines(root, 0.012);
+  if (opts.outline !== false) addOutlines(root, 0.016);
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
   const char = { root, joints, mats, weapon, custom: c, pose: {}, face: 'neutral' };
   applyPose(char, POSES.idle);

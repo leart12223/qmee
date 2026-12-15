@@ -2,7 +2,8 @@
 // Every option is free to combine — a Quincy with a hollow mask, an Arrancar in a
 // haori, etc. The quiz generates the player's own Zanpakutō / Schrift / Resurrección.
 import * as THREE from 'three';
-import { R } from './render.js';
+import { R, toonMat } from './render.js';
+import { World } from './world.js';
 import { buildCharacter, applyPose, POSES, lerpPose, OPTIONS, defaultCustom, DEFAULT_COLORS, setFace } from './character.js';
 import { RACE_INFO } from './data.js';
 import { sfxPlay } from './audio.js';
@@ -73,23 +74,51 @@ export function openCreator(onDone, preset) {
   let C = preset ? JSON.parse(JSON.stringify(preset)) : defaultCustom('soul_reaper');
   let tab = 'race', quizI = 0, scores = {};
   const root = document.createElement('div'); root.id = 'creator'; root.className = 'screen';
-  root.innerHTML = `<div class="left"></div><div class="right"></div>`; ui.appendChild(root);
+  root.innerHTML = `<div class="right"><div class="plate"><b></b><span></span></div><div class="drag" title="Drag to rotate"></div></div><div class="left"></div>`; ui.appendChild(root);
   const left = root.querySelector('.left');
+  const dragEl = root.querySelector('.drag');
+  dragEl.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: spin }; dragEl.setPointerCapture(e.pointerId); });
+  dragEl.addEventListener('pointermove', (e) => { if (drag) spin = drag.s + (e.clientX - drag.x) * 0.012; });
+  dragEl.addEventListener('pointerup', () => (drag = null)); dragEl.addEventListener('pointercancel', () => (drag = null));
+  const plate = () => { const p = root.querySelector('.plate'); p.querySelector('b').textContent = C.name || 'Nameless'; p.querySelector('span').textContent = RACE_INFO[C.race].kanji + ' · ' + RACE_INFO[C.race].name + (C.power ? ' · ' + C.power.spiritName : ''); };
 
-  // preview stage
+  // ---- character-select studio: hide the world, own backdrop + lights ----
+  const saved = { bg: R.scene.background, fog: R.scene.fog, wv: World.group ? World.group.visible : true };
+  if (World.group) World.group.visible = false; R.scene.fog = null;
   const stage = new THREE.Group(); R.scene.add(stage);
-  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.4, 0.2, 32), new THREE.MeshToonMaterial({ color: '#1a1824' })); ped.position.y = -0.1; stage.add(ped);
-  const ringM = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.3, 48), new THREE.MeshBasicMaterial({ color: '#ffffff' })); ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.01; stage.add(ringM);
-  let char = null, spin = 0, poseName = 'idle', poseT = 0;
-  const rebuild = () => { if (char) stage.remove(char.root); char = buildCharacter(C); stage.add(char.root); ringM.material.color.set(C.colors.glow); };
+  const bgCan = document.createElement('canvas'); bgCan.width = 512; bgCan.height = 512;
+  const bgTex = new THREE.CanvasTexture(bgCan); bgTex.colorSpace = THREE.SRGBColorSpace; R.scene.background = bgTex;
+  const paintBg = () => {
+    const g = bgCan.getContext('2d'), col = RACE_INFO[C.race].color, glow = C.colors.glow;
+    const rg = g.createRadialGradient(256, 210, 10, 256, 256, 380); rg.addColorStop(0, col); rg.addColorStop(0.3, '#3a1830'); rg.addColorStop(0.75, '#140a1a'); rg.addColorStop(1, '#07050c');
+    g.fillStyle = rg; g.fillRect(0, 0, 512, 512);
+    g.globalAlpha = 0.18; g.strokeStyle = '#ffffff'; g.lineWidth = 3;
+    for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; g.beginPath(); g.moveTo(256 + Math.cos(a) * 60, 210 + Math.sin(a) * 60); g.lineTo(256 + Math.cos(a) * 520, 210 + Math.sin(a) * 520); g.stroke(); }
+    g.globalAlpha = 0.12; g.fillStyle = '#ffffff'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.fillText(RACE_INFO[C.race].kanji[0], 256, 330);
+    g.globalAlpha = 1; bgTex.needsUpdate = true;
+  };
+  const key = new THREE.DirectionalLight('#fff3e6', 1.4); key.position.set(2, 4, 4); stage.add(key);
+  const rimL = new THREE.DirectionalLight('#ffffff', 1.4); rimL.position.set(-3, 2, -4); stage.add(rimL);
+  stage.add(new THREE.HemisphereLight('#ffe8f0', '#3a2a5a', 0.7));
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.25, 0.16, 40), toonMat('#1b1424')); ped.position.y = -0.08; stage.add(ped);
+  const ringM = new THREE.Mesh(new THREE.RingGeometry(1.12, 1.2, 64), new THREE.MeshBasicMaterial({ color: '#ffffff' })); ringM.rotation.x = -Math.PI / 2; ringM.position.y = 0.005; stage.add(ringM);
+  let char = null, spin = -0.35, poseName = 'idle', poseT = 0, drag = null;
+  const rebuild = () => { if (char) stage.remove(char.root); char = buildCharacter(C); stage.add(char.root); ringM.material.color.set(C.colors.glow); rimL.color.set(C.colors.glow); paintBg(); };
   rebuild();
   const cam = R.camera;
   let raf = true;
   const tick = (dt) => {
-    spin += dt * 0.35; if (char) { char.root.rotation.y = spin; poseT += dt; applyPose(char, poseName === 'idle' ? lerpPose(POSES.idle, POSES.guard, (Math.sin(poseT * 2) + 1) * 0.1) : POSES[poseName] || POSES.idle); }
-    const mob = innerWidth < 700;
-    cam.position.set(mob ? 0 : -1.1, 1.3, 4.2); cam.lookAt(mob ? 0 : -1.1 + 0.9, mob ? 1.25 : 1.05, 0); cam.fov = 40; cam.updateProjectionMatrix();
+    if (!drag) spin += dt * 0.25;
+    if (char) { char.root.rotation.y = spin; poseT += dt; applyPose(char, poseName === 'idle' ? lerpPose(POSES.idle, POSES.guard, (Math.sin(poseT * 2) + 1) * 0.12) : POSES[poseName] || POSES.idle); }
+    const W = innerWidth, H = innerHeight, mob = W < 700;
+    const panelW = mob ? 0 : Math.min(460, W * 0.46);
+    const visFrac = mob ? 0.5 : 1, fov = 30; cam.fov = fov;
+    const needH = 2.25 / visFrac, needW = 1.6 / (mob ? 1 : (W - panelW) / W);
+    const d = Math.max(needH / (2 * Math.tan((fov * Math.PI) / 360)), needW / (2 * Math.tan((fov * Math.PI) / 360) * (W / H)));
+    cam.position.set(0, 1.05, d); cam.lookAt(0, 1.0, 0);
+    cam.setViewOffset(W, H, mob ? 0 : -panelW / 2, mob ? H * 0.25 : 0, W, H); cam.updateProjectionMatrix();
   };
+  const close = () => { cam.clearViewOffset(); cam.updateProjectionMatrix(); R.scene.background = saved.bg; R.scene.fog = saved.fog; if (World.group) World.group.visible = saved.wv; R.scene.remove(stage); bgTex.dispose(); };
 
   const tabs = [['race', 'Race'], ['body', 'Body'], ['look', 'Look'], ['colors', 'Colours'], ['weapon', 'Weapon'], ['power', 'Power']];
   const race = () => C.race;
@@ -99,12 +128,12 @@ export function openCreator(onDone, preset) {
     const info = RACE_INFO[race()];
     let body = '';
     if (tab === 'race') {
-      body = `<div class="opts">${Object.entries(RACE_INFO).map(([k, r]) => `<div class="racecard ${k === race() ? 'sel' : ''}" data-race="${k}"><span class="kanji">${r.kanji}</span><b>${r.name}</b><p>${{
-        soul_reaper: 'Guardian of souls. Zanjutsu, Kidō (Hadō, Bakudō, Kaidō), Hohō and Hakuda. Releases: Shikai → Bankai. Resource: Reiatsu.',
-        quincy: 'Human spiritualist. Gathers reishi into Heilig Bogen and Seele Schneider; Blut, Hirenkyaku, Ginto. Releases: Letzt Stil → Vollständig. Resource: Reishi (stronger in reishi-dense realms).',
-        hollow: 'Arrancar — a Hollow that tore off its mask. Cero, Bala, Hierro, Sonído, Pesquisa, devour to grow. Releases: Resurrección → Segunda Etapa. Resource: Hunger (feeds on kills).',
-      }[k]}</p></div>`).join('')}</div>
-      <p style="font-size:12px;opacity:.7;margin-top:14px">Everything else is free to mix: any hair, outfit, mask, accessory and colour on any race.</p>`;
+      body = `<div class="races">${Object.entries(RACE_INFO).map(([k, r]) => `<button class="racecard ${k === race() ? 'sel' : ''}" data-race="${k}" style="--rc:${r.color}"><span class="kanji">${r.kanji}</span><b>${r.name}</b></button>`).join('')}</div><p class="racedesc">${{
+        soul_reaper: 'Zanpakutō and Kidō · Shikai → Bankai',
+        quincy: 'Reishi bow and Blut · Letzt Stil → Vollständig',
+        hollow: 'Cero and Sonído · Resurrección → Segunda Etapa',
+      }[race()]}</p>
+`;
     } else if (tab === 'body') {
       body = `<div class="row"><label>Name</label><input type="text" id="cName" maxlength="24" value="${esc(C.name)}"></div>
       <div class="row"><label>Body type</label><div class="opts">${chip('body', 'm', 'Masculine', '', C.body === 'm')}${chip('body', 'f', 'Feminine', '', C.body === 'f')}</div></div>
@@ -144,11 +173,11 @@ export function openCreator(onDone, preset) {
           <div class="opts"><button class="opt" data-reroll="1">Re-roll name</button><button class="opt" data-requiz="1">Retake dialogue</button></div>`;
       }
     }
-    left.innerHTML = `<h1><span class="kanji">${info.kanji}</span>Create your soul</h1>
-      <div class="tabs">${tabs.map(([k, n]) => `<button class="brushbtn small ${k === tab ? 'sel' : ''}" data-tab="${k}"><span>${n}</span></button>`).join('')}</div>
-      ${body}
-      <div class="bottom"><button class="brushbtn small" id="cRand"><span>Randomise</span></button><button class="brushbtn" id="cDone"><span>Begin ▶</span></button></div>`;
-    bind();
+    left.innerHTML = `<div class="head"><h1>Create your soul</h1><button class="ghost" id="cRand">Randomise</button></div>
+      <div class="tabs">${tabs.map(([k, n]) => `<button class="tab ${k === tab ? 'sel' : ''}" data-tab="${k}">${n}</button>`).join('')}</div>
+      <div class="body">${body}</div>
+      <button class="go" id="cDone">Begin <span>▶</span></button>`;
+    bind(); plate();
   };
   const bind = () => {
     left.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { tab = b.dataset.tab; sfxPlay('ui'); draw(); }));
@@ -176,7 +205,7 @@ export function openCreator(onDone, preset) {
     }));
     left.querySelector('[data-reroll]')?.addEventListener('click', () => { C.power = generatePower(C.race, C.power.element); draw(); });
     left.querySelector('[data-requiz]')?.addEventListener('click', () => { C.power = null; quizI = 0; scores = {}; draw(); });
-    const nm = left.querySelector('#cName'); if (nm) nm.oninput = () => (C.name = nm.value);
+    const nm = left.querySelector('#cName'); if (nm) nm.oninput = () => { C.name = nm.value; plate(); };
     const ht = left.querySelector('#cHeight'); if (ht) ht.oninput = () => { C.height = +ht.value; ht.previousElementSibling.textContent = `Height ${Math.round(C.height * 175)} cm`; rebuild(); };
     const bd = left.querySelector('#cBuild'); if (bd) bd.oninput = () => { C.build = +bd.value; rebuild(); };
     left.querySelectorAll('[data-col]').forEach((i) => (i.oninput = () => { C.colors[i.dataset.col] = i.value; rebuild(); }));
@@ -186,7 +215,7 @@ export function openCreator(onDone, preset) {
     left.querySelector('#cRand').onclick = () => { randomise(); sfxPlay('uiOk'); rebuild(); draw(); };
     left.querySelector('#cDone').onclick = () => {
       if (!C.power) C.power = generatePower(C.race, topElement(scores));
-      sfxPlay('uiOk'); raf = false; R.scene.remove(stage); root.remove(); onDone(C);
+      sfxPlay('uiOk'); raf = false; close(); root.remove(); onDone(C);
     };
   };
   const randomise = () => {

@@ -41,7 +41,6 @@ export function initHud() {
   H.clash = el('div', 'passthru', `<div class="t">CLASH!</div><div class="cb"><div></div></div><div class="ring"></div><small>MASH ATTACK · HIT SPECIAL ON THE RING</small>`); H.clash.id = 'clash'; ui.appendChild(H.clash);
   // events
   on('toast', ({ text, small }) => toast(text, small));
-  on('damage', ({ pos, dmg, crit }) => dmgNumber(pos, dmg, crit));
   on('castName', ({ name, kanji, color, incantation }) => castName(name, kanji, color, incantation));
   on('hurt', () => { fx.appendChild(Object.assign(el('div', 'redflash'), {})); setTimeout(() => fx.querySelector('.redflash')?.remove(), 420); H.portrait.classList.remove('hurt'); void H.portrait.offsetWidth; H.portrait.classList.add('hurt'); });
   on('rank', (ev) => { if (ev.type === 'up') { H.style.classList.remove('rankup'); void H.style.offsetWidth; H.style.classList.add('rankup'); } });
@@ -52,11 +51,10 @@ export function initHud() {
   on('telegraph', ({ text }) => toast(text, true, '#ff5566'));
   on('bossPhase', ({ text }) => { cutText(text); });
   on('levelup', (l) => toast('LEVEL ' + l, false, '#ffd24a'));
-  on('justBlock', () => toast('JUST BLOCK', true, '#ffffff'));
   return H;
 }
 
-export function setObjective(t) { H.obj.textContent = t; H.obj.style.display = t ? '' : 'none'; }
+export function setObjective(t) { H.obj.textContent = t; H.obj.classList.remove('show'); void H.obj.offsetWidth; if (t) H.obj.classList.add('show'); }
 
 export function toast(text, small, color) {
   const t = el('div', 'toast', esc(text)); if (small) { t.style.fontSize = '18px'; t.style.top = '24%'; } if (color) t.style.color = color;
@@ -140,12 +138,18 @@ export function updateHud(dt) {
   H.wheel.classList.toggle('open', p.wheelOpen);
   H.slots.forEach((s, i) => {
     const id = prof.equipped[i]; const a = id && byId[id];
-    s.querySelector('div').innerHTML = a ? `<span class="k">${esc((a.kanji || '').slice(0, 3))}</span>${esc(shortName(a.name))}` : '<span style="opacity:.4">—</span>';
+    s.querySelector('div').innerHTML = a ? `<span class="k">${esc((a.kanji || a.name).slice(0, 2))}</span>` : '';
     const cd = a ? (p.cooldowns[a.id] || 0) / Math.max(0.3, a.cooldown || 1) : 0; s.querySelector('.cd').style.transform = `scaleY(${cd})`;
     const cost = a ? Math.min(a.cost?.amount || 0, p.maxRes * 0.6) : 0;
     s.classList.toggle('nores', !!a && (p.race === 'hollow' ? p.res < cost * 0.6 : p.res < cost));
   });
-  H.assists.forEach((a, i) => { const ally = G.allies[i]; a.firstChild.textContent = ally ? ally.short : 'ASSIST'; a.querySelector('.cd').style.transform = `scaleY(${p.assistCd[i] / 12})`; a.style.opacity = ally ? 1 : 0.35; });
+  const relBtn = document.querySelector('#touch [data-a=release]'); if (relBtn) relBtn.classList.toggle('ready', !!nextRel);
+  if (document.body.classList.contains('touch')) document.querySelectorAll('#touch .tb.skill').forEach((b, i) => {
+    const id = prof.equipped[i], a = id && byId[id]; const k = a ? (a.kanji || a.name).slice(0, 2) : '·';
+    const ic = b.querySelector('i'); if (ic.textContent !== k) ic.textContent = k;
+    b.classList.toggle('cd', !!a && (p.cooldowns[a.id] || 0) > 0);
+  });
+  H.assists.forEach((a, i) => { const ally = G.allies[i]; a.firstChild.textContent = ally ? ally.short[0] : ''; a.querySelector('.cd').style.transform = `scaleY(${p.assistCd[i] / 12})`; a.style.opacity = ally ? 1 : 0.35; });
   H.xp.style.width = (prof.xp / xpForLevel(prof.level)) * 100 + '%';
   // lock reticle
   if (G.lock && !G.lock.dead) { const s = toScreen(G.lock.center(new THREE.Vector3())); if (s) { H.lock.classList.add('on'); H.lock.style.left = s.x + 'px'; H.lock.style.top = s.y + 'px'; } else H.lock.classList.remove('on'); } else H.lock.classList.remove('on');

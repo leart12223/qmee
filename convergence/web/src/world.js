@@ -41,13 +41,19 @@ function clear() {
 }
 
 function lights(sky, ground, sunColor, sunInt, sunPos) {
-  const hemi = new THREE.HemisphereLight(sky, ground, 2.6); World.group.add(hemi);
-  World.group.add(new THREE.AmbientLight('#ffffff', 0.55));
-  const sun = new THREE.DirectionalLight(sunColor, sunInt * 1.6); sun.position.copy(sunPos); sun.castShadow = true;
+  const hemi = new THREE.HemisphereLight(sky, ground, 1.2); World.group.add(hemi);
+  World.group.add(new THREE.AmbientLight('#ffffff', 0.15));
+  const sun = new THREE.DirectionalLight(sunColor, sunInt * 1.2); sun.position.copy(sunPos); sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048); const sc = sun.shadow.camera; sc.left = sc.bottom = -40; sc.right = sc.top = 40; sc.far = 200; sun.shadow.bias = -0.0008;
-  World.group.add(sun, sun.target); World.sun = sun; World.hemi = hemi;
+  World.group.add(sun, sun.target); World.sun = sun; World.hemi = hemi; World.sunOff = sunPos.clone().normalize().multiplyScalar(70);
 }
-export function followShadow(p) { if (World.sun) { World.sun.target.position.copy(p); World.sun.position.copy(p).add(new THREE.Vector3(30, 60, 20)); } }
+export function followShadow(p, camYaw) {
+  if (!World.sun) return;
+  World.sun.target.position.copy(p);
+  // key light comes from the camera side (over the left shoulder), so fighters are never silhouetted
+  if (camYaw !== undefined) World.sun.position.set(p.x + (Math.sin(camYaw) * 0.55 - Math.cos(camYaw) * 0.45) * 70, p.y + 52, p.z + (Math.cos(camYaw) * 0.55 + Math.sin(camYaw) * 0.45) * 70);
+  else World.sun.position.copy(p).add(World.sunOff);
+}
 
 function skyDome(top, bottom, moonColor = '#fff7e0', moonPos = new THREE.Vector3(-120, 160, -260), moonR = 22, crescent = false) {
   const geo = new THREE.SphereGeometry(500, 24, 12);
@@ -61,23 +67,36 @@ function skyDome(top, bottom, moonColor = '#fff7e0', moonPos = new THREE.Vector3
   World.moon = moon; return sky;
 }
 
+function clouds(cols) {
+  for (let i = 0; i < 26; i++) {
+    const g = new THREE.Group(); const col = cols[i % cols.length];
+    const m = new THREE.MeshBasicMaterial({ color: col, fog: false });
+    for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6), m); b.position.set((k - 2) * 1.3, Math.sin(k) * 0.3, 0); b.scale.set(1.6 + Math.random(), 0.7 + Math.random() * 0.4, 1); g.add(b); }
+    const a = Math.random() * Math.PI * 2, d = 280 + Math.random() * 120;
+    g.position.set(Math.cos(a) * d, 50 + Math.random() * 90, Math.sin(a) * d); g.scale.setScalar(10 + Math.random() * 14); g.lookAt(0, g.position.y, 0);
+    g.traverse((o) => (o.userData.noOutline = true)); World.group.add(g);
+  }
+}
+
 // --------------- Karakura Town ---------------
 export function buildKarakura(opts = {}) {
   clear(); World.realm = 'karakura'; World.size = 110;
-  R.scene.fog = new THREE.Fog('#151a2e', 40, 190);
-  skyDome('#0b1030', '#3a2f55', opts.bloodMoon ? '#ff3030' : '#fff4d6');
-  lights('#7d8cc8', '#2a2235', opts.bloodMoon ? '#ff9a8a' : '#c8d2ff', 1.6, new THREE.Vector3(30, 60, 20));
+  // dusk over Karakura: painted orange-to-violet sky, low warm sun, cool violet shadows
+  R.scene.fog = new THREE.Fog(opts.bloodMoon ? '#4a1830' : '#e9967a', 60, 230);
+  skyDome(opts.bloodMoon ? '#1a0a2a' : '#5560d8', opts.bloodMoon ? '#b0303a' : '#ffa36a', opts.bloodMoon ? '#ff3030' : '#fff1c8', new THREE.Vector3(-160, 70, -260), 16);
+  clouds(opts.bloodMoon ? ['#7a2a4a', '#c04a5a', '#3a1a3a'] : ['#ffc2a0', '#ff8f8a', '#b98ad0', '#fff0d8']);
+  lights(opts.bloodMoon ? '#d07a9a' : '#ffd2b0', opts.bloodMoon ? '#3a2050' : '#6a58a8', opts.bloodMoon ? '#ff9a8a' : '#ffeedd', 1.5, new THREE.Vector3(-40, 35, -30));
   const r = rng(7);
   // ground: asphalt + sidewalks grid
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), toonMat('#2b2d38')); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; World.group.add(ground);
-  const lineMat = toonMat('#d9d4c4'); const walkMat = toonMat('#4a4b58');
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), toonMat('#5a5566')); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; World.group.add(ground);
+  const lineMat = toonMat('#f4efe0'); const walkMat = toonMat('#9a909a');
   const blocks = [-84, -42, 0, 42, 84];
   for (const bx of blocks) for (const bz of blocks) {
     // sidewalk slab per block
     const sw = new THREE.Mesh(new THREE.BoxGeometry(30, 0.15, 30), walkMat); sw.position.set(bx, 0.07, bz); sw.receiveShadow = true; World.group.add(sw);
     if (Math.abs(bx) < 1 && Math.abs(bz) < 1) {
       // central park/plaza: open fighting space
-      const grass = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 26), toonMat('#2e4a3a')); grass.position.set(bx, 0.09, bz); grass.receiveShadow = true; World.group.add(grass);
+      const grass = new THREE.Mesh(new THREE.BoxGeometry(26, 0.18, 26), toonMat('#6aaa52')); grass.position.set(bx, 0.09, bz); grass.receiveShadow = true; World.group.add(grass);
       for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; tree(bx + Math.cos(a) * 11, bz + Math.sin(a) * 11, r); }
       continue;
     }
@@ -101,15 +120,15 @@ export function buildKarakura(opts = {}) {
   for (let k = -100; k <= 100; k += 18) { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.18, 9, 6), toonMat('#3d3a40')); pole.position.set(-16.5, 4.5, k); World.group.add(pole); }
   if (opts.rain) rain();
   addOutlines(World.group, 0.03);
-  FX.grade.set('#b8c4ff'); FX.gradeTarget = 0.12;
+  FX.grade.set('#fff0e0'); FX.gradeTarget = 0.0;
   return { spawn: new THREE.Vector3(0, 0, 8) };
 }
 function building(x, z, w, d, h, r) {
-  const cols = ['#c9c2b4', '#a7a9b5', '#8f8578', '#d8d0bf', '#6f7385', '#b7a58f'];
+  const cols = ['#f2dcc0', '#e8b89a', '#cfd8e0', '#f6e8d0', '#b8c8d8', '#e0a888', '#d8e4c8', '#f0c8b0'];
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), toonMat(cols[Math.floor(r() * cols.length)]));
   m.position.set(x, h / 2, z); m.castShadow = m.receiveShadow = true; World.group.add(m);
   // lit windows as an emissive grid on 2 faces
-  const win = new THREE.MeshBasicMaterial({ color: '#ffd98a' }), dark = new THREE.MeshBasicMaterial({ color: '#1b2033' });
+  const win = new THREE.MeshBasicMaterial({ color: '#ffd98a' }), dark = new THREE.MeshBasicMaterial({ color: '#4a5a8a' });
   const rows = Math.floor(h / 3), colsN = Math.floor(w / 2.5);
   const geo = new THREE.PlaneGeometry(1.1, 1.4);
   for (let i = 0; i < rows; i++) for (let j = 0; j < colsN; j++) {
@@ -117,7 +136,7 @@ function building(x, z, w, d, h, r) {
     for (const s of [1, -1]) { const p = new THREE.Mesh(geo, r() < 0.45 ? win : dark); p.position.set(x - w / 2 + 1.3 + j * 2.5, 2 + i * 3, z + s * (d / 2 + 0.02)); if (s < 0) p.rotation.y = Math.PI; p.userData.noOutline = true; World.group.add(p); }
   }
   // roof rim
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), toonMat('#3a3842')); rim.position.set(x, h + 0.25, z); World.group.add(rim);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, 0.5, d + 0.4), toonMat(['#3a6a8a', '#8a3a3a', '#4a4a5a', '#2a5a5a'][Math.floor(r() * 4)])); rim.position.set(x, h + 0.25, z); World.group.add(rim);
   addCollider(x, z, w, d, h + 0.5);
 }
 function lamp(x, z) {
@@ -126,8 +145,9 @@ function lamp(x, z) {
   const glow = new THREE.Mesh(new THREE.CircleGeometry(2.6, 16), new THREE.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: 0.12, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(x, 0.04, z); glow.userData.noOutline = true; World.group.add(glow);
 }
 function tree(x, z, r) {
-  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.35, 3, 6), toonMat('#4a3426')); t.position.set(x, 1.5, z); World.group.add(t);
-  const c = new THREE.Mesh(new THREE.IcosahedronGeometry(2 + r(), 0), toonMat('#2f5a3c')); c.position.set(x, 4, z); c.castShadow = true; World.group.add(c);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 3.4, 8), toonMat('#7a5236')); t.position.set(x, 1.7, z); World.group.add(t);
+  const leaf = toonMat(r() < 0.3 ? '#f2a0b8' : '#5caa48'); // some cherry blossoms
+  for (let i = 0; i < 4; i++) { const c = new THREE.Mesh(new THREE.SphereGeometry(1.3 + r() * 0.7, 12, 8), leaf); c.position.set(x + (r() - 0.5) * 1.8, 3.8 + r() * 1.4, z + (r() - 0.5) * 1.8); c.castShadow = true; World.group.add(c); }
 }
 function rain() {
   const n = 2500, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 6);
@@ -188,7 +208,7 @@ export function buildHell() {
     for (let k = 0; k < 4; k++) { const ch = new THREE.Group(); for (let j = 0; j < 14; j++) { const l = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.09, 4, 8), toonMat('#555055')); l.position.y = -j * 0.6; l.rotation.y = j % 2 ? Math.PI / 2 : 0; ch.add(l); } ch.position.set(x * 0.6 + (r() - 0.5) * 30, 40, z * 0.6 + (r() - 0.5) * 30); World.group.add(ch); }
   }
   addOutlines(World.group, 0.03);
-  FX.grade.set('#ff8a7a'); FX.gradeTarget = 0.25;
+  FX.grade.set('#ff8a7a'); FX.gradeTarget = 0.1;
   return { spawn: new THREE.Vector3(0, 0, 10) };
 }
 

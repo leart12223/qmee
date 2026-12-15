@@ -37,7 +37,7 @@ const ALLY_DEFS = {
 function allyCustom(d) { const c = defaultCustom(d.custom.race); Object.assign(c, d.custom); c.colors = { ...c.colors, ...d.custom.colors }; c.name = d.name; return c; }
 on('assist', (i) => {
   const p = G.player; if (!p || p.dead || G.mode !== 'play') return;
-  if ((G.profile.vows || []).includes('lone_wolf')) { toast('Lone Wolf — no assists', true); return; }
+  if ((G.profile.vows || []).includes('lone_wolf')) { return; }
   const d = G.allies[i]; if (!d || p.assistCd[i] > 0) return;
   p.assistCd[i] = 12;
   const ch = buildCharacter(allyCustom(d));
@@ -47,7 +47,7 @@ on('assist', (i) => {
   cutIn({ assist: true, player: { char: ch, yaw: p.yaw }, quote: d.quote, ms: 900 });
   const caster = { pos, yaw: p.yaw, char: ch, center: (o = new THREE.Vector3()) => o.copy(pos).setY(pos.y + 1), dmgMult: () => p.dmgMult(), profile: p.profile, buffs: {}, vel: new THREE.Vector3(), style: p.style, comboHits: 0, awaken: 0, maxHp: p.maxHp, hp: p.hp };
   setTimeout(() => {
-    if (d.heal) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); emit('hp'); aura(p, '#ffd24a', 2, 1.2); sfxPlay('heal'); toast('Healed', true, '#8aff9a'); }
+    if (d.heal) { p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.3); emit('hp'); aura(p, '#ffd24a', 2, 1.2); sfxPlay('heal'); }
     else { castAbility(caster, d.ability); p.comboHits += caster.comboHits; p.awaken = Math.min(100, p.awaken + caster.awaken); }
   }, 350);
   setTimeout(() => { afterimage(ch, d.custom.colors.glow, 0.3); R.scene.remove(ch.root); }, 1400);
@@ -78,7 +78,7 @@ on('ultimate', ({ name, player }) => {
 
 // ---------------- stage flow ----------------
 const STAGES = [
-  { realm: 'karakura', title: '空座町', sub: 'KARAKURA TOWN — NIGHT', build: () => buildKarakura({ rain: true }), waves: [
+  { realm: 'karakura', title: '空座町', sub: 'KARAKURA TOWN — NIGHT', build: () => buildKarakura({}), waves: [
     { text: 'Hollows are breaking through the sky. Purify them.', spawn: [['grunt', 4]] },
     { text: 'More are coming — an Adjuchas leads them.', spawn: [['grunt', 3], ['adjuchas', 2]] },
     { text: 'An Arrancar descends from the Garganta.', spawn: [['arrancar', 1, { name: 'Arrancar Scout' }], ['grunt', 2]] },
@@ -106,7 +106,7 @@ function startStage(idx, opts = {}) {
   p.pos.copy(spawn); p.vel.set(0, 0, 0); p.hp = p.maxHp; p.dead = false; p.state = 'neutral'; p.res = p.maxRes * (p.race === 'hollow' ? 0.5 : 1);
   if (p.release) p.endRelease();
   G.cam.yaw = Math.PI; G.lock = null; G.combatT = 0; G.mode = 'play';
-  FX.gradeTarget = S.realm === 'hell' ? 0.25 : S.realm === 'hueco' ? 0.2 : 0.12; FX.grade.set(S.realm === 'hell' ? '#ff8a7a' : S.realm === 'hueco' ? '#e8eaff' : '#b8c4ff');
+  FX.gradeTarget = S.realm === 'hell' ? 0.1 : S.realm === 'hueco' ? 0.2 : 0; FX.grade.set(S.realm === 'hell' ? '#ff8a7a' : S.realm === 'hueco' ? '#e8eaff' : '#ffffff');
   setMusic({ realm: S.realm, inCombat: false, intensity: 0 });
   wipe(); realmCard(S.title, freePlay ? S.sub + ' · FREE PLAY' : S.sub);
   setObjective(freePlay ? 'Endless waves — survive' : S.waves[0].text);
@@ -166,7 +166,8 @@ on('defeat', () => {
 
 // ---------------- start a game ----------------
 function startGame(profile) {
-  screen = 'game';
+  screen = 'game'; document.body.classList.add('ingame');
+  if (titleStage) { R.scene.remove(titleStage.root); titleStage = null; }
   G.profile = profile; profile.vows = profile.custom.vows || profile.vows || [];
   if (G.player) R.scene.remove(G.player.char.root);
   G.player = new Player(profile);
@@ -174,21 +175,20 @@ function startGame(profile) {
   hudVisible(true);
   Input.wantLock = !Input.touchOn;
   startStage(Math.min(profile.stage || 0, STAGES.length - 1));
-  if (!profile.seenHelp) { profile.seenHelp = true; writeSave(profile); setTimeout(() => toast('Press [H] for controls · [O] for techniques', true), 2500); }
+  if (!profile.seenHelp) { profile.seenHelp = true; writeSave(profile);  }
 }
 
 // ---------------- title ----------------
 function showTitle() {
   screen = 'title'; hudVisible(false);
-  buildKarakura({ bloodMoon: true });
+  buildKarakura({});
   const save = loadSave();
   const t = document.createElement('div'); t.id = 'title'; t.className = 'screen';
   t.innerHTML = `<div class="logo">BLEACH<small>CONVERGENCE OF THE ABYSS · 深淵の収束</small></div>
   <div class="menu">${save ? `<button class="brushbtn" id="tCont"><span>Continue — ${save.custom.name} · LV ${save.level}</span></button>` : ''}
-  <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>
-  <div class="hint">Fan-made, non-commercial prototype · ${DB.abilities.length} techniques from Bleach lore</div>`;
+  <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>`;
   ui.appendChild(t);
-  const go = (fn) => () => { initAudio(); sfxPlay('uiOk'); t.remove(); fn(); };
+  const go = (fn) => () => { initAudio(); sfxPlay('uiOk'); t.remove(); if (titleStage) { R.scene.remove(titleStage.root); titleStage = null; } fn(); };
   t.querySelector('#tNew').onclick = go(() => { screen = 'creator'; creator = openCreator((custom) => { creator = null; startGame(newProfile(custom)); }); });
   if (save) t.querySelector('#tCont').onclick = go(() => startGame(save));
   t.querySelector('#tHelp').onclick = () => { initAudio(); helpOverlay(); };
