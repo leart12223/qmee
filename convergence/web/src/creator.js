@@ -80,7 +80,7 @@ export function openCreator(onDone, preset) {
   dragEl.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, s: spin }; dragEl.setPointerCapture(e.pointerId); });
   dragEl.addEventListener('pointermove', (e) => { if (drag) spin = drag.s + (e.clientX - drag.x) * 0.012; });
   dragEl.addEventListener('pointerup', () => (drag = null)); dragEl.addEventListener('pointercancel', () => (drag = null));
-  const plate = () => { const p = root.querySelector('.plate'); p.querySelector('b').textContent = C.name || 'Nameless'; p.querySelector('span').textContent = RACE_INFO[C.race].kanji + ' · ' + RACE_INFO[C.race].name + (C.power ? ' · ' + C.power.spiritName : ''); };
+  const plate = () => { const p = root.querySelector('.plate'); p.querySelector('b').textContent = C.name || 'Nameless'; p.querySelector('span').textContent = RACE_INFO[C.race].name + (C.power ? ' · ' + C.power.spiritName : ''); };
 
   // ---- character-select studio: hide the world, own backdrop + lights ----
   const saved = { bg: R.scene.background, fog: R.scene.fog, wv: World.group ? World.group.visible : true };
@@ -94,7 +94,7 @@ export function openCreator(onDone, preset) {
     g.fillStyle = rg; g.fillRect(0, 0, 512, 512);
     g.globalAlpha = 0.18; g.strokeStyle = '#ffffff'; g.lineWidth = 3;
     for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; g.beginPath(); g.moveTo(256 + Math.cos(a) * 60, 210 + Math.sin(a) * 60); g.lineTo(256 + Math.cos(a) * 520, 210 + Math.sin(a) * 520); g.stroke(); }
-    g.globalAlpha = 0.12; g.fillStyle = '#ffffff'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.fillText(RACE_INFO[C.race].kanji[0], 256, 330);
+    g.globalAlpha = 0.0; g.fillStyle = '#ffffff'; g.font = 'bold 300px serif'; g.textAlign = 'center'; g.fillText(RACE_INFO[C.race].kanji[0], 256, 330);
     g.globalAlpha = 1; bgTex.needsUpdate = true;
   };
   const key = new THREE.DirectionalLight('#fff3e6', 1.4); key.position.set(2, 4, 4); stage.add(key);
@@ -128,7 +128,7 @@ export function openCreator(onDone, preset) {
     const info = RACE_INFO[race()];
     let body = '';
     if (tab === 'race') {
-      body = `<div class="races">${Object.entries(RACE_INFO).map(([k, r]) => `<button class="racecard ${k === race() ? 'sel' : ''}" data-race="${k}" style="--rc:${r.color}"><span class="kanji">${r.kanji}</span><b>${r.name}</b></button>`).join('')}</div><p class="racedesc">${{
+      body = `<div class="races">${Object.entries(RACE_INFO).map(([k, r]) => `<button class="racecard ${k === race() ? 'sel' : ''}" data-race="${k}" style="--rc:${r.color}"><b>${r.name}</b></button>`).join('')}</div><p class="racedesc">${{
         soul_reaper: 'Zanpakutō and Kidō · Shikai → Bankai',
         quincy: 'Reishi bow and Blut · Letzt Stil → Vollständig',
         hollow: 'Cero and Sonído · Resurrección → Segunda Etapa',
@@ -160,15 +160,15 @@ export function openCreator(onDone, preset) {
       if (!P && quizI < QUIZ.length) {
         const q = QUIZ[quizI];
         body = `<label>Spirit dialogue ${quizI + 1} / ${QUIZ.length}</label><div class="quizq">${esc(q.q)}</div><div class="opts" style="flex-direction:column">${q.a.map(([t], i) => `<button class="opt" data-quiz="${i}">${esc(t)}</button>`).join('')}</div>
-        <p style="font-size:12px;opacity:.7;margin-top:14px">Or pick an element directly:</p><div class="opts">${Object.entries(ELEMENTS).map(([k, e]) => chip('element', k, e.kanji + ' ' + e.name, '', false)).join('')}</div>`;
+        <p style="font-size:12px;opacity:.7;margin-top:14px">Or pick an element directly:</p><div class="opts">${Object.entries(ELEMENTS).map(([k, e]) => chip('element', k, e.name, '', false)).join('')}</div>`;
       } else {
         const p = P || (C.power = generatePower(race(), topElement(scores)));
-        body = `<div class="result" style="border-color:${p.color}"><span class="kanji" style="font-size:30px;color:${p.color}">${esc(p.spiritKanji || '')}</span><br><b>${esc(p.spiritName)}</b>${p.spiritTranslation ? ` <i style="opacity:.75">“${esc(p.spiritTranslation)}”</i>` : ''}
+        body = `<div class="result" style="border-color:${p.color}"><b>${esc(p.spiritName)}</b>${p.spiritTranslation ? ` <i style="opacity:.75">“${esc(p.spiritTranslation)}”</i>` : ''}
           <p>${powerText(race(), p)}</p></div>
           <div class="row"><label>Rename</label><input type="text" id="pName" maxlength="32" value="${esc(p.spiritName)}"></div>
           <div class="row"><label>Release command</label><input type="text" id="pCmd" maxlength="40" value="${esc(p.releaseLine)}"></div>
           <div class="row"><label>${race() === 'soul_reaper' ? 'Bankai name' : race() === 'quincy' ? 'Vollständig name' : 'Segunda Etapa name'}</label><input type="text" id="pBk" maxlength="40" value="${esc(p.bankaiName)}"></div>
-          <div class="row"><label>Element</label><div class="opts">${Object.entries(ELEMENTS).map(([k, e]) => chip('element', k, e.kanji + ' ' + e.name, '', p.element === k)).join('')}</div></div>
+          <div class="row"><label>Element</label><div class="opts">${Object.entries(ELEMENTS).map(([k, e]) => chip('element', k, e.name, '', p.element === k)).join('')}</div></div>
           <div class="row"><label>Vows (optional risk-for-power)</label><div class="opts">${[['blade_only', 'Blade Oath', '+25% damage'], ['no_guard', 'No Guard', '+30% damage, cannot block'], ['glass_soul', 'Glass Soul', '+40% damage, take +25%'], ['lone_wolf', 'Lone Wolf', '+20% damage, no assists']].map(([v, l, d]) => chip('vow', v, l, d, (C.vows || []).includes(v))).join('')}</div></div>
           <div class="opts"><button class="opt" data-reroll="1">Re-roll name</button><button class="opt" data-requiz="1">Retake dialogue</button></div>`;
       }
@@ -234,7 +234,7 @@ export function openCreator(onDone, preset) {
 function topElement(s) { const e = Object.entries(s).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : 'spirit'; }
 function powerText(race, p) {
   const E = ELEMENTS[p.element] || ELEMENTS.spirit;
-  if (race === 'soul_reaper') return `Element: <b style="color:${p.color}">${E.kanji} ${E.name}</b>. Shikai command: <i>“${esc(p.releaseLine)}”</i>. Your special (L) becomes an elemental technique in Shikai and doubles in Bankai: <b>${esc(p.bankaiName)}</b>${p.bankaiKanji ? ` (${esc(p.bankaiKanji)})` : ''}, which also projects a domain.`;
+  if (race === 'soul_reaper') return `Element: <b style="color:${p.color}">${E.name}</b>. Shikai command: <i>“${esc(p.releaseLine)}”</i>. Your special (L) becomes an elemental technique in Shikai and doubles in Bankai: <b>${esc(p.bankaiName)}</b>, which also projects a domain.`;
   if (race === 'quincy') return `Schrift <b style="color:${p.color}">“${esc(p.schrift)}” — ${esc(p.schriftTitle)}</b>, granted by the Quincy King's blood. Letzt Stil grows your Heiligenschein halo; Vollständig <b>${esc(p.vollName)}</b> spreads wings of light and turns your volleys into Licht Regen.`;
   return `Aspect of death: <b style="color:${p.color}">${esc(p.aspect)}</b>. Your sealed Zanpakutō holds the ${esc(p.animal)} (${esc(p.animalEs)}) you were as a Hollow. Resurrección command: <i>“${esc(p.releaseLine)}”</i>. Segunda Etapa grows wings and unlocks Lanza del Relámpago-class power.`;
 }

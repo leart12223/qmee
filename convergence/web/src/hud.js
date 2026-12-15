@@ -70,7 +70,7 @@ function dmgNumber(pos, dmg, crit) {
 }
 function castName(name, kanji, color, incantation) {
   hud.querySelectorAll('.castname').forEach((o) => o.remove());
-  const c = el('div', 'castname', `<b style="color:${esc(color || '#fff')}">${esc(kanji || '')}</b><span>${esc(name)}</span>`); hud.appendChild(c); setTimeout(() => c.remove(), 1450);
+  const c = el('div', 'castname', `<b style="color:${esc(color || '#fff')}">${esc(name)}</b>`); hud.appendChild(c); setTimeout(() => c.remove(), 1450);
   if (incantation) { const ch = el('div', 'chant', esc(incantation)); hud.appendChild(ch); setTimeout(() => ch.remove(), 3000); }
 }
 function cutText(text) { const r = el('div', 'realm', `<b>${esc(text)}</b>`); fx.appendChild(r); setTimeout(() => r.remove(), 3000); }
@@ -129,7 +129,7 @@ export function updateHud(dt) {
   G.bossActive = !!boss;
   H.boss.classList.toggle('on', !!boss);
   if (boss) {
-    H.boss.querySelector('.bn').innerHTML = `<span class="kanji">${boss.type === 'togabito' ? '咎人' : boss.type === 'menos' ? '大虚' : '破面'}</span>${esc(boss.name.toUpperCase())}`;
+    H.boss.querySelector('.bn').innerHTML = esc(boss.name.toUpperCase());
     const f = Math.max(0, boss.hp / boss.maxHp) * 100; H.boss.querySelector('.fill').style.width = f + '%'; H.boss.querySelector('.ghost').style.width = f + '%';
     H.boss.querySelector('.poise div').style.width = (boss.maxPoise ? (boss.poise / boss.maxPoise) * 100 : 0) + '%';
     H.boss.querySelector('.phases').textContent = boss.T.boss ? 'Ⅰ Ⅱ Ⅲ'.split(' ').map((r, i) => (i < boss.phase ? r : '·')).join(' ') : '';
@@ -138,17 +138,18 @@ export function updateHud(dt) {
   H.wheel.classList.toggle('open', p.wheelOpen);
   H.slots.forEach((s, i) => {
     const id = prof.equipped[i]; const a = id && byId[id];
-    s.querySelector('div').innerHTML = a ? `<span class="k">${esc((a.kanji || a.name).slice(0, 2))}</span>` : '';
+    if (s.dataset.id !== (id || '')) { s.dataset.id = id || ''; s.querySelector('div').innerHTML = a ? glyph(a) : ''; s.style.color = a?.vfx?.color || ''; }
     const cd = a ? (p.cooldowns[a.id] || 0) / Math.max(0.3, a.cooldown || 1) : 0; s.querySelector('.cd').style.transform = `scaleY(${cd})`;
     const cost = a ? Math.min(a.cost?.amount || 0, p.maxRes * 0.6) : 0;
     s.classList.toggle('nores', !!a && (p.race === 'hollow' ? p.res < cost * 0.6 : p.res < cost));
   });
   const relBtn = document.querySelector('#touch [data-a=release]'); if (relBtn) relBtn.classList.toggle('ready', !!nextRel);
   if (document.body.classList.contains('touch')) document.querySelectorAll('#touch .tb.skill').forEach((b, i) => {
-    const id = prof.equipped[i], a = id && byId[id]; const k = a ? (a.kanji || a.name).slice(0, 2) : '·';
-    const ic = b.querySelector('i'); if (ic.textContent !== k) ic.textContent = k;
+    const id = prof.equipped[i], a = id && byId[id];
+    if (b.dataset.id !== (id || '')) { b.dataset.id = id || ''; b.querySelector('i').innerHTML = a ? glyph(a) : ''; b.style.setProperty('--sk', a?.vfx?.color || '#7fd0ff'); }
     b.classList.toggle('cd', !!a && (p.cooldowns[a.id] || 0) > 0);
   });
+  const asb = document.querySelector('#touch .as'); if (asb && G.allies) { const i = p.assistCd[0] <= 0 ? 0 : 1; const al = G.allies[i]; const t = al ? al.short : ''; if (asb.textContent !== t) asb.textContent = t; asb.classList.toggle('cd', p.assistCd[i] > 0); }
   H.assists.forEach((a, i) => { const ally = G.allies[i]; a.firstChild.textContent = ally ? ally.short[0] : ''; a.querySelector('.cd').style.transform = `scaleY(${p.assistCd[i] / 12})`; a.style.opacity = ally ? 1 : 0.35; });
   H.xp.style.width = (prof.xp / xpForLevel(prof.level)) * 100 + '%';
   // lock reticle
@@ -157,6 +158,22 @@ export function updateHud(dt) {
   portraitT -= dt;
   if (portraitT <= 0) { portraitT = 0.25; const c = headCam(p); snapshot(p, c.pos, c.look, H.pcan, 26); }
 }
+// language-free technique glyphs, by gameplay type
+const GLYPH = {
+  projectile: '<path d="M3 12 H17 M13 7 L19 12 L13 17" stroke-width="2.6"/>',
+  beam: '<path d="M3 9 H21 M3 15 H21" stroke-width="2.4"/><circle cx="5" cy="12" r="3" fill="currentColor"/>',
+  melee: '<path d="M4 20 L17 7 L19 3 L15 5 L2 18 Z" stroke-width="2"/>',
+  aoe: '<circle cx="12" cy="12" r="3" fill="currentColor"/><circle cx="12" cy="12" r="8" stroke-width="2"/>',
+  summon: '<path d="M12 3 L15 10 L22 10 L16 14 L18 21 L12 17 L6 21 L8 14 L2 10 L9 10 Z" stroke-width="2"/>',
+  bind: '<rect x="3" y="9" width="8" height="6" rx="3" stroke-width="2.2"/><rect x="13" y="9" width="8" height="6" rx="3" stroke-width="2.2"/>',
+  debuff: '<path d="M12 4 V18 M6 13 L12 19 L18 13" stroke-width="2.6"/>',
+  buff: '<path d="M12 20 V6 M6 11 L12 5 L18 11" stroke-width="2.6"/>',
+  transform: '<path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="currentColor"/>',
+  heal: '<path d="M12 5 V19 M5 12 H19" stroke-width="3.2"/>',
+  barrier: '<path d="M12 3 L20 6 V12 C20 17 16 20 12 21 C8 20 4 17 4 12 V6 Z" stroke-width="2.2"/>',
+  movement: '<path d="M4 5 L11 12 L4 19 M12 5 L19 12 L12 19" stroke-width="2.6"/>',
+};
+export function glyph(a) { const g = GLYPH[a?.gameplay?.type] || GLYPH.aoe; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">${g}</svg>`; }
 function shortName(n) { const s = String(n).replace(/^(Hadō|Bakudō|Hadou|Bakudou) #?\d+:\s*/, ''); return s.length > 16 ? s.slice(0, 15) + '…' : s; }
 function Input_key(a) { return a === 'release' ? 'PRESS [V] / L3+R3' : ''; }
 
@@ -189,18 +206,18 @@ export function skillsOverlay(onClose) {
   const p = G.player, prof = G.profile; const race = p.race;
   const meta = Object.fromEntries(treesFor(race).map((t) => [t.id, t]));
   const trees = [...new Set([...Object.keys(meta), ...abilitiesFor(race).map((a) => a.tree || 'misc')])];
-  const label = (t) => (meta[t] ? (meta[t].kanji ? meta[t].kanji + ' ' : '') + meta[t].name : t.replace(/_/g, ' ')).toUpperCase();
+  const label = (t) => (meta[t] ? meta[t].name : t.replace(/_/g, ' ')).toUpperCase();
   let tree = trees[0], pick = null;
   const draw = () => {
     const list = abilitiesFor(race).filter((a) => (a.tree || 'misc') === tree);
     list.sort((a, b) => (a.unlockLevel || 1) - (b.unlockLevel || 1) || (a.number || 0) - (b.number || 0));
-    const o = overlay(`<div class="top"><h2><span class="kanji">${RACE_INFO[race].kanji}</span>${esc(RACE_INFO[race].name)} — Techniques</h2><div class="pts">${prof.points} SKILL POINTS</div><button class="brushbtn small" id="ovClose"><span>Close [O]</span></button></div>
+    const o = overlay(`<div class="top"><h2>${esc(RACE_INFO[race].name)} — Techniques</h2><div class="pts">${prof.points} SKILL POINTS</div><button class="brushbtn small" id="ovClose"><span>Close [O]</span></button></div>
       <div class="equipbar">${prof.equipped.map((id, i) => `<div class="eq ${pick === i ? 'pick' : ''}" data-slot="${i}">${i + 1}: ${esc(id && byId[id] ? byId[id].name : '—')}</div>`).join('')}<span style="font-size:12px;opacity:.7">Click a slot, then an owned technique to equip it.</span></div>
       <div class="treetabs">${trees.map((t) => `<button class="brushbtn small ${t === tree ? 'sel' : ''}" data-tree="${t}"><span>${esc(label(t))}</span></button>`).join('')}</div>
       <div class="manga">${list.map((a) => {
         const owned = prof.owned.includes(a.id), eq = prof.equipped.includes(a.id); const locked = (a.unlockLevel || 1) > prof.level;
         const cost = Math.max(1, Math.ceil((a.unlockLevel || 1) / 6));
-        return `<div class="node ${owned ? 'owned' : ''} ${eq ? 'equipped' : ''} ${locked ? 'locked' : ''}" data-id="${esc(a.id)}"><span class="k">${esc(a.kanji || '')}</span><b>${esc(a.name)}</b><p>${esc(a.description || '')}</p>${a.incantation ? `<p style="font-style:italic;opacity:.75">“${esc(a.incantation.slice(0, 140))}${a.incantation.length > 140 ? '…' : ''}”</p>` : ''}<div class="meta">${esc((a.gameplay?.type || '').toUpperCase())} · LV ${a.unlockLevel || 1} · ${owned ? (isActive(a) ? (eq ? 'EQUIPPED' : 'OWNED') : 'PASSIVE') : locked ? 'LOCKED' : cost + ' SP'}${a.source ? ' · ' + esc(a.source) : ''}</div></div>`;
+        return `<div class="node ${owned ? 'owned' : ''} ${eq ? 'equipped' : ''} ${locked ? 'locked' : ''}" data-id="${esc(a.id)}"><b>${esc(a.name)}</b><p>${esc(a.description || '')}</p>${a.incantation ? `<p style="font-style:italic;opacity:.75">“${esc(a.incantation.slice(0, 140))}${a.incantation.length > 140 ? '…' : ''}”</p>` : ''}<div class="meta">${esc((a.gameplay?.type || '').toUpperCase())} · LV ${a.unlockLevel || 1} · ${owned ? (isActive(a) ? (eq ? 'EQUIPPED' : 'OWNED') : 'PASSIVE') : locked ? 'LOCKED' : cost + ' SP'}${a.source ? ' · ' + esc(a.source) : ''}</div></div>`;
       }).join('') || '<p>No techniques in this tree yet.</p>'}</div>`);
     o.querySelector('#ovClose').onclick = () => { closeOverlay(); onClose && onClose(); };
     o.querySelectorAll('[data-tree]').forEach((b) => (b.onclick = () => { tree = b.dataset.tree; sfxPlay('ui'); draw(); }));
@@ -225,7 +242,7 @@ export function skillsOverlay(onClose) {
 }
 
 export function helpOverlay(onClose) {
-  const o = overlay(`<div class="top"><h2><span class="kanji">心得</span>Controls</h2><button class="brushbtn small" id="ovClose"><span>Back</span></button></div>
+  const o = overlay(`<div class="top"><h2>Controls</h2><button class="brushbtn small" id="ovClose"><span>Back</span></button></div>
   <div class="help">
   <p><b>Move</b> WASD / left stick · <b>Camera</b> mouse / right stick · <b>Jump</b> Space / A — jump again in the air, a third time to stand on reishi</p>
   <p><b>Light</b> J / LMB / X · <b>Heavy</b> K / RMB / Y · <b>Special</b> L / B (changes with your release)</p>

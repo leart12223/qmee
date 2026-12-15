@@ -12,6 +12,7 @@ import { buildKarakura, buildHueco, buildHell, updateWorld, World } from './worl
 import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
 import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible } from './hud.js';
 import { openCreator } from './creator.js';
+import { prologue, bridge, hint, updateHints, updateScene, inScene } from './story.js';
 
 const Q = new URLSearchParams(location.search);
 initRenderer(document.getElementById('gl'));
@@ -34,7 +35,7 @@ const ALLY_DEFS = {
     { short: 'NEL', name: 'Nelliel Tu Odelschwanck', quote: 'Cero Doble!', custom: { race: 'hollow', body: 'f', hair: 'hair_long_flowing', mask: 'mask_horn_fragment', colors: { hair: '#5aff9a', glow: '#ff5aa8' } }, ability: { id: 'ast_doble', name: 'Cero Doble', kanji: '虚閃 二重', gameplay: { type: 'beam', damage: 300, range: 40, radius: 2 }, vfx: { color: '#ff5aa8', color2: '#ffffff', shape: 'beam' } } },
   ],
 };
-function allyCustom(d) { const c = defaultCustom(d.custom.race); Object.assign(c, d.custom); c.colors = { ...c.colors, ...d.custom.colors }; c.name = d.name; return c; }
+function allyCustom(d) { const c = defaultCustom(d.custom.race); const base = c.colors; Object.assign(c, d.custom); c.colors = { ...base, ...d.custom.colors }; c.name = d.name; return c; }
 on('assist', (i) => {
   const p = G.player; if (!p || p.dead || G.mode !== 'play') return;
   if ((G.profile.vows || []).includes('lone_wolf')) { return; }
@@ -57,12 +58,12 @@ on('assist', (i) => {
 on('release', ({ tier, player }) => {
   const p = player, pw = p.custom.power || {}, info = RACE_INFO[p.race];
   const name = tier === 0 ? 'Reiatsu Burst' : info.releases[tier - 1];
-  const kanji = tier === 0 ? '霊圧' : info.releaseKanji[tier - 1];
+  const kanji = tier === 0 ? 'REIATSU BURST' : tier === 1 ? (p.race === 'soul_reaper' ? 'SHIKAI' : p.race === 'quincy' ? 'LETZT STIL' : 'RESURRECCIÓN') : (p.race === 'soul_reaper' ? 'BANKAI' : p.race === 'quincy' ? 'VOLLSTÄNDIG' : 'SEGUNDA ETAPA');
   letterbox(true); FX.monoTarget = 0.85; setMusic({ release: true }); slowmo(0.2, 2.5);
   const line = tier === 0 ? '' : tier === 1 ? (p.race === 'quincy' ? 'Letzt Stil.' : pw.releaseLine || '') : p.race === 'soul_reaper' ? `Bankai — ${pw.bankaiName || ''}` : p.race === 'quincy' ? `Vollständig — ${pw.vollName || pw.bankaiName || ''}` : `Resurrección: Segunda Etapa`;
   if (line) toast(line, false, pw.color || '#fff');
   heartbeat(3, () => {
-    cutIn({ title: kanji, sub: name.toUpperCase() + (tier && pw.spiritName ? ' · ' + pw.spiritName : ''), color: pw.color || p.custom.colors.glow, player: p, ms: 1600 });
+    cutIn({ title: kanji, sub: tier && pw.spiritName ? pw.spiritName : '', color: pw.color || p.custom.colors.glow, player: p, ms: 1600 });
     impactFrame(6); shake(1); sfxPlay('choirHit');
     ring(p.pos.clone().setY(0.2), p.custom.colors.glow, 12, 0.8); burst(p.center(new THREE.Vector3()), p.custom.colors.glow, 40, 14, 1, 0.2);
     // shockwave knocks enemies back
@@ -78,18 +79,18 @@ on('ultimate', ({ name, player }) => {
 
 // ---------------- stage flow ----------------
 const STAGES = [
-  { realm: 'karakura', title: '空座町', sub: 'KARAKURA TOWN — NIGHT', build: () => buildKarakura({}), waves: [
+  { realm: 'karakura', title: 'KARAKURA TOWN', sub: 'WORLD OF THE LIVING', build: () => buildKarakura({}), waves: [
     { text: 'Hollows are breaking through the sky. Purify them.', spawn: [['grunt', 4]] },
     { text: 'More are coming — an Adjuchas leads them.', spawn: [['grunt', 3], ['adjuchas', 2]] },
     { text: 'An Arrancar descends from the Garganta.', spawn: [['arrancar', 1, { name: 'Arrancar Scout' }], ['grunt', 2]] },
     { text: 'The sky tears open — a Menos Grande!', spawn: [['menos', 1], ['grunt', 2]] },
   ], exit: 'Open a Garganta to Hueco Mundo [B]' },
-  { realm: 'hueco', title: '虚圏', sub: 'HUECO MUNDO — LAS NOCHES', build: () => buildHueco(), waves: [
+  { realm: 'hueco', title: 'HUECO MUNDO', sub: 'THE DESERT BEYOND THE GARGANTA', build: () => buildHueco(), waves: [
     { text: 'The desert stirs. Adjuchas packs hunt here.', spawn: [['adjuchas', 3], ['grunt', 2]] },
     { text: 'Arrancar guards of Las Noches.', spawn: [['arrancar', 2], ['adjuchas', 1]] },
     { text: 'A Privaron Espada blocks the way.', spawn: [['arrancar', 1, { name: 'Privaron Espada', hp: 3200, def: 55, bossBar: true, poise: 140, dmg: 110 }]] },
   ], exit: 'The ground splits — the Gate of Hell answers [B]' },
-  { realm: 'hell', title: '地獄', sub: 'THE HELL CONVERGENCE', build: () => buildHell(), waves: [
+  { realm: 'hell', title: 'HELL', sub: 'THE CONVERGENCE OF THE ABYSS', build: () => buildHell(), waves: [
     { text: 'Sinners claw at the chains.', spawn: [['grunt', 4], ['adjuchas', 2]] },
     { text: 'A Togabito breaks its shackles.', spawn: [['togabito', 1]] },
   ], exit: null },
@@ -108,8 +109,8 @@ function startStage(idx, opts = {}) {
   G.cam.yaw = Math.PI; G.lock = null; G.combatT = 0; G.mode = 'play';
   FX.gradeTarget = S.realm === 'hell' ? 0.1 : S.realm === 'hueco' ? 0.2 : 0; FX.grade.set(S.realm === 'hell' ? '#ff8a7a' : S.realm === 'hueco' ? '#e8eaff' : '#ffffff');
   setMusic({ realm: S.realm, inCombat: false, intensity: 0 });
-  wipe(); realmCard(S.title, freePlay ? S.sub + ' · FREE PLAY' : S.sub);
-  setObjective(freePlay ? 'Endless waves — survive' : S.waves[0].text);
+  if (!opts.quiet) { wipe(); realmCard(S.title, freePlay ? S.sub + ' · FREE PLAY' : S.sub); }
+  setObjective('');
 }
 function spawnWave(w) {
   const p = G.player;
@@ -120,7 +121,15 @@ function spawnWave(w) {
     const e = spawnEnemy(type, pos, o ? { ...o } : undefined); e.maxHp = e.hp = Math.round(e.hp * lvlScale);
   }
   setObjective(w.text);
+  if (!G.profile.tutDone && stage.realm === 'karakura' && !freePlay) {
+    const T = Input.touchOn;
+    if (waveI === 0) hint(T ? 'Tap <b>ATTACK</b> to strike — hold it for a heavy blow' : '<b>J</b> / left click to attack — <b>K</b> / right click for a heavy blow', 7);
+    if (waveI === 1) hint(T ? '<b>✦</b> is your special — the small glowing buttons are your techniques' : '<b>L</b> special — <b>1–4</b> techniques', 7);
+    if (waveI === 2) hint(T ? 'The gold button calls your ally' : '<b>T</b> / <b>G</b> call your allies', 6);
+  }
 }
+let hintFlags = {};
+on('kill', () => { if (G.profile && !G.profile.tutDone && !hintFlags.dash) { hintFlags.dash = 1; hint(Input.touchOn ? '<b>»</b> dashes — hold it to guard' : '<b>Shift</b> dashes — hold <b>Q</b> to guard', 6); } });
 function updateStage(dt) {
   if (!stage || G.mode === 'cutscene') return;
   const alive = G.enemies.filter((e) => !e.dead).length;
@@ -141,8 +150,8 @@ function updateStage(dt) {
   }
   if (!exitOpen) {
     exitOpen = true;
-    if (stage.exit) { setObjective(stage.exit); toast('AREA CLEAR', false, '#ffd24a'); }
-    else victory();
+    if (stage.exit) chapterBridge(G.profile.stage);
+    else bridge(null, ['The Togabito fell, and the chains fell silent — for now.', 'But a breach means someone opened it. Somewhere, the Abyss is still converging.'], () => victory());
   }
 }
 on('portal', () => {
@@ -153,15 +162,30 @@ on('portal', () => {
   G.mode = 'cutscene';
   setTimeout(() => startStage(freePlay ? next : next, { free: freePlay }), 900);
 });
+const BRIDGES = {
+  0: { caps: ['The Menos fell. But the tear above Karakura kept widening.'], ally: {
+    soul_reaper: ['RUKIA', 'The trail leads through the Garganta, into Hueco Mundo. Go — I will report to the Thirteenth.'],
+    quincy: ['URYŪ', 'It leads into Hueco Mundo. Urahara can open a way. Don\'t make me regret vouching for you.'],
+    hollow: ['GRIMMJOW', 'The stink leads home. Hueco Mundo. Tear us a Garganta — you know how.'] } },
+  1: { caps: ['Beneath the white sand, black chains rose out of the dark.', 'The Gates of Hell were opening — on their own.'], self: 'If Hell is breaking open... then that is where the Hollows are being pulled.' },
+};
+function chapterBridge(idx) {
+  const b = BRIDGES[idx]; const p = G.player, race = p.race; const n = (p.custom.name || 'Nameless').toUpperCase();
+  const lines = []; const colors = {};
+  if (b.ally) { const [who, text] = b.ally[race]; lines.push([who, text]); colors[who] = G.allies[0].custom.colors.glow; }
+  if (b.self) lines.push([n, b.self]);
+  bridge(lines, b.caps, () => { sfxPlay(stage.realm === 'karakura' ? 'garganta' : 'senkaimon'); impactFrame(3); G.mode = 'cutscene'; setTimeout(() => startStage(idx + 1), 700); }, { colors });
+}
 function victory() {
   G.mode = 'cutscene'; const st = G.stats;
   grantXP(500);
-  resultScreen({ title: '勝利', rows: [['Enemies purified', st.kills], ['Max combo', st.maxCombo], ['Damage dealt', Math.round(st.dmg)], ['Level', G.profile.level]], button: 'Free play', onDone: () => startStage(0, { free: true }) });
+  G.profile.tutDone = true; writeSave(G.profile);
+  resultScreen({ title: 'PROLOGUE COMPLETE', rows: [['Enemies purified', st.kills], ['Max combo', st.maxCombo], ['Damage dealt', Math.round(st.dmg)], ['Level', G.profile.level]], button: 'Free play', onDone: () => startStage(0, { free: true }) });
 }
 on('kill', (e) => { G.profile.kills++; grantXP(e.T ? e.T.xp : 20); G.player.style.rank > G.profile.bestRank && (G.profile.bestRank = G.player.style.rank); });
 on('defeat', () => {
   if (G.mode === 'over') return; G.mode = 'over'; FX.monoTarget = 1; slowmo(0.3, 1.5);
-  setTimeout(() => resultScreen({ title: '敗北', rows: [['Enemies purified', G.stats.kills], ['Max combo', G.stats.maxCombo]], button: 'Rise again', onDone: () => { FX.monoTarget = 0; G.player.dead = false; startStage(G.profile.stage, { free: freePlay }); } }), 1200);
+  setTimeout(() => resultScreen({ title: 'DEFEATED', rows: [['Enemies purified', G.stats.kills], ['Max combo', G.stats.maxCombo]], button: 'Rise again', onDone: () => { FX.monoTarget = 0; G.player.dead = false; startStage(G.profile.stage, { free: freePlay }); } }), 1200);
 });
 
 // ---------------- start a game ----------------
@@ -174,8 +198,10 @@ function startGame(profile) {
   G.allies = ALLY_DEFS[profile.custom.race];
   hudVisible(true);
   Input.wantLock = !Input.touchOn;
-  startStage(Math.min(profile.stage || 0, STAGES.length - 1));
-  if (!profile.seenHelp) { profile.seenHelp = true; writeSave(profile);  }
+  if (!profile.seenIntro && !Q.get('auto')) {
+    startStage(0, { quiet: true });
+    prologue(profile.custom.race, G.allies[0], allyCustom, () => { profile.seenIntro = true; writeSave(profile); waveDelay = 1.2; });
+  } else startStage(Math.min(profile.stage || 0, STAGES.length - 1));
 }
 
 // ---------------- title ----------------
@@ -184,7 +210,7 @@ function showTitle() {
   buildKarakura({});
   const save = loadSave();
   const t = document.createElement('div'); t.id = 'title'; t.className = 'screen';
-  t.innerHTML = `<div class="logo">BLEACH<small>CONVERGENCE OF THE ABYSS · 深淵の収束</small></div>
+  t.innerHTML = `<div class="logo">BLEACH<small>CONVERGENCE OF THE ABYSS</small></div>
   <div class="menu">${save ? `<button class="brushbtn" id="tCont"><span>Continue — ${save.custom.name} · LV ${save.level}</span></button>` : ''}
   <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>`;
   ui.appendChild(t);
@@ -200,7 +226,7 @@ function showTitle() {
 function togglePause() {
   if (document.getElementById('overlay')) { closeOverlay(); G.paused = false; return; }
   G.paused = true; if (document.pointerLockElement) document.exitPointerLock();
-  const o = overlay(`<div class="top"><h2><span class="kanji">休</span>Paused</h2></div>
+  const o = overlay(`<div class="top"><h2>Paused</h2></div>
   <div class="menu" style="display:flex;flex-direction:column;gap:12px;max-width:320px">
   <button class="brushbtn" data-a="resume"><span>Resume</span></button><button class="brushbtn" data-a="skills"><span>Techniques</span></button>
   <button class="brushbtn" data-a="help"><span>Controls</span></button><button class="brushbtn" data-a="restart"><span>Restart area</span></button>
@@ -226,6 +252,7 @@ function frame(now) {
     if (consume('skills')) { if (document.getElementById('overlay')) { closeOverlay(); G.paused = false; } else { G.paused = true; skillsOverlay(() => { G.paused = false; }); } }
     if (Input._down.k_KeyH && !frame.h) { frame.h = true; if (!document.getElementById('overlay')) { G.paused = true; helpOverlay(() => (G.paused = false)); } } if (!Input._down.k_KeyH) frame.h = false;
     stepGame(dt);
+    if (G.player && G.player.awaken >= 100 && !G.player.release && !hintFlags.rel && !G.paused) { hintFlags.rel = 1; hint(Input.touchOn ? 'Your gauge is full — tap <b>RELEASE</b>' : 'Gauge full — press <b>V</b> to release', 6); }
     if (!G.paused) { updateStage(dt); updateCamera(dt); updateHud(dt); }
     if (G.ticked || G.paused) endFrame();
   } else {
@@ -233,8 +260,9 @@ function frame(now) {
     else if (titleStage) { const t = now / 1000; R.camera.position.set(Math.sin(t * 0.1) * 6, 2.2, 6 + Math.cos(t * 0.1) * 2); R.camera.lookAt(0, 1.4, 0); }
     endFrame();
   }
-  if (!G.paused) updateFx(dt);
-  fxUpdate(dt); updateWorld(dt, R.camera.position); updateMusic(dt);
+  updateScene(dt); updateHints(dt);
+  if (!G.paused || inScene()) updateFx(dt);
+  fxUpdate(dt); World.focus = screen === "game" && G.player ? G.player.pos : null; updateWorld(dt, R.camera.position); updateMusic(dt);
   renderFrame(now / 1000);
   requestAnimationFrame(frame);
 }
@@ -247,4 +275,4 @@ if (Q.get('auto')) {
   startGame(prof);
 }
 requestAnimationFrame(frame);
-window.__G = G;
+window.__G = G; window.__R = R;

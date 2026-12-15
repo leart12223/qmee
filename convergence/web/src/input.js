@@ -1,7 +1,7 @@
 // Unified input: keyboard+mouse, gamepad (standard mapping), and touch.
 // Produces per-frame "pressed" edges and "held" states for named actions,
 // plus a move vector. Edges are buffered by the combat layer (input buffer).
-export const ACTIONS = ['light', 'heavy', 'special', 'jump', 'dash', 'guard', 'lock', 'wheel', 'formL', 'formR', 'assist1', 'assist2', 'release', 'taunt', 'pause', 'skills', 'w0', 'w1', 'w2', 'w3', 'fly', 'garganta', 'confirm', 'back'];
+export const ACTIONS = ['light', 'heavy', 'special', 'jump', 'dash', 'guard', 'lock', 'wheel', 'formL', 'formR', 'assist1', 'assist2', 'release', 'taunt', 'pause', 'skills', 'w0', 'w1', 'w2', 'w3', 'fly', 'garganta', 'confirm', 'back', 'assistAny'];
 
 const KEYMAP = {
   KeyJ: 'light', KeyK: 'heavy', KeyL: 'special', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyI: 'guard', KeyQ: 'guard', Tab: 'lock', KeyF: 'lock',
@@ -59,31 +59,50 @@ export function buildTouch(root) {
   root.addEventListener('touchend', (e) => { for (const tt of e.changedTouches) if (tt.identifier === lid) lid = null; }, { passive: true });
   const btns = t.querySelector('.btns');
   const top = document.createElement('div'); top.className = 'toprow'; t.appendChild(top);
-  // [action, label, sub, cx, cy, radius] — cluster in a 260x260 box anchored bottom-right
+  // Minimal Storm-style cluster: one big ATTACK (hold = heavy), JUMP, DASH (hold = guard),
+  // SPECIAL, and two technique slots. Lock-on is automatic on touch.
+  const IC = {
+    light: '<svg viewBox="0 0 24 24"><path d="M4 20 L17 7 L19 3 L15 5 L2 18 Z M14 14 l4 4 M17 17 l-2 2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>',
+    jump: '<svg viewBox="0 0 24 24"><path d="M5 15 L12 7 L19 15 M5 20 L12 12 L19 20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>',
+    dash: '<svg viewBox="0 0 24 24"><path d="M4 5 L11 12 L4 19 M12 5 L19 12 L12 19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/></svg>',
+    special: '<svg viewBox="0 0 24 24"><path d="M12 2 L14.5 9.5 L22 12 L14.5 14.5 L12 22 L9.5 14.5 L2 12 L9.5 9.5 Z" fill="currentColor"/></svg>',
+  };
   const layout = [
-    ['light', '斬', '', 200, 200, 46], ['heavy', '重', '', 108, 220, 32], ['special', '技', '', 214, 106, 32],
-    ['jump', '跳', '', 128, 142, 28], ['dash', '瞬', '', 44, 226, 26], ['guard', '防', '', 58, 160, 24],
-    ['w0', '', '', 64, 84, 21], ['w1', '', '', 112, 60, 21], ['w2', '', '', 164, 46, 21], ['w3', '', '', 220, 40, 21],
-    ['lock', '◎', '', 22, 104, 18],
+    ['light', IC.light, 196, 196, 50], ['jump', IC.jump, 214, 96, 32], ['dash', IC.dash, 98, 220, 32],
+    ['special', IC.special, 118, 128, 30], ['w0', '', 36, 168, 25], ['w1', '', 150, 50, 25],
   ];
   const bind = (b, a) => {
     b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); keyDown(a); b.classList.add('on'); }, { passive: false });
     const up = (e) => { e.preventDefault(); keyUp(a); b.classList.remove('on'); };
     b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
   };
-  for (const [a, k, sub, x, y, r] of layout) {
+  // tap = `tap` action on release; holding past `ms` starts `hold` (held until release)
+  const bindHold = (b, tap, hold, ms, tapOnDown) => {
+    let timer = null, held = false;
+    b.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); held = false; if (tapOnDown) keyDown(tap);
+      timer = setTimeout(() => { held = true; keyDown(hold); }, ms); }, { passive: false });
+    const up = (e) => { e.preventDefault(); clearTimeout(timer); b.classList.remove('on');
+      if (held) keyUp(hold); else if (!tapOnDown) { keyDown(tap); setTimeout(() => keyUp(tap), 30); }
+      if (tapOnDown) keyUp(tap); };
+    b.addEventListener('touchend', up, { passive: false }); b.addEventListener('touchcancel', up, { passive: false });
+  };
+  for (const [a, k, x, y, r] of layout) {
     const b = document.createElement('div'); b.className = 'tb' + (a === 'light' ? ' main' : '') + (a[0] === 'w' ? ' skill' : ''); b.dataset.a = a;
-    b.innerHTML = `<i>${k}</i>${sub ? `<small>${sub}</small>` : ''}`;
+    b.innerHTML = `<i>${k}</i>`;
     Object.assign(b.style, { left: x - r + 'px', top: y - r + 'px', width: r * 2 + 'px', height: r * 2 + 'px' });
-    bind(b, a); btns.appendChild(b);
+    if (a === 'light') bindHold(b, 'light', 'heavy', 260, true);
+    else if (a === 'dash') bindHold(b, 'dash', 'guard', 170, false);
+    else bind(b, a);
+    btns.appendChild(b);
   }
   for (const [a, label] of [['pause', '❚❚']]) {
     const b = document.createElement('div'); b.className = 'tt'; b.dataset.a = a; b.textContent = label; bind(b, a); top.appendChild(b);
   }
   // release: only shown (glowing) when the awakening gauge is full
-  const rel = document.createElement('div'); rel.className = 'rel'; rel.dataset.a = 'release'; rel.innerHTML = '<i>解</i>'; bind(rel, 'release'); t.appendChild(rel);
+  const rel = document.createElement('div'); rel.className = 'rel'; rel.dataset.a = 'release'; rel.innerHTML = '<i>RELEASE</i>'; bind(rel, 'release'); t.appendChild(rel);
+  // single assist button: calls whichever ally is ready
   const asr = document.createElement('div'); asr.className = 'asr'; t.appendChild(asr);
-  for (const a of ['assist1', 'assist2']) { const b = document.createElement('div'); b.className = 'as'; b.dataset.a = a; bind(b, a); asr.appendChild(b); }
+  const as = document.createElement('div'); as.className = 'as'; as.dataset.a = 'assist'; bind(as, 'assistAny'); asr.appendChild(as);
   return t;
 }
 

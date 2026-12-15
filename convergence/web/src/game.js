@@ -99,6 +99,12 @@ export class Player extends Actor {
     if (consume('lock')) this.toggleLock();
     if (consume('assist1')) emit('assist', 0);
     if (consume('assist2')) emit('assist', 1);
+    if (consume('assistAny')) emit('assist', this.assistCd[0] <= 0 ? 0 : 1);
+    // touch: soft auto-lock onto the nearest enemy (no lock button)
+    if (Input.touchOn && (!G.lock || G.lock.dead || G.lock.pos.distanceTo(this.pos) > 28)) {
+      let best = null, bd = 22; for (const e of G.enemies) { if (e.dead) continue; const d = e.pos.distanceTo(this.pos); if (d < bd) { bd = d; best = e; } }
+      G.lock = best;
+    }
     if (consume('release')) this.tryRelease();
     if (consume('fly')) { this.flying = !this.flying && this.canFly();  }
     if (consume('garganta')) emit('portal');
@@ -682,6 +688,7 @@ export function tickClash(dt) {
 // ---------------- camera ----------------
 export function updateCamera(dt) {
   const p = G.player; if (!p) return;
+  if (G.camOverride) return; // a cutscene owns the camera
   const c = G.cam;
   const sens = Input.mode === 'touch' ? 0.006 : 0.0045;
   c.yaw -= Input.look.x * sens * 60 * dt * 2; c.pitch = Math.max(-0.35, Math.min(1.1, c.pitch + Input.look.y * sens * 60 * dt * 2));
@@ -693,7 +700,7 @@ export function updateCamera(dt) {
     if (Math.abs(Input.look.x) < 0.5) c.yaw += angleDiff(desired, c.yaw) * Math.min(1, dt * 4);
     target.lerp(t, 0.3);
   }
-  const dist = c.dist * (p.release === 2 ? 1.25 : 1) * (G.bossActive ? 1.3 : 1);
+  const dist = c.dist * (p.release === 2 ? 1.25 : 1) * (G.bossActive ? 1.3 : 1) * (R.camera.aspect < 1 ? 1.3 : 1);
   const want = new THREE.Vector3(target.x + Math.sin(c.yaw) * Math.cos(c.pitch) * dist, target.y + Math.sin(c.pitch) * dist, target.z + Math.cos(c.yaw) * Math.cos(c.pitch) * dist);
   want.y = Math.max(want.y, groundAt(want.x, want.z, want.y) + 0.5);
   c.pos.lerp(want, Math.min(1, dt * 10)); c.look.lerp(target, Math.min(1, dt * 12));
