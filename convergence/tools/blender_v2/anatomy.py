@@ -39,12 +39,14 @@ def body_scene(sex="m"):
     J = K.J()
     jp = lambda b, e=0: np.array(J[b][e])
     # ---------------- torso ----------------
-    sc.add(Ellipsoid((0, 0.010, 0.968), (0.140 if f else 0.128, 0.094 if f else 0.090, 0.098)), 0)
-    sc.add(RoundCone((0, -0.004, 0.99), (0, -0.002, 1.17), 0.100 if f else 0.106, 0.086 if f else 0.102,
-                     squash=(1.0, 0.80)), 0.05)
-    sc.add(Ellipsoid((0, 0.006, 1.300), (0.120 if f else 0.134, 0.092 if f else 0.098, 0.160)), 0.05)
+    sc.add(Ellipsoid((0, 0.010, 0.968), (0.140 if f else 0.120, 0.094 if f else 0.088, 0.098)), 0)
+    sc.add(RoundCone((0, -0.004, 0.99), (0, -0.002, 1.17 if f else 1.20), 0.100 if f else 0.114,
+                     0.086 if f else 0.120, squash=(1.0, 0.78)), 0.05)
+    if not f:  # obliques: straight male flank, no waist pinch
+        both(sc, lambda sx: Ellipsoid((0.088 * sx, 0.004, 1.10), (0.048, 0.07, 0.11)), 0.05)
+    sc.add(Ellipsoid((0, 0.006, 1.300 if f else 1.29), (0.120 if f else 0.140, 0.092 if f else 0.100, 0.160 if f else 0.172)), 0.05)
     # upper chest / shoulder girdle mass (V-taper)
-    sc.add(Ellipsoid((0, 0.012, 1.392), (0.138 if f else 0.165, 0.080, 0.070)), 0.04)
+    sc.add(Ellipsoid((0, 0.012, 1.398), (0.140 if f else 0.172, 0.080, 0.068)), 0.04)
     if f:
         both(sc, lambda sx: Ellipsoid((0.056 * sx, -0.066, 1.318), (0.058, 0.052, 0.054),
                                       S.rot_xyz(-12, 0, 0)), 0.022)
@@ -54,34 +56,34 @@ def body_scene(sex="m"):
         # abdominal plane hint
         sc.add(Ellipsoid((0, -0.07, 1.14), (0.075, 0.03, 0.10)), 0.04)
     # lats / back
-    both(sc, lambda sx: Ellipsoid((0.088 * sx if f else 0.096 * sx, 0.032, 1.27),
-                                  (0.05 if f else 0.058, 0.06, 0.12)), 0.04)
+    both(sc, lambda sx: Ellipsoid((0.088 * sx if f else 0.104 * sx, 0.030, 1.29),
+                                  (0.05 if f else 0.062, 0.062, 0.12)), 0.04)
     # shoulder blades
     both(sc, lambda sx: Ellipsoid((0.07 * sx, 0.068, 1.35), (0.055, 0.03, 0.07)), 0.03)
     # trapezius slope neck -> acromion
     both(sc, lambda sx: RoundCone((0, 0.028, 1.50), (0.150 * sx, 0.012, 1.448),
-                                  0.040 if f else 0.048, 0.026), 0.03)
+                                  0.040 if f else 0.054, 0.028), 0.035)
     # deltoids (cap over the shoulder joint, long axis following the arm)
     for sx in (1, -1):
         s = jp("upper_arm.L" if sx > 0 else "upper_arm.R")
         e = jp("forearm.L" if sx > 0 else "forearm.R")
         d = (e - s) / np.linalg.norm(e - s)
         ax = (d + np.array([0, 0, -1.0])) * 0.5
-        sc.add(E_axis(s + np.array([0.004 * sx, 0.002, -0.004]) + d * 0.012,
-                      (0.044 if f else 0.054, 0.050 if f else 0.058, 0.066 if f else 0.076), ax), 0.03)
+        sc.add(E_axis(s + np.array([0.010 * sx, 0.002, 0.010]) + d * 0.012,
+                      (0.046 if f else 0.060, 0.052 if f else 0.064, 0.068 if f else 0.082), ax), 0.03)
     # clavicles (thin ridge)
-    both(sc, lambda sx: RoundCone((0.02 * sx, -0.050, 1.452), (0.145 * sx, -0.026, 1.470),
-                                  0.0085, 0.008), 0.012)
+    both(sc, lambda sx: RoundCone((0.024 * sx, -0.046, 1.452), (0.140 * sx, -0.022, 1.468),
+                                  0.011, 0.010), 0.03)
     # neck + sternocleidomastoid
-    sc.add(RoundCone((0, 0.016, 1.43), (0, 0.010, 1.615), 0.050 if f else 0.058,
-                     0.040 if f else 0.047, squash=(1.0, 0.95)), 0.035)
+    sc.add(RoundCone((0, 0.016, 1.43), (0, 0.010, 1.615), 0.050 if f else 0.060,
+                     0.040 if f else 0.050, squash=(1.0, 0.95)), 0.035)
     both(sc, lambda sx: RoundCone((0.040 * sx, 0.016, 1.585), (0.012 * sx, -0.034, 1.462),
-                                  0.010 if f else 0.0125, 0.009 if f else 0.011), 0.012)
+                                  0.010 if f else 0.0125, 0.009 if f else 0.011), 0.02)
     # glutes / hips
-    both(sc, lambda sx: Ellipsoid((0.064 * sx, 0.056, 0.918), (0.078 if f else 0.07, 0.062 if f else 0.056,
-                                                                 0.085 if f else 0.078)), 0.03)
-    both(sc, lambda sx: Ellipsoid((0.125 * sx if f else 0.118 * sx, 0.004, 0.925),
-                                  (0.055 if f else 0.048, 0.07, 0.10)), 0.04)
+    both(sc, lambda sx: Ellipsoid((0.064 * sx if f else 0.058 * sx, 0.056, 0.918), (0.078 if f else 0.066, 0.062 if f else 0.056,
+                                                                 0.085 if f else 0.074)), 0.03)
+    if f:
+        both(sc, lambda sx: Ellipsoid((0.125 * sx, 0.004, 0.925), (0.055, 0.07, 0.10)), 0.04)
     # ---------------- arms ----------------
     for side, sx in (("L", 1), ("R", -1)):
         s, e = jp("upper_arm." + side), jp("forearm." + side)
@@ -107,7 +109,7 @@ def body_scene(sex="m"):
         h, kn, an = jp("thigh." + side), jp("shin." + side), jp("foot." + side)
         toe = jp("foot." + side, 1)
         tr = 1.0 if not f else 1.02
-        sc.add(RoundCone(h + np.array([0.008 * sx, 0, 0.03]), kn, 0.088 * tr, 0.050), 0.04)
+        sc.add(RoundCone(h + np.array([(0.008 if f else 0.0) * sx, 0, 0.03]), kn, 0.088 if f else 0.079, 0.050), 0.04)
         sc.add(Ellipsoid(lerp(h, kn, 0.45) + np.array([0.008 * sx, -0.024, 0]),
                          (0.055 * tr, 0.048, 0.15)), 0.04)          # quadriceps
         sc.add(Ellipsoid(lerp(h, kn, 0.25) + np.array([-0.028 * sx, 0.004, 0]),
@@ -144,17 +146,17 @@ FACE_BOX = (-0.065, 0.065, 1.570, 1.700)   # x0, x1, z0, z1 of the face texture 
 def head_scene(sex="m"):
     f = sex == "f"
     sc = Scene()
-    sc.add(Ellipsoid((0, 0.014, 1.676), (0.081 if f else 0.083, 0.097, 0.101)), 0)
+    sc.add(Ellipsoid((0, 0.012, 1.680), (0.084 if f else 0.086, 0.097, 0.098)), 0)
     # lower face mass
-    sc.add(Ellipsoid((0, -0.020, 1.622), (0.066 if f else 0.069, 0.068, 0.062)), 0.03)
+    sc.add(Ellipsoid((0, -0.020, 1.624), (0.058 if f else 0.062, 0.066, 0.060)), 0.03)
     # cheekbones
-    both(sc, lambda sx: Ellipsoid((0.046 * sx, -0.044, 1.622), (0.03, 0.03, 0.036)), 0.02)
+    both(sc, lambda sx: Ellipsoid((0.048 * sx, -0.040, 1.632), (0.03, 0.03, 0.034)), 0.02)
     # jaw line chin -> gonion
-    gx = 0.050 if f else 0.056
-    gz = 1.592 if f else 1.586
+    gx = 0.047 if f else 0.052
+    gz = 1.598 if f else 1.594
     chin = np.array([0, -0.064, 1.548 if f else 1.545])
-    both(sc, lambda sx: RoundCone(chin, (gx * sx, 0.002, gz), 0.011 if f else 0.012, 0.022), 0.022)
-    sc.add(Ellipsoid(chin + np.array([0, 0.004, 0.004]), (0.015 if f else 0.019, 0.015, 0.013)), 0.012)
+    both(sc, lambda sx: RoundCone(chin, (gx * sx, 0.004, gz), 0.009 if f else 0.011, 0.022), 0.02)
+    sc.add(Ellipsoid(chin + np.array([0, 0.004, 0.004]), (0.011 if f else 0.014, 0.014, 0.012)), 0.012)
     # flat anime face plane
     sc.inter(Plane((0, -0.0825, 0), (0, -1, 0)), 0.018)
     # nose (small, sharp)
@@ -173,6 +175,18 @@ def head_scene(sex="m"):
     sc.add(RoundCone((0, 0.012, 1.56), (0, 0.014, 1.64), 0.040 if f else 0.046, 0.044), 0.02)
     sc.inter(Plane((0, 0, 1.556), (0, 0, -1)), 0.0)
     return sc
+
+
+def body_protect(P):
+    """Decimation protection: denser mesh around joints."""
+    J = K.J()
+    w = np.zeros(len(P)) + 0.15
+    for b in ("forearm.L", "forearm.R", "shin.L", "shin.R", "upper_arm.L", "upper_arm.R",
+              "hand.L", "hand.R", "foot.L", "foot.R", "thigh.L", "thigh.R", "neck"):
+        c = np.array(J[b][0])
+        r = 0.07 if b.startswith(("upper", "thigh")) else 0.05
+        w = np.maximum(w, np.exp(-(np.linalg.norm(P - c, axis=1) / r) ** 2))
+    return w
 
 
 def face_proxy_normals(P, sex="m"):

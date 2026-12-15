@@ -11,7 +11,7 @@ import { initAudio, sfxPlay, setMusic, updateMusic, heartbeat } from './audio.js
 import { buildKarakura, buildHueco, buildHell, updateWorld, World } from './world.js';
 import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
 import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible } from './hud.js';
-import { openCreator } from './creator.js';
+import { openCreator, slash } from './creator.js';
 import { prologue, bridge, hint, updateHints, updateScene, inScene } from './story.js';
 
 const Q = new URLSearchParams(location.search);
@@ -214,7 +214,7 @@ function showTitle() {
   <div class="menu">${save ? `<button class="brushbtn" id="tCont"><span>Continue — ${save.custom.name} · LV ${save.level}</span></button>` : ''}
   <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>`;
   ui.appendChild(t);
-  const go = (fn) => () => { initAudio(); sfxPlay('uiOk'); t.remove(); if (titleStage) { R.scene.remove(titleStage.root); titleStage = null; } fn(); };
+  const go = (fn) => () => { initAudio(); sfxPlay('uiOk'); t.classList.add('leaving'); slash(() => { t.remove(); if (titleStage) { R.scene.remove(titleStage.root); titleStage = null; } fn(); }); };
   t.querySelector('#tNew').onclick = go(() => { screen = 'creator'; creator = openCreator((custom) => { creator = null; startGame(newProfile(custom)); }); });
   if (save) t.querySelector('#tCont').onclick = go(() => startGame(save));
   t.querySelector('#tHelp').onclick = () => { initAudio(); helpOverlay(); };

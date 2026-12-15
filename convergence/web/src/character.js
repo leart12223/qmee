@@ -18,8 +18,17 @@ export const OPTIONS = {
     ['hair_spiky', 'Spiky', 'Wild orange-hero spikes'], ['hair_short', 'Short', 'Neat short cut'], ['hair_wild_spikes', 'Wild Spikes', 'Swept-back predator spikes'],
     ['hair_bob_strand', 'Bob + Strand', 'Chin bob with a strand between the eyes'], ['hair_slicked_back', 'Slicked Back', 'Slicked back with one loose strand'],
     ['hair_long_straight', 'Long Straight', 'Waist-length straight'], ['hair_ponytail', 'High Ponytail', 'Tied high, swings when you move'],
-    ['hair_long_flowing', 'Long Flowing', 'Captain-length flowing hair'], ['hair_bun', 'Bun', 'Tied in a bun with pins'], ['hair_bald', 'Shaved', 'No hair'],
+    ['hair_long_flowing', 'Long Flowing', 'Captain-length flowing hair'], ['hair_bun', 'Bun', 'Tied in a bun with pins'],
+    ['hair_twin_tails', 'Twin Tails', 'Two long tails'], ['hair_undercut', 'Undercut', 'Shaved sides, long top swept forward'],
+    ['hair_messy_mid', 'Messy Mid', 'Shoulder-length, unkempt'], ['hair_hime', 'Hime Cut', 'Straight fringe, side locks, long back'],
+    ['hair_mohawk', 'Crest', 'A tall crest of hair'], ['hair_long_spikes', 'Long Spikes', 'A mane of long spikes down the back'],
+    ['hair_side_part', 'Side Part', 'Long fringe covering one eye'], ['hair_bald', 'Shaved', 'No hair'],
   ],
+  eyes: [['round', 'Round'], ['sharp', 'Sharp'], ['narrow', 'Narrow'], ['droopy', 'Gentle'], ['fierce', 'Fierce'], ['wide', 'Wide']],
+  brows: [['normal', 'Normal'], ['thin', 'Thin'], ['thick', 'Thick'], ['angled', 'Stern'], ['raised', 'Raised'], ['none', 'None']],
+  mouth: [['neutral', 'Neutral'], ['smirk', 'Smirk'], ['grin', 'Grin'], ['frown', 'Frown'], ['fang', 'Fang']],
+  marks: [['none', 'None'], ['scar_eye', 'Eye Scar'], ['scar_cheek', 'Cheek Scar'], ['scar_x', 'Cross Scar'], ['tattoo_brow', 'Brow Tattoos'], ['tattoo_cheek', 'Cheek Stripes'],
+    ['tear_lines', 'Tear Lines'], ['face_paint', 'War Paint'], ['bandage', 'Bandage'], ['freckles', 'Freckles'], ['mole', 'Beauty Mark']],
   outfit: [
     ['outfit_shihakusho', 'Shihakushō', 'Black kosode and hakama of the Gotei 13', ['soul_reaper']],
     ['outfit_captain_haori', 'Captain Haori', 'White haori over the shihakushō', ['soul_reaper']],
@@ -48,7 +57,9 @@ export const OPTIONS = {
     ['wpn_arrancar_claws', 'Claws', 'Bone claws for a predator style', ['hollow']],
     ['wpn_gauntlets', 'Gauntlets', 'Fists and greaves', ['soul_reaper', 'quincy', 'hollow']],
   ],
-  accessory: [['acc_glasses', 'Glasses'], ['acc_scarf', 'Silk Scarf'], ['acc_badge', 'Lieutenant Badge'], ['acc_pendant', 'Quincy Cross'], ['acc_hole', 'Hollow Hole']],
+  accessory: [['acc_glasses', 'Glasses'], ['acc_scarf', 'Silk Scarf'], ['acc_badge', 'Lieutenant Badge'], ['acc_pendant', 'Quincy Cross'], ['acc_hole', 'Hollow Hole'],
+    ['acc_headband', 'Headband'], ['acc_eyepatch', 'Eyepatch'], ['acc_wraps', 'Arm Wraps'], ['acc_earrings', 'Earrings'], ['acc_shoulder', 'Shoulder Guard'],
+    ['acc_hairpins', 'Hairpins'], ['acc_choker', 'Choker'], ['acc_gloves', 'Fingerless Gloves'], ['acc_cape', 'Short Cape']],
 };
 
 export function defaultCustom(race = 'soul_reaper') {
@@ -61,6 +72,8 @@ export function defaultCustom(race = 'soul_reaper') {
     mask: race === 'hollow' ? 'mask_jaw_fragment' : 'none',
     weapon: race === 'quincy' ? 'wpn_quincy_bow' : 'wpn_katana',
     accessories: race === 'quincy' ? ['acc_pendant'] : race === 'hollow' ? ['acc_hole'] : [],
+    face: { eyes: race === 'hollow' ? 'sharp' : 'round', eyeSize: 1, brows: 'normal', mouth: race === 'hollow' ? 'smirk' : 'neutral', marks: 'none' },
+    shape: { head: 1, shoulders: 1, legs: 1, hair: 1 },
     power: null, // filled by the spirit quiz / power workshop
   };
 }
@@ -111,16 +124,46 @@ export function buildCharacter(custom, opts = {}) {
   joints.neck.add(at(seg(0.1, 0.05, 0.045, skin), 0, 0.08, 0));
   const head = ball(0.125, skin, 0.92, 1.05, 1.0, 14); head.position.set(0, 0.12, 0.01); joints.head.add(head);
   const jaw = ball(0.09, skin, 0.9, 0.7, 0.95); jaw.position.set(0, 0.06, 0.03); joints.head.add(jaw);
-  // anime eyes
+  // anime face: eye shape, brows, mouth, marks
+  const F = { eyes: 'round', eyeSize: 1, brows: 'normal', mouth: 'neutral', marks: 'none', ...(c.face || {}) };
+  const EYE = { round: [1.1, 1.3, 0, 1], sharp: [1.25, 0.78, 0.22, 1.3], narrow: [1.3, 0.55, 0.05, 1.2], droopy: [1.15, 1.05, -0.2, 1], fierce: [1.2, 0.68, 0.36, 1.6], wide: [1.2, 1.45, 0.06, 0.9] }[F.eyes] || [1.1, 1.3, 0, 1];
+  const es = F.eyeSize || 1;
   const eyeM = ch('eye'), white = toonMat('#ffffff');
+  const surfZ = (x, y) => { const h1 = 1 - (x / (0.125 * 0.92)) ** 2 - ((y - 0.12) / (0.125 * 1.05)) ** 2; const h2 = 1 - (x / (0.09 * 0.9)) ** 2 - ((y - 0.06) / (0.09 * 0.7)) ** 2;
+    return Math.max(h1 > 0 ? 0.01 + 0.125 * Math.sqrt(h1) : 0, h2 > 0 ? 0.03 + 0.09 * 0.95 * Math.sqrt(h2) : 0) + 0.002; };
+  const flat = (w, h, col, x, y, rz = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), typeof col === 'string' ? toonMat(col) : col); m.position.set(x, y, surfZ(x, y)); m.rotation.z = rz; m.userData.noOutline = true; joints.head.add(m); return m; };
   for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.CircleGeometry(0.028, 12), white); e.position.set(0.042 * s, 0.13, 0.118); e.scale.set(fem ? 1.0 : 1.1, fem ? 1.3 : 1.0, 1); e.userData.noOutline = true; joints.head.add(e);
-    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.018, 12), eyeM); iris.position.set(0.044 * s, 0.128, 0.121); iris.scale.y = 1.3; iris.userData.noOutline = true; iris.userData.iris = true; joints.head.add(iris);
-    const hi = new THREE.Mesh(new THREE.CircleGeometry(0.0065, 8), white); hi.position.set(0.05 * s, 0.138, 0.1225); hi.userData.noOutline = true; joints.head.add(hi);
-    const lash = box(0.052, 0.009, 0.008, black); lash.position.set(0.043 * s, 0.158, 0.119); lash.rotation.z = -0.12 * s; lash.userData.noOutline = true; joints.head.add(lash);
-    const brow = box(0.05, 0.008, 0.01, black); brow.position.set(0.045 * s, 0.175, 0.115); brow.rotation.z = -0.15 * s; brow.userData.noOutline = true; brow.userData.brow = s; joints.head.add(brow);
+    const tilt = EYE[2] * s;
+    const e = new THREE.Mesh(new THREE.CircleGeometry(0.028 * es, 14), white); e.position.set(0.042 * s, 0.13, 0.118); e.scale.set(EYE[0] * (fem ? 0.95 : 1), EYE[1] * (fem ? 1.12 : 1), 1); e.rotation.z = tilt; e.userData.noOutline = true; joints.head.add(e);
+    const iris = new THREE.Mesh(new THREE.CircleGeometry(0.018 * es, 12), eyeM); iris.position.set(0.044 * s, 0.128, 0.121); iris.scale.y = Math.min(1.3, EYE[1] * 1.05); iris.userData.noOutline = true; iris.userData.iris = true; joints.head.add(iris);
+    const pupil = new THREE.Mesh(new THREE.CircleGeometry(0.008 * es, 10), black); pupil.position.set(0.044 * s, 0.127, 0.1215); pupil.scale.y = iris.scale.y; pupil.userData.noOutline = true; joints.head.add(pupil);
+    const hi = new THREE.Mesh(new THREE.CircleGeometry(0.0065 * es, 8), white); hi.position.set(0.05 * s, 0.136 + 0.004 * EYE[1], 0.1225); hi.userData.noOutline = true; joints.head.add(hi);
+    const lash = box(0.056 * es * EYE[0] / 1.1, 0.008 * EYE[3], 0.008, black); lash.position.set(0.043 * s, 0.13 + 0.028 * es * EYE[1] * (fem ? 1.12 : 1) * 0.92, 0.119); lash.rotation.z = tilt - 0.1 * s; lash.userData.noOutline = true; joints.head.add(lash);
+    if (fem) { const fl = box(0.012, 0.012, 0.006, black); fl.position.set(0.072 * s, lash.position.y + 0.004, 0.115); fl.rotation.z = 0.6 * s; fl.userData.noOutline = true; joints.head.add(fl); }
+    if (F.brows !== 'none') {
+      const BW = { normal: [0.05, 0.008, -0.15, 0], thin: [0.05, 0.005, -0.1, 0.003], thick: [0.056, 0.016, -0.1, 0], angled: [0.054, 0.011, 0.38, -0.004], raised: [0.05, 0.008, -0.35, 0.01] }[F.brows] || [0.05, 0.008, -0.15, 0];
+      const brow = box(BW[0], BW[1], 0.01, ch('hair')); brow.position.set(0.045 * s, 0.175 + BW[3], 0.115); brow.rotation.z = BW[2] * s; brow.userData.noOutline = true; brow.userData.brow = s; joints.head.add(brow);
+    }
   }
-  const mouth = box(0.035, 0.005, 0.01, black); mouth.position.set(0, 0.045, 0.112); mouth.userData.noOutline = true; mouth.userData.mouth = true; joints.head.add(mouth);
+  const mouthMat = black;
+  const MO = { neutral: [0.035, 0.005, 0, 0], smirk: [0.032, 0.005, 0.25, 0.006], grin: [0.05, 0.007, 0, 0], frown: [0.03, 0.005, 0, 0], fang: [0.036, 0.005, 0, 0] }[F.mouth] || [0.035, 0.005, 0, 0];
+  const mouth = box(MO[0], MO[1], 0.01, mouthMat); mouth.position.set(MO[3], 0.045, 0.112); mouth.rotation.z = MO[2]; mouth.userData.noOutline = true; mouth.userData.mouth = true; joints.head.add(mouth);
+  if (F.mouth === 'grin') { const t = box(0.044, 0.008, 0.006, white); t.position.set(0, 0.04, 0.113); t.userData.noOutline = true; joints.head.add(t); }
+  if (F.mouth === 'frown') for (const s of [-1, 1]) { const k = box(0.012, 0.004, 0.008, black); k.position.set(0.018 * s, 0.042, 0.111); k.rotation.z = -0.6 * s; k.userData.noOutline = true; joints.head.add(k); }
+  if (F.mouth === 'fang') { const t = new THREE.Mesh(new THREE.ConeGeometry(0.004, 0.012, 3), white); t.rotation.z = Math.PI; t.position.set(0.01, 0.038, 0.113); t.userData.noOutline = true; joints.head.add(t); }
+  const scarC = '#b8705e', glowM = ch('glow');
+  switch (F.marks) {
+    case 'scar_eye': flat(0.006, 0.09, scarC, 0.045, 0.13, 0.12); break;
+    case 'scar_cheek': flat(0.006, 0.05, scarC, -0.06, 0.08, -0.9); break;
+    case 'scar_x': flat(0.006, 0.05, scarC, 0.055, 0.08, 0.7); flat(0.006, 0.05, scarC, 0.055, 0.08, -0.7); break;
+    case 'tattoo_brow': for (const s of [-1, 1]) for (let i = 0; i < 3; i++) flat(0.022 - i * 0.004, 0.005, '#14101a', 0.045 * s, 0.19 + i * 0.012, -0.25 * s); break;
+    case 'tattoo_cheek': for (const s of [-1, 1]) for (let i = 0; i < 2; i++) flat(0.03, 0.006, ch('cloth_accent'), 0.07 * s, 0.085 + i * 0.014, 0.15 * s); break;
+    case 'tear_lines': for (const s of [-1, 1]) flat(0.005, 0.06, glowM, 0.047 * s, 0.085, 0.05 * s); break;
+    case 'face_paint': for (const s of [-1, 1]) flat(0.02, 0.035, '#c01830', 0.05 * s, 0.09, 0.3 * s); break;
+    case 'bandage': flat(0.04, 0.022, '#f4f0e6', -0.06, 0.085, 0.2); break;
+    case 'freckles': for (const s of [-1, 1]) for (let i = 0; i < 4; i++) flat(0.004, 0.004, '#b07a5a', 0.05 * s + (i % 2) * 0.01 * s, 0.095 - Math.floor(i / 2) * 0.008, 0); break;
+    case 'mole': flat(0.006, 0.006, '#3a2420', 0.03, 0.035, 0); break;
+  }
   // limbs (sleeves use cloth colour)
   for (const s of ['L', 'R']) {
     joints['shoulder.' + s].add(at(ball(0.075 * bw, cp), (s === 'L' ? 1 : -1) * 0.09, 0, 0));
@@ -133,24 +176,28 @@ export function buildCharacter(custom, opts = {}) {
   }
   const parts = { hair: new THREE.Group(), outfit: new THREE.Group(), mask: new THREE.Group(), weapon: new THREE.Group(), acc: new THREE.Group() };
   joints.head.add(parts.hair, parts.mask); joints.weapon.add(parts.weapon); root.add(parts.outfit);
-  buildHair(c.hair, joints, ch, fem);
+  buildHair(c.hair, joints, ch, fem, parts.hair);
   buildOutfit(c.outfit, joints, ch, black, bw, fem);
   buildMask(c.mask, joints, ch, black);
   const weapon = buildWeapon(c.weapon, joints, ch, black);
   for (const a of c.accessories || []) buildAccessory(a, joints, ch, black);
 
-  joints.head.scale.setScalar(1.16); // anime proportions
+  const SH = { head: 1, shoulders: 1, legs: 1, hair: 1, ...(c.shape || {}) };
+  joints.head.scale.setScalar(1.16 * SH.head); // anime proportions
+  parts.hair.scale.setScalar(SH.hair);
+  for (const s of ['L', 'R']) { joints['shoulder.' + s].position.x *= SH.shoulders; joints['shoulder.' + s].scale.setScalar(0.9 + SH.shoulders * 0.1); joints['thigh.' + s].scale.y = SH.legs; }
+  torso.scale.x *= 0.85 + SH.shoulders * 0.15;
   root.scale.setScalar(c.height || 1);
   if (opts.outline !== false) addOutlines(root, 0.016);
   root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  const char = { root, joints, mats, weapon, custom: c, pose: {}, face: 'neutral' };
+  const char = { root, joints, mats, weapon, custom: c, pose: {}, face: 'neutral', hipsBase: 0.95 * SH.legs };
   applyPose(char, POSES.idle);
   return char;
 }
 
 // ---------------- parts ----------------
-function buildHair(id, J, ch, fem) {
-  const h = J.head, hm = ch('hair');
+function buildHair(id, J, ch, fem, grp) {
+  const h = grp || J.head, hm = ch('hair');
   const cap = (sx = 1, sy = 1) => { const m = ball(0.135, hm, 0.98 * sx, 0.9 * sy, 1.04, 12); m.position.set(0, 0.16, -0.01); h.add(m); return m; };
   const spike = (x, y, z, rx, rz, len = 0.14, r = 0.05) => { const m = cone(r, len, hm, 5); m.position.set(x, y, z); m.rotation.set(rx, 0, rz); h.add(m); };
   switch (id) {
@@ -195,6 +242,49 @@ function buildHair(id, J, ch, fem) {
       const tie = ball(0.04, hm); tie.position.set(0, 0.25, -0.11); h.add(tie);
       const tail = cone(0.06, 0.42, hm, 6); tail.position.set(0, 0.07, -0.19); tail.rotation.x = Math.PI - 0.35; tail.userData.sway = true; h.add(tail);
       for (let i = -2; i <= 2; i++) spike(i * 0.035, 0.21, 0.11, 2.3, i * 0.1, 0.08, 0.03);
+      return;
+    }
+    case 'hair_twin_tails': {
+      cap(1.03, 1.0);
+      for (const s of [-1, 1]) { const tie = ball(0.035, hm); tie.position.set(0.12 * s, 0.2, -0.06); h.add(tie);
+        const tail = cone(0.055, 0.55, hm, 6); tail.position.set(0.15 * s, -0.06, -0.1); tail.rotation.set(Math.PI - 0.15, 0, -0.18 * s); tail.userData.sway = true; h.add(tail); }
+      for (let i = -2; i <= 2; i++) spike(i * 0.035, 0.21, 0.11, 2.4, i * 0.1, 0.08, 0.03);
+      return;
+    }
+    case 'hair_undercut': {
+      const m = ball(0.13, hm, 0.75, 0.75, 1.05, 12); m.position.set(0, 0.22, 0.0); h.add(m);
+      for (let i = -2; i <= 2; i++) spike(i * 0.03, 0.26, 0.08, 1.7, i * 0.12, 0.16, 0.04);
+      const sides = ball(0.13, toonMat('#000000', { opacity: 0.25, transparent: true }), 0.99, 0.85, 1.02); sides.position.set(0, 0.15, -0.01); sides.userData.noOutline = true; h.add(sides);
+      return;
+    }
+    case 'hair_messy_mid': {
+      cap(1.06, 1.0);
+      for (let i = 0; i < 12; i++) { const a = -Math.PI * 0.85 + (i / 11) * Math.PI * 1.7; spike(Math.sin(a) * 0.12, 0.06, Math.cos(a) * 0.1 - 0.03, Math.PI - Math.cos(a) * 0.35, Math.sin(a) * 0.35, 0.22, 0.045); }
+      for (let i = -3; i <= 3; i++) spike(i * 0.03, 0.21, 0.11, 2.5, i * 0.15, 0.11, 0.03);
+      return;
+    }
+    case 'hair_hime': {
+      cap(1.04, 1.0);
+      const fr = box(0.2, 0.05, 0.03, hm); fr.position.set(0, 0.2, 0.115); h.add(fr);
+      for (const s of [-1, 1]) { const lock = box(0.04, 0.3, 0.05, hm); lock.position.set(0.12 * s, 0.02, 0.06); h.add(lock); }
+      const back = box(0.27, 0.62, 0.07, hm); back.position.set(0, -0.14, -0.1); back.userData.sway = true; h.add(back);
+      return;
+    }
+    case 'hair_mohawk': {
+      const m = ball(0.13, hm, 0.4, 0.7, 1.05, 10); m.position.set(0, 0.22, 0.0); h.add(m);
+      for (let i = 0; i < 6; i++) spike(0, 0.28 - i * 0.01, 0.08 - i * 0.04, -0.3 - i * 0.2, 0, 0.18, 0.035);
+      return;
+    }
+    case 'hair_long_spikes': {
+      cap(1.04, 1.0);
+      for (let i = 0; i < 9; i++) { const a = -0.9 + (i / 8) * 1.8; spike(Math.sin(a) * 0.1, 0.05, -0.08, Math.PI - 0.3, a * 0.6, 0.42, 0.05); }
+      for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; spike(Math.sin(a) * 0.1, 0.22, Math.cos(a) * 0.08 - 0.02, -Math.cos(a) * 0.9, -Math.sin(a) * 1.0, 0.15, 0.045); }
+      return;
+    }
+    case 'hair_side_part': {
+      cap(1.03, 1.0);
+      const fr = box(0.13, 0.14, 0.03, hm); fr.position.set(0.04, 0.14, 0.12); fr.rotation.z = 0.35; h.add(fr);
+      for (const s of [-1, 1]) { const side = box(0.04, 0.2, 0.06, hm); side.position.set(0.12 * s, 0.06, 0.03); h.add(side); }
       return;
     }
     case 'hair_bun': {
@@ -345,6 +435,15 @@ function buildAccessory(id, J, ch, black) {
     case 'acc_scarf': { const sc = seg(0.08, 0.07, 0.09, toonMat('#e6ecf2'), 10); sc.position.y = 0.1; J.neck.add(sc); const tail = box(0.08, 0.6, 0.01, toonMat('#e6ecf2')); tail.position.set(0.05, -0.2, -0.14); tail.userData.sway = true; J.chest.add(tail); break; }
     case 'acc_badge': { const b = box(0.12, 0.1, 0.01, toonMat('#f4f0e6')); b.position.set(0, 0.05, 0.12); J['upper_arm.L'].add(b); break; }
     case 'acc_pendant': { const c = ch('cloth_accent'); const v = box(0.012, 0.06, 0.008, c), h = box(0.045, 0.012, 0.008, c); v.position.set(0, 0.0, 0.15); h.position.set(0, 0.01, 0.15); J.chest.add(v, h); break; }
+    case 'acc_headband': { const b = seg(0.035, 0.142, 0.142, ch('cloth_accent'), 16); b.position.y = 0.2; J.head.add(b); const t = box(0.03, 0.2, 0.008, ch('cloth_accent')); t.position.set(0.02, 0.1, -0.14); t.rotation.z = 0.3; t.userData.sway = true; J.head.add(t); break; }
+    case 'acc_eyepatch': { const p = ball(0.03, black, 1.1, 1, 0.4); p.position.set(-0.045, 0.13, 0.12); J.head.add(p); const st = seg(0.012, 0.14, 0.14, black, 16); st.rotation.z = 0.35; st.position.y = 0.15; J.head.add(st); break; }
+    case 'acc_wraps': { for (const s of ['L', 'R']) for (let i = 0; i < 4; i++) { const w = seg(0.03, 0.048, 0.046, toonMat('#f0ece0'), 8); w.position.y = -0.04 - i * 0.05; w.rotation.z = 0.12; J['forearm.' + s].add(w); } break; }
+    case 'acc_earrings': { for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 10), ch('metal')); e.position.set(0.11 * s, 0.06, 0.0); J.head.add(e); } break; }
+    case 'acc_shoulder': { const g = ball(0.1, ch('metal'), 1.1, 0.6, 1.0); g.position.set(0.12, 0.05, 0); J['shoulder.L'].add(g); break; }
+    case 'acc_hairpins': { for (let i = 0; i < 2; i++) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.016, 6), ch('glow')); p.position.set(0.1, 0.2 - i * 0.03, 0.08); p.rotation.y = 0.9; J.head.add(p); } break; }
+    case 'acc_choker': { const c = seg(0.025, 0.058, 0.058, black, 12); c.position.y = 0.05; J.neck.add(c); break; }
+    case 'acc_gloves': { for (const s of ['L', 'R']) { const g = ball(0.05, black, 0.95, 1.0, 0.85); g.position.y = -0.03; J['hand.' + s].add(g); } break; }
+    case 'acc_cape': { const c = seg(0.55, 0.2, 0.3, ch('cloth_accent'), 12, true); c.scale.z = 0.7; c.position.set(0, 0.22, -0.04); c.material = c.material.clone(); c.material.side = THREE.DoubleSide; c.userData.sway = true; J.chest.add(c); break; }
     case 'acc_hole': { const hole = new THREE.Mesh(new THREE.CircleGeometry(0.045, 14), black); hole.position.set(0, 0.04, 0.155); hole.userData.noOutline = true; J.spine.add(hole); break; }
   }
 }
@@ -393,7 +492,7 @@ function v3(a) { return a || [0, 0, 0]; }
 export function applyPose(char, pose) {
   const J = char.joints;
   const set = (j, x, y, z) => j.rotation.set(D(x), D(y), D(z), 'YXZ');
-  J.hips.position.y = 0.95 + (pose.hipsY || 0);
+  J.hips.position.y = (char.hipsBase || 0.95) + (pose.hipsY || 0);
   const hr = v3(pose.hipsRot); set(J.hips, hr[0], hr[1], hr[2]);
   const sp = v3(pose.spine); set(J.spine, sp[0], sp[1], sp[2]);
   const chs = v3(pose.chest); set(J.chest, chs[0], chs[1], chs[2]);

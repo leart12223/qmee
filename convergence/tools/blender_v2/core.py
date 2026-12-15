@@ -303,48 +303,69 @@ def select_only(obj):
     bpy.context.view_layer.objects.active = obj
 
 
-def sdf_mesh(name, scene, voxel, target_faces, method="quadriflow", lo=None, hi=None,
-             subdiv=1, smooth_normals=True, project=True):
-    """SDF -> marching cubes -> remesh (quadriflow quads or decimate) -> optional simple
-    subdivision -> projection back onto the exact surface -> analytic normals."""
-    V, F = S.marching_cubes(scene, voxel, lo, hi)
-    obj = mesh_from_arrays(name, V, F)
-    select_only(obj)
-    if method == "quadriflow":
-        # voxel remesh makes the MC surface strictly manifold (QuadriFlow requirement); the
-        # coarse result only guides the quad layout, detail comes back with the projection
-        area = sum(p.area for p in obj.data.polygons)
-        vs = max(voxel, math.sqrt(area / 60000.0))
-        m = obj.modifiers.new("r", "REMESH")
-        m.mode = "VOXEL"
-        m.voxel_size = vs
-        apply_modifiers(obj)
-        select_only(obj)
-        tf = target_faces // (4 ** subdiv)
-        ok = False
-        try:
-            r = bpy.ops.object.quadriflow_remesh(target_faces=int(tf), use_preserve_sharp=False,
+def _quadriflow_guide(name, scene, voxel, target, lo, hi):
+    """Coarse manifold guide mesh -> QuadriFlow. Returns object or None."""
+    for gv in (0.004, 0.005, 0.006, 0.008, 0.003):
+        g = max(voxel, gv)
+        V, F = S.marching_cubes(scene, g, lo, hi)
+        for rv in (g, g * 1.5, g * 2.0):
+            obj = mesh_from_arrays(name, V, F)
+            _fix_normals(obj)
+            m = obj.modifiers.new("r", "REMESH")
+            m.mode = "VOXEL"
+            m.voxel_size = rv
+            apply_modifiers(obj)
+            n0 = len(obj.data.polygons)
+            select_only(obj)
+            try:
+                bpy.ops.object.quadriflow_remesh(target_faces=int(target), use_preserve_sharp=False,
                                                  use_preserve_boundary=False, use_mesh_symmetry=False,
                                                  smooth_normals=False, mode="FACES", seed=3)
-            ok = "FINISHED" in r and len(obj.data.polygons) > 0
-        except RuntimeError as e:
-            print("quadriflow failed", e)
-        if not ok:
-            method = "decimate"
-            V, F = S.marching_cubes(scene, voxel, lo, hi)
+            except RuntimeError:
+                pass
+            n1 = len(obj.data.polygons)
+            if 0 < n1 < n0 * 0.5:
+                return obj
             bpy.data.objects.remove(obj)
-            obj = mesh_from_arrays(name, V, F)
+    return None
+
+
+def sdf_mesh(name, scene, voxel, target_faces, method="decimate", lo=None, hi=None,
+             subdiv=1, smooth_normals=True, project=True, protect=None, relax=3):
+    """SDF -> marching cubes -> remesh (QuadriFlow quads, or collapse-decimate) -> optional
+    Catmull-Clark subdivision -> projection back onto the exact SDF surface -> analytic
+    normals (custom split normals from the SDF gradient)."""
+    obj = None
+    if method == "quadriflow":
+        obj = _quadriflow_guide(name, scene, voxel, target_faces // (4 ** subdiv), lo, hi)
+        if obj is None:
+            print("[kit] quadriflow failed for", name, "- falling back to decimate")
+            method = "decimate"
         elif subdiv:
             m = obj.modifiers.new("sub", "SUBSURF")
             m.levels = subdiv
             m.subdivision_type = "CATMULL_CLARK"
-            m.use_limit_surface = True
             apply_modifiers(obj)
     if method == "decimate":
+        V, F = S.marching_cubes(scene, voxel, lo, hi)
+        obj = mesh_from_arrays(name, V, F)
+        _fix_normals(obj)
         m = obj.modifiers.new("d", "DECIMATE")
         m.ratio = min(1.0, (2 * target_faces) / max(1, len(obj.data.polygons)))
         m.use_collapse_triangulate = True
+        if protect is not None:
+            # denser triangles where protect(V) is high (joints, face) for clean deformation
+            g = obj.vertex_groups.new(name="_protect")
+            w = np.clip(protect(V), 0, 1)
+            for i in np.nonzero(w > 0.01)[0]:
+                g.add([int(i)], float(w[i]), "REPLACE")
+            m.vertex_group = "_protect"
+            m.vertex_group_factor = 4.0
         apply_modifiers(obj)
+        for g in list(obj.vertex_groups):
+            obj.vertex_groups.remove(g)
+        if relax:
+            relax_project(obj, scene, relax)
     if project:
         V, _ = mesh_arrays(obj)
         V = S.project(scene, V)
@@ -354,6 +375,37 @@ def sdf_mesh(name, scene, voxel, target_faces, method="quadriflow", lo=None, hi=
     if smooth_normals:
         sdf_normals(obj, scene)
     return obj
+
+
+def relax_project(obj, scene, iters=3, alpha=0.5):
+    """Tangential Laplacian relaxation + projection onto the SDF: evens out triangle sizes
+    and shapes without changing the surface."""
+    V, F = mesh_arrays(obj)
+    E = np.zeros(len(obj.data.edges) * 2, dtype=np.int64)
+    obj.data.edges.foreach_get("vertices", E)
+    E = E.reshape(-1, 2)
+    n = len(V)
+    deg = np.bincount(E.ravel(), minlength=n).astype(np.float64)
+    for _ in range(iters):
+        acc = np.zeros_like(V)
+        np.add.at(acc, E[:, 0], V[E[:, 1]])
+        np.add.at(acc, E[:, 1], V[E[:, 0]])
+        avg = acc / np.maximum(deg, 1)[:, None]
+        Nn = scene.grad(V)
+        dvec = avg - V
+        dvec -= (dvec * Nn).sum(1, keepdims=True) * Nn   # tangential only
+        V = V + alpha * dvec
+        V = S.project(scene, V, iters=3)
+    set_verts(obj, V)
+
+
+def _fix_normals(obj):
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
 
 
 def sdf_normals(obj, scene, blend=None):
