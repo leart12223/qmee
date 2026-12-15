@@ -1,0 +1,1385 @@
+{
+ "version": 1,
+ "races": {
+  "soul_reaper": {
+   "name": "Soul Reaper",
+   "kanji": "死神",
+   "resource": "Reiatsu",
+   "movement": {
+    "id": "shunpo",
+    "name": "Shunpo",
+    "description": "Flash Step"
+   },
+   "description": "Guardians of the afterlife who fight with a Zanpakutō.",
+   "lore": "",
+   "skillTrees": [
+    {
+     "id": "zanjutsu",
+     "name": "Zanjutsu",
+     "kanji": "斬術",
+     "description": "",
+     "abilityIds": [
+      "getsuga_tensho"
+     ]
+    },
+    {
+     "id": "kido",
+     "name": "Kidō",
+     "kanji": "鬼道",
+     "description": "",
+     "abilityIds": [
+      "hado_4_byakurai",
+      "hado_31_shakkaho",
+      "hado_33_sokatsui",
+      "hado_63_raikoho",
+      "bakudo_4_hainawa",
+      "bakudo_61_rikujokoro",
+      "bakudo_81_danku",
+      "kaido"
+     ]
+    },
+    {
+     "id": "hoho",
+     "name": "Hohō",
+     "kanji": "歩法",
+     "description": "",
+     "abilityIds": [
+      "senka"
+     ]
+    },
+    {
+     "id": "hakuda",
+     "name": "Hakuda",
+     "kanji": "白打",
+     "description": "",
+     "abilityIds": [
+      "shunko"
+     ]
+    }
+   ],
+   "releases": [
+    {
+     "id": "shikai",
+     "name": "Shikai",
+     "kanji": "始解",
+     "unlockLevel": 1,
+     "description": ""
+    },
+    {
+     "id": "bankai",
+     "name": "Bankai",
+     "kanji": "卍解",
+     "unlockLevel": 1,
+     "description": ""
+    }
+   ]
+  },
+  "quincy": {
+   "name": "Quincy",
+   "kanji": "滅却師",
+   "resource": "Reishi",
+   "movement": {
+    "id": "hirenkyaku",
+    "name": "Hirenkyaku",
+    "description": "Flying Screen Step"
+   },
+   "description": "Human spiritualists who gather reishi into weapons.",
+   "lore": "",
+   "skillTrees": [
+    {
+     "id": "archery",
+     "name": "Heilig Pfeil",
+     "kanji": "神聖滅矢",
+     "description": "",
+     "abilityIds": [
+      "heilig_pfeil",
+      "licht_regen"
+     ]
+    },
+    {
+     "id": "blut",
+     "name": "Blut",
+     "kanji": "血装",
+     "description": "",
+     "abilityIds": [
+      "blut_vene",
+      "blut_arterie"
+     ]
+    },
+    {
+     "id": "seele",
+     "name": "Seele Schneider",
+     "kanji": "魂を切り裂くもの",
+     "description": "",
+     "abilityIds": [
+      "seele_schneider"
+     ]
+    },
+    {
+     "id": "ginto",
+     "name": "Gintō",
+     "kanji": "銀筒",
+     "description": "",
+     "abilityIds": [
+      "ginto_gritz",
+      "ginto_heizen",
+      "sprenger"
+     ]
+    },
+    {
+     "id": "sanrei",
+     "name": "Sanrei",
+     "kanji": "散霊",
+     "description": "",
+     "abilityIds": [
+      "sklaverei"
+     ]
+    }
+   ],
+   "releases": [
+    {
+     "id": "letzt_stil",
+     "name": "Letzt Stil",
+     "kanji": "最終形態",
+     "unlockLevel": 1,
+     "description": ""
+    },
+    {
+     "id": "vollstandig",
+     "name": "Vollständig",
+     "kanji": "完聖体",
+     "unlockLevel": 1,
+     "description": ""
+    }
+   ]
+  },
+  "hollow": {
+   "name": "Hollow / Arrancar",
+   "kanji": "虚",
+   "resource": "Hunger",
+   "movement": {
+    "id": "sonido",
+    "name": "Sonído",
+    "description": "Sound Ceremony"
+   },
+   "description": "Fallen souls who devour others; Arrancar tore off their masks.",
+   "lore": "",
+   "skillTrees": [
+    {
+     "id": "predator",
+     "name": "Predator",
+     "kanji": "捕食",
+     "description": "",
+     "abilityIds": [
+      "regeneration",
+      "devour",
+      "desgarron"
+     ]
+    },
+    {
+     "id": "cero",
+     "name": "Cero",
+     "kanji": "虚閃",
+     "description": "",
+     "abilityIds": [
+      "cero",
+      "bala",
+      "gran_rey_cero",
+      "cero_oscuras",
+      "cero_metralleta"
+     ]
+    },
+    {
+     "id": "hierro",
+     "name": "Hierro",
+     "kanji": "鋼皮",
+     "description": "",
+     "abilityIds": [
+      "hierro",
+      "pesquisa"
+     ]
+    },
+    {
+     "id": "sonido",
+     "name": "Sonído",
+     "kanji": "響転",
+     "description": "",
+     "abilityIds": [
+      "garganta"
+     ]
+    }
+   ],
+   "releases": [
+    {
+     "id": "resurreccion",
+     "name": "Resurrección",
+     "kanji": "帰刃",
+     "unlockLevel": 1,
+     "description": ""
+    },
+    {
+     "id": "segunda_etapa",
+     "name": "Segunda Etapa",
+     "kanji": "刀剣解放第二階層",
+     "unlockLevel": 1,
+     "description": ""
+    }
+   ]
+  }
+ },
+ "abilities": [
+  {
+   "id": "hado_4_byakurai",
+   "name": "Hadō #4: Byakurai",
+   "kanji": "白雷",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 4,
+   "description": "A bolt of white lightning from the fingertip.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 1,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 10
+   },
+   "cooldown": 2,
+   "gameplay": {
+    "type": "beam",
+    "damage": 70,
+    "speed": 90,
+    "range": 30,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "lightning",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#cfe8ff",
+    "color2": "#ffffff",
+    "shape": "bolt"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "hado_31_shakkaho",
+   "name": "Hadō #31: Shakkahō",
+   "kanji": "赤火砲",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 31,
+   "description": "A ball of red fire that explodes on impact.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 3,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 18
+   },
+   "cooldown": 3,
+   "gameplay": {
+    "type": "projectile",
+    "damage": 120,
+    "speed": 28,
+    "range": 35,
+    "radius": 2.5,
+    "duration": null,
+    "hits": 1,
+    "element": "fire",
+    "status": "burn",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff4a2a",
+    "color2": "#ffffff",
+    "shape": "orb"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "hado_33_sokatsui",
+   "name": "Hadō #33: Sōkatsui",
+   "kanji": "蒼火墜",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 33,
+   "description": "A blast of blue fire.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 6,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 25
+   },
+   "cooldown": 5,
+   "gameplay": {
+    "type": "beam",
+    "damage": 190,
+    "speed": 60,
+    "range": 28,
+    "radius": 2,
+    "duration": null,
+    "hits": 1,
+    "element": "fire",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#4aa8ff",
+    "color2": "#ffffff",
+    "shape": "beam"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "hado_63_raikoho",
+   "name": "Hadō #63: Raikōhō",
+   "kanji": "雷吼炮",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 63,
+   "description": "A roaring cannon of yellow lightning.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 20,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 40
+   },
+   "cooldown": 9,
+   "gameplay": {
+    "type": "beam",
+    "damage": 320,
+    "speed": 70,
+    "range": 40,
+    "radius": 3,
+    "duration": null,
+    "hits": 1,
+    "element": "lightning",
+    "status": "stun",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ffe14a",
+    "color2": "#ffffff",
+    "shape": "beam"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "bakudo_4_hainawa",
+   "name": "Bakudō #4: Hainawa",
+   "kanji": "這縄",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 4,
+   "description": "A rope of energy that binds the target.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 2,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 10
+   },
+   "cooldown": 6,
+   "gameplay": {
+    "type": "bind",
+    "damage": 0,
+    "speed": 40,
+    "range": 20,
+    "radius": null,
+    "duration": 2,
+    "hits": 1,
+    "element": "spirit",
+    "status": "bind",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ffd36a",
+    "color2": "#ffffff",
+    "shape": "chains"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "bakudo_61_rikujokoro",
+   "name": "Bakudō #61: Rikujōkōrō",
+   "kanji": "六杖光牢",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 61,
+   "description": "Six beams of light pin the target in place.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 15,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 30
+   },
+   "cooldown": 12,
+   "gameplay": {
+    "type": "bind",
+    "damage": 0,
+    "speed": null,
+    "range": 25,
+    "radius": null,
+    "duration": 4,
+    "hits": 1,
+    "element": "spirit",
+    "status": "bind",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#fff3b0",
+    "color2": "#ffffff",
+    "shape": "pillar"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "bakudo_81_danku",
+   "name": "Bakudō #81: Dankū",
+   "kanji": "断空",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": 81,
+   "description": "A wall that stops attacks up to Hadō #89.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 30,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 35
+   },
+   "cooldown": 15,
+   "gameplay": {
+    "type": "barrier",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": 3,
+    "duration": 4,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#bfe6ff",
+    "color2": "#ffffff",
+    "shape": "dome"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "getsuga_tensho",
+   "name": "Getsuga Tenshō",
+   "kanji": "月牙天衝",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "zanjutsu",
+   "category": "zanjutsu",
+   "number": null,
+   "description": "A crescent wave of spiritual pressure from the blade.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 10,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 30
+   },
+   "cooldown": 4,
+   "gameplay": {
+    "type": "projectile",
+    "damage": 260,
+    "speed": 34,
+    "range": 40,
+    "radius": 3,
+    "duration": null,
+    "hits": 3,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#7fd0ff",
+    "color2": "#ffffff",
+    "shape": "crescent"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "senka",
+   "name": "Senka",
+   "kanji": "閃花",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "hoho",
+   "category": "hoho",
+   "number": null,
+   "description": "Flash behind the target and strike the Saketsu and Hakusui.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 12,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 15
+   },
+   "cooldown": 6,
+   "gameplay": {
+    "type": "movement",
+    "damage": 140,
+    "speed": null,
+    "range": 8,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ffffff",
+    "color2": "#ffffff",
+    "shape": "slash"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "shunko",
+   "name": "Shunkō",
+   "kanji": "瞬閧",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "hakuda",
+   "category": "hakuda",
+   "number": null,
+   "description": "Wrap the back and shoulders in compressed kidō, boosting strikes.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 35,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 40
+   },
+   "cooldown": 20,
+   "gameplay": {
+    "type": "buff",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 8,
+    "hits": 1,
+    "element": "lightning",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#dfe9ff",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "kaido",
+   "name": "Kaidō",
+   "kanji": "回道",
+   "translation": "",
+   "race": "soul_reaper",
+   "tree": "kido",
+   "category": "kido",
+   "number": null,
+   "description": "Healing kidō restores health over time.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 5,
+   "cost": {
+    "resource": "reiatsu",
+    "amount": 25
+   },
+   "cooldown": 10,
+   "gameplay": {
+    "type": "heal",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 3,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#7fff9a",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "heilig_pfeil",
+   "name": "Heilig Pfeil",
+   "kanji": "神聖滅矢",
+   "translation": "",
+   "race": "quincy",
+   "tree": "archery",
+   "category": "archery",
+   "number": null,
+   "description": "A holy arrow of gathered reishi.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 1,
+   "cost": {
+    "resource": "reishi",
+    "amount": 6
+   },
+   "cooldown": 0.6,
+   "gameplay": {
+    "type": "projectile",
+    "damage": 60,
+    "speed": 70,
+    "range": 45,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#8fe3ff",
+    "color2": "#ffffff",
+    "shape": "arrows"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "licht_regen",
+   "name": "Licht Regen",
+   "kanji": "光の雨",
+   "translation": "",
+   "race": "quincy",
+   "tree": "archery",
+   "category": "archery",
+   "number": null,
+   "description": "A rain of a thousand arrows over an area.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 12,
+   "cost": {
+    "resource": "reishi",
+    "amount": 35
+   },
+   "cooldown": 10,
+   "gameplay": {
+    "type": "aoe",
+    "damage": 380,
+    "speed": null,
+    "range": 30,
+    "radius": 7,
+    "duration": null,
+    "hits": 12,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#a9ecff",
+    "color2": "#ffffff",
+    "shape": "arrows"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "blut_vene",
+   "name": "Blut Vene",
+   "kanji": "静血装",
+   "translation": "",
+   "race": "quincy",
+   "tree": "blut",
+   "category": "blut",
+   "number": null,
+   "description": "Reishi flows through the veins, hardening defence.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 6,
+   "cost": {
+    "resource": "reishi",
+    "amount": 20
+   },
+   "cooldown": 14,
+   "gameplay": {
+    "type": "buff",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 8,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#6ab7ff",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "blut_arterie",
+   "name": "Blut Arterie",
+   "kanji": "動血装",
+   "translation": "",
+   "race": "quincy",
+   "tree": "blut",
+   "category": "blut",
+   "number": null,
+   "description": "Reishi flows through the arteries, raising attack power.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 10,
+   "cost": {
+    "resource": "reishi",
+    "amount": 20
+   },
+   "cooldown": 14,
+   "gameplay": {
+    "type": "buff",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 8,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff5a5a",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "seele_schneider",
+   "name": "Seele Schneider",
+   "kanji": "",
+   "translation": "",
+   "race": "quincy",
+   "tree": "seele",
+   "category": "seele",
+   "number": null,
+   "description": "A vibrating reishi blade that saws through spirit particles.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 4,
+   "cost": {
+    "resource": "reishi",
+    "amount": 8
+   },
+   "cooldown": 1,
+   "gameplay": {
+    "type": "melee",
+    "damage": 110,
+    "speed": null,
+    "range": 3,
+    "radius": null,
+    "duration": null,
+    "hits": 2,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#9ff0ff",
+    "color2": "#ffffff",
+    "shape": "slash"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "ginto_gritz",
+   "name": "Gintō: Gritz",
+   "kanji": "",
+   "translation": "",
+   "race": "quincy",
+   "tree": "ginto",
+   "category": "ginto",
+   "number": null,
+   "description": "Pours silver liquid that forms a binding cross.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 8,
+   "cost": {
+    "resource": "reishi",
+    "amount": 20
+   },
+   "cooldown": 10,
+   "gameplay": {
+    "type": "bind",
+    "damage": 30,
+    "speed": null,
+    "range": 20,
+    "radius": null,
+    "duration": 3,
+    "hits": 1,
+    "element": "spirit",
+    "status": "bind",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#bfe9ff",
+    "color2": "#ffffff",
+    "shape": "ring"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "ginto_heizen",
+   "name": "Gintō: Heizen",
+   "kanji": "",
+   "translation": "",
+   "race": "quincy",
+   "tree": "ginto",
+   "category": "ginto",
+   "number": null,
+   "description": "A pillar of light that purifies everything inside.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 18,
+   "cost": {
+    "resource": "reishi",
+    "amount": 35
+   },
+   "cooldown": 12,
+   "gameplay": {
+    "type": "aoe",
+    "damage": 300,
+    "speed": null,
+    "range": 20,
+    "radius": 4,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#e6faff",
+    "color2": "#ffffff",
+    "shape": "pillar"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "sprenger",
+   "name": "Sprenger",
+   "kanji": "",
+   "translation": "",
+   "race": "quincy",
+   "tree": "ginto",
+   "category": "ginto",
+   "number": null,
+   "description": "A pentagram of Seele Schneider detonates.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 30,
+   "cost": {
+    "resource": "reishi",
+    "amount": 50
+   },
+   "cooldown": 18,
+   "gameplay": {
+    "type": "aoe",
+    "damage": 520,
+    "speed": null,
+    "range": 10,
+    "radius": 7,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ffffff",
+    "color2": "#ffffff",
+    "shape": "pillar"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "sklaverei",
+   "name": "Sklaverei",
+   "kanji": "",
+   "translation": "",
+   "race": "quincy",
+   "tree": "sanrei",
+   "category": "sanrei",
+   "number": null,
+   "description": "Enslave the reishi around you, draining nearby enemies.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 40,
+   "cost": {
+    "resource": "reishi",
+    "amount": 30
+   },
+   "cooldown": 14,
+   "gameplay": {
+    "type": "debuff",
+    "damage": 90,
+    "speed": null,
+    "range": null,
+    "radius": 8,
+    "duration": 4,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#cdeeff",
+    "color2": "#ffffff",
+    "shape": "mist"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "cero",
+   "name": "Cero",
+   "kanji": "虚閃",
+   "translation": "",
+   "race": "hollow",
+   "tree": "cero",
+   "category": "cero",
+   "number": null,
+   "description": "A hollow flash of concentrated spiritual energy.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 1,
+   "cost": {
+    "resource": "hunger",
+    "amount": 20
+   },
+   "cooldown": 3,
+   "gameplay": {
+    "type": "beam",
+    "damage": 180,
+    "speed": 80,
+    "range": 40,
+    "radius": 1.5,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff2a4a",
+    "color2": "#ffffff",
+    "shape": "beam"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "bala",
+   "name": "Bala",
+   "kanji": "虚弾",
+   "translation": "",
+   "race": "hollow",
+   "tree": "cero",
+   "category": "cero",
+   "number": null,
+   "description": "A fast bullet of hardened reiatsu.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 1,
+   "cost": {
+    "resource": "hunger",
+    "amount": 4
+   },
+   "cooldown": 0.4,
+   "gameplay": {
+    "type": "projectile",
+    "damage": 45,
+    "speed": 55,
+    "range": 30,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff6a7a",
+    "color2": "#ffffff",
+    "shape": "orb"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "gran_rey_cero",
+   "name": "Gran Rey Cero",
+   "kanji": "王虚の閃光",
+   "translation": "",
+   "race": "hollow",
+   "tree": "cero",
+   "category": "cero",
+   "number": null,
+   "description": "A Cero mixed with the Arrancar's own blood.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 25,
+   "cost": {
+    "resource": "hunger",
+    "amount": 55
+   },
+   "cooldown": 14,
+   "gameplay": {
+    "type": "beam",
+    "damage": 600,
+    "speed": 90,
+    "range": 55,
+    "radius": 3.5,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff3a8a",
+    "color2": "#ffffff",
+    "shape": "beam"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "cero_oscuras",
+   "name": "Cero Oscuras",
+   "kanji": "黒虚閃",
+   "translation": "",
+   "race": "hollow",
+   "tree": "cero",
+   "category": "cero",
+   "number": null,
+   "description": "A black Cero only the top Espada can fire.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 45,
+   "cost": {
+    "resource": "hunger",
+    "amount": 70
+   },
+   "cooldown": 18,
+   "gameplay": {
+    "type": "beam",
+    "damage": 800,
+    "speed": 90,
+    "range": 60,
+    "radius": 4,
+    "duration": null,
+    "hits": 1,
+    "element": "dark",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#2a1a3a",
+    "color2": "#60ff9a",
+    "shape": "beam"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "cero_metralleta",
+   "name": "Cero Metralleta",
+   "kanji": "",
+   "translation": "",
+   "race": "hollow",
+   "tree": "cero",
+   "category": "cero",
+   "number": null,
+   "description": "A machine-gun barrage of small Ceros.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 30,
+   "cost": {
+    "resource": "hunger",
+    "amount": 30
+   },
+   "cooldown": 9,
+   "gameplay": {
+    "type": "projectile",
+    "damage": 60,
+    "speed": 60,
+    "range": 40,
+    "radius": null,
+    "duration": null,
+    "hits": 10,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff2a4a",
+    "color2": "#ffffff",
+    "shape": "orb"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "hierro",
+   "name": "Hierro",
+   "kanji": "鋼皮",
+   "translation": "",
+   "race": "hollow",
+   "tree": "hierro",
+   "category": "hierro",
+   "number": null,
+   "description": "Steel skin: reduces incoming damage.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 3,
+   "cost": {
+    "resource": "hunger",
+    "amount": 10
+   },
+   "cooldown": 12,
+   "gameplay": {
+    "type": "buff",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 8,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#e8e2d0",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "pesquisa",
+   "name": "Pesquisa",
+   "kanji": "",
+   "translation": "",
+   "race": "hollow",
+   "tree": "hierro",
+   "category": "hierro",
+   "number": null,
+   "description": "A sonar that marks every enemy nearby.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 5,
+   "cost": {
+    "resource": "hunger",
+    "amount": 5
+   },
+   "cooldown": 10,
+   "gameplay": {
+    "type": "debuff",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": 30,
+    "duration": 6,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#9affd0",
+    "color2": "#ffffff",
+    "shape": "ring"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "regeneration",
+   "name": "High-Speed Regeneration",
+   "kanji": "超速再生",
+   "translation": "",
+   "race": "hollow",
+   "tree": "predator",
+   "category": "predator",
+   "number": null,
+   "description": "Rapidly regrow lost flesh.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 8,
+   "cost": {
+    "resource": "hunger",
+    "amount": 30
+   },
+   "cooldown": 15,
+   "gameplay": {
+    "type": "heal",
+    "damage": 0,
+    "speed": null,
+    "range": null,
+    "radius": null,
+    "duration": 2,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#9aff9a",
+    "color2": "#ffffff",
+    "shape": "aura"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "devour",
+   "name": "Devour",
+   "kanji": "",
+   "translation": "",
+   "race": "hollow",
+   "tree": "predator",
+   "category": "predator",
+   "number": null,
+   "description": "Bite and consume a weakened foe to restore Hunger and health.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 2,
+   "cost": {
+    "resource": "hunger",
+    "amount": 0
+   },
+   "cooldown": 8,
+   "gameplay": {
+    "type": "melee",
+    "damage": 200,
+    "speed": null,
+    "range": 3,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#ff2a2a",
+    "color2": "#ffffff",
+    "shape": "spikes"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "desgarron",
+   "name": "Desgarrón",
+   "kanji": "",
+   "translation": "",
+   "race": "hollow",
+   "tree": "predator",
+   "category": "predator",
+   "number": null,
+   "description": "Five claws of blue reiatsu tear through enemies.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 30,
+   "cost": {
+    "resource": "hunger",
+    "amount": 35
+   },
+   "cooldown": 10,
+   "gameplay": {
+    "type": "melee",
+    "damage": 340,
+    "speed": null,
+    "range": 10,
+    "radius": null,
+    "duration": null,
+    "hits": 5,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#4adfff",
+    "color2": "#ffffff",
+    "shape": "slash"
+   },
+   "source": "manga"
+  },
+  {
+   "id": "garganta",
+   "name": "Garganta",
+   "kanji": "",
+   "translation": "",
+   "race": "hollow",
+   "tree": "sonido",
+   "category": "sonido",
+   "number": null,
+   "description": "Tear open a path between worlds.",
+   "lore": "",
+   "incantation": null,
+   "unlockLevel": 10,
+   "cost": {
+    "resource": "hunger",
+    "amount": 20
+   },
+   "cooldown": 30,
+   "gameplay": {
+    "type": "movement",
+    "damage": 0,
+    "speed": null,
+    "range": 0,
+    "radius": null,
+    "duration": null,
+    "hits": 1,
+    "element": "spirit",
+    "status": "none",
+    "castTime": 0.3
+   },
+   "vfx": {
+    "color": "#000000",
+    "color2": "#ffffff",
+    "shape": "ring"
+   },
+   "source": "manga"
+  }
+ ],
+ "hollowEvolution": [],
+ "espada": [],
+ "sternritter": [],
+ "gotei13": [],
+ "zanpakutoArchetypes": [],
+ "customization": {}
+}
