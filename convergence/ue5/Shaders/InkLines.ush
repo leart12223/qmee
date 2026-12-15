@@ -1,0 +1,61 @@
+// Post-process ink lines: Sobel on scene depth, world normals and custom stencil.
+// Post-process material (Blendable Location: Before Tonemapping), Custom node, CMOT Float3:
+//   Include: /Convergence/InkLines.ush
+//   Code:    return ConvergenceInk(Parameters, UV, InkColor, DepthScale, NormalScale, Thickness);
+// Requires r.CustomDepth=3 (custom depth + stencil) for stencil outlines; characters write
+// stencil values per-character so overlapping characters still get a separating line.
+#ifndef CONVERGENCE_INK_LINES_USH
+#define CONVERGENCE_INK_LINES_USH
+
+#define INK_SCENE_TEXTURE_DEPTH 1    // PPI_SceneDepth
+#define INK_SCENE_TEXTURE_NORMAL 8   // PPI_WorldNormal
+#define INK_SCENE_TEXTURE_STENCIL 25 // PPI_CustomStencil
+
+float InkSampleDepth(FMaterialPixelParameters Parameters, float2 UV)
+{
+	return SceneTextureLookup(UV, INK_SCENE_TEXTURE_DEPTH, false).r;
+}
+
+float3 InkSampleNormal(FMaterialPixelParameters Parameters, float2 UV)
+{
+	return SceneTextureLookup(UV, INK_SCENE_TEXTURE_NORMAL, false).rgb;
+}
+
+float InkSampleStencil(FMaterialPixelParameters Parameters, float2 UV)
+{
+	return SceneTextureLookup(UV, INK_SCENE_TEXTURE_STENCIL, false).r;
+}
+
+// Kernel order: 0 1 2 / 3 4 5 / 6 7 8
+static const float InkKx[9] = { -1, 0, 1, -2, 0, 2, -1, 0, 1 };
+static const float InkKy[9] = { -1, -2, -1, 0, 0, 0, 1, 2, 1 };
+
+float3 ConvergenceInk(FMaterialPixelParameters Parameters, float2 UV, float3 InkColor,
+	float DepthScale, float NormalScale, float Thickness)
+{
+	float2 Texel = View.BufferSizeAndInvSize.zw * Thickness;
+	float CentreDepth = InkSampleDepth(Parameters, UV);
+
+	float Gdx = 0, Gdy = 0, Gsx = 0, Gsy = 0;
+	float3 Gnx = 0, Gny = 0;
+	[unroll] for (int i = 0; i < 9; ++i)
+	{
+		float2 Off = float2((i % 3) - 1, (i / 3) - 1) * Texel;
+		float2 S = UV + Off;
+		// Depth normalised by centre depth so distant geometry isn't over-inked.
+		float D = InkSampleDepth(Parameters, S) / max(CentreDepth, 1.0);
+		float3 N = InkSampleNormal(Parameters, S);
+		float St = InkSampleStencil(Parameters, S);
+		Gdx += D * InkKx[i]; Gdy += D * InkKy[i];
+		Gnx += N * InkKx[i]; Gny += N * InkKy[i];
+		Gsx += St * InkKx[i]; Gsy += St * InkKy[i];
+	}
+	float EdgeDepth = saturate(sqrt(Gdx * Gdx + Gdy * Gdy) * DepthScale);
+	float EdgeNormal = saturate(sqrt(dot(Gnx, Gnx) + dot(Gny, Gny)) * NormalScale);
+	float EdgeStencil = saturate(sqrt(Gsx * Gsx + Gsy * Gsy));
+	float Edge = max(max(step(0.5, EdgeDepth), step(0.5, EdgeNormal)), step(0.5, EdgeStencil));
+
+	float3 Scene = SceneTextureLookup(UV, 14 /* PPI_PostProcessInput0 */, false).rgb;
+	return lerp(Scene, InkColor, Edge);
+}
+#endif

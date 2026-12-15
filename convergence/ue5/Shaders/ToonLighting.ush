@@ -1,0 +1,94 @@
+// Convergence toon lighting — for a Material "Custom" node.
+// Usage (Custom node, Output Type CMOT Float3):
+//   Include File Paths: /Convergence/ToonLighting.ush
+//   Code: return ConvergenceToon(N, L, V, LightColor, Albedo, ShadowTint, ILM, bThreeTone,
+//                                FaceSDF, FaceForward, FaceRight, bIsFace, RimColor);
+// Inputs:
+//   N, L, V      : world normal, direction TO light, direction TO camera (normalised)
+//   ILM          : RGBA ILM texture sample. R = specular mask, G = shadow bias (0.5 = neutral),
+//                  B = specular size, A = inner line (multiplied in).
+//   FaceSDF      : SDF face-shadow texture sample (threshold map, sampled with U flipped by caller
+//                  when the light is on the other side; see ConvergenceFaceSDFUV).
+#ifndef CONVERGENCE_TOON_LIGHTING_USH
+#define CONVERGENCE_TOON_LIGHTING_USH
+
+// Terminator thresholds (in half-lambert space) and edge width.
+#define TOON_T1 0.50   // lit -> mid-tone
+#define TOON_T2 0.18   // mid-tone -> core shadow (three-tone only)
+#define TOON_W  0.005  // smoothstep half-width
+#define TOON_RIM_STEP 0.62
+
+float ConvergenceHalfLambert(float3 N, float3 L)
+{
+	return dot(N, L) * 0.5 + 0.5;
+}
+
+// ILM green channel biases the terminator: <0.5 pushes into shadow, >0.5 keeps lit.
+float ConvergenceApplyIlmBias(float HalfLambert, float IlmG)
+{
+	return saturate(HalfLambert + (IlmG - 0.5) * 2.0 * 0.5);
+}
+
+float ConvergenceBand(float X, float Threshold)
+{
+	return smoothstep(Threshold - TOON_W, Threshold + TOON_W, X);
+}
+
+// Returns lit factor in [0,1]: two-tone uses T1 only; three-tone adds a core shadow at T2.
+float ConvergenceToonRamp(float HalfLambert, bool bThreeTone, out float CoreShadow)
+{
+	float Lit = ConvergenceBand(HalfLambert, TOON_T1);
+	CoreShadow = bThreeTone ? (1.0 - ConvergenceBand(HalfLambert, TOON_T2)) : 0.0;
+	return Lit;
+}
+
+// Flip SDF U when the light comes from the face's left so one texture serves both sides.
+float2 ConvergenceFaceSDFUV(float2 UV, float3 L, float3 FaceRight)
+{
+	float Side = dot(normalize(float3(L.x, L.y, 0)), normalize(float3(FaceRight.x, FaceRight.y, 0)));
+	return Side < 0 ? float2(1.0 - UV.x, UV.y) : UV;
+}
+
+// SDF face shadow: lit when the SDF threshold exceeds how far the light has rotated away.
+float ConvergenceFaceShadow(float FaceSDF, float3 L, float3 FaceForward)
+{
+	float3 L2 = normalize(float3(L.x, L.y, 0));
+	float3 F2 = normalize(float3(FaceForward.x, FaceForward.y, 0));
+	float Angle = acos(clamp(dot(L2, F2), -1.0, 1.0)) / 3.14159265; // 0 front, 1 back
+	return smoothstep(Angle - TOON_W, Angle + TOON_W, FaceSDF);
+}
+
+float ConvergenceRim(float3 N, float3 V, float LitMask)
+{
+	float Fresnel = 1.0 - saturate(dot(N, V));
+	return step(TOON_RIM_STEP, Fresnel) * (0.35 + 0.65 * LitMask);
+}
+
+float3 ConvergenceToon(float3 N, float3 L, float3 V, float3 LightColor, float3 Albedo, float3 ShadowTint,
+	float4 ILM, bool bThreeTone, float FaceSDF, float3 FaceForward, float3 FaceRight, bool bIsFace, float3 RimColor)
+{
+	N = normalize(N); L = normalize(L); V = normalize(V);
+
+	float HL = ConvergenceApplyIlmBias(ConvergenceHalfLambert(N, L), ILM.g);
+	float Core;
+	float Lit = ConvergenceToonRamp(HL, bThreeTone, Core);
+	if (bIsFace)
+	{
+		Lit = ConvergenceFaceShadow(FaceSDF, L, FaceForward);
+		Core = 0.0;
+	}
+
+	float3 Mid = Albedo * ShadowTint;
+	float3 Deep = Mid * ShadowTint;
+	float3 Col = lerp(Mid, Albedo, Lit);
+	Col = lerp(Col, Deep, Core * (1.0 - Lit));
+
+	// Stylised specular: hard highlight sized by ILM.b, masked by ILM.r.
+	float3 H = normalize(L + V);
+	float Spec = step(1.0 - ILM.b * 0.1, saturate(dot(N, H))) * ILM.r * Lit;
+
+	float3 Result = Col * LightColor + Spec * LightColor;
+	Result += RimColor * ConvergenceRim(N, V, Lit);
+	return Result * ILM.a; // inner lines
+}
+#endif

@@ -1,0 +1,23 @@
+// Impact frame: 1-3 frame black/white (or tinted) inversion on heavy hits / clashes.
+// Post-process Custom node, CMOT Float3:
+//   Include: /Convergence/ImpactFrame.ush
+//   Code:    return ConvergenceImpactFrame(Scene, ImpactAmount, bInvert, InkColor, PaperColor);
+// ImpactAmount is driven 0..1 by a Material Parameter Collection set from UCombatComponent hit
+// events (hitstop >= 6 or ClashWon).
+#ifndef CONVERGENCE_IMPACT_FRAME_USH
+#define CONVERGENCE_IMPACT_FRAME_USH
+
+#define IMPACT_THRESHOLD 0.45
+
+float ConvergenceLuma(float3 C) { return dot(C, float3(0.2126, 0.7152, 0.0722)); }
+
+float3 ConvergenceImpactFrame(float3 Scene, float ImpactAmount, bool bInvert, float3 InkColor, float3 PaperColor)
+{
+	// Tonemapped-ish luminance so HDR highlights don't swamp the threshold.
+	float L = ConvergenceLuma(Scene / (1.0 + Scene));
+	float Mask = step(IMPACT_THRESHOLD, L);
+	if (bInvert) Mask = 1.0 - Mask;
+	float3 Impact = lerp(InkColor, PaperColor, Mask);
+	return lerp(Scene, Impact, saturate(ImpactAmount));
+}
+#endif

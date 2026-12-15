@@ -1,0 +1,33 @@
+// Polar (radial) speed lines for dashes (Shunpo / Hirenkyaku / Sonido) and release cinematics.
+// Post-process or UI Custom node, CMOT Float4 (rgb = line colour, a = mask):
+//   Include: /Convergence/SpeedLines.ush
+//   Code:    return ConvergenceSpeedLines(UV, Centre, Time, Density, Speed, InnerRadius, Intensity, LineColor);
+#ifndef CONVERGENCE_SPEED_LINES_USH
+#define CONVERGENCE_SPEED_LINES_USH
+
+float SpeedLinesHash(float N) { return frac(sin(N * 127.1) * 43758.5453); }
+
+float SpeedLinesNoise(float X)
+{
+	float I = floor(X), F = frac(X);
+	return lerp(SpeedLinesHash(I), SpeedLinesHash(I + 1.0), F * F * (3.0 - 2.0 * F));
+}
+
+float4 ConvergenceSpeedLines(float2 UV, float2 Centre, float Time, float Density, float Speed,
+	float InnerRadius, float Intensity, float3 LineColor)
+{
+	float2 P = UV - Centre;
+	P.x *= View.ViewSizeAndInvSize.x * View.ViewSizeAndInvSize.w; // aspect correct
+	float R = length(P);
+	float Theta = atan2(P.y, P.x) / (2.0 * 3.14159265) + 0.5; // 0..1
+
+	// Angular noise bands that flicker over time; thin streaks via a high threshold.
+	float Band = SpeedLinesNoise(Theta * Density + floor(Time * Speed) * 17.0);
+	float Streak = smoothstep(0.72, 0.78, Band);
+
+	// Lines only outside the inner radius, fading in towards the screen edge.
+	float Radial = smoothstep(InnerRadius, InnerRadius + 0.25, R);
+	float Mask = saturate(Streak * Radial * Intensity);
+	return float4(LineColor, Mask);
+}
+#endif
