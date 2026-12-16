@@ -122,7 +122,7 @@ function setDof(on, f, a) { if (RN.setDOF) RN.setDOF(on, f, a); else if (on) FX.
 // camera move helpers for scripts
 export const shotKit = {
   // slow push-in on an actor's face (character close-up)
-  closeUp: (a, side = 0.3, d0 = 1.5, d1 = 1.2) => (ctx, k) => { const f = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), s = new THREE.Vector3(f.z, 0, -f.x); const d = d0 + (d1 - d0) * k; const h = a.pos.y + 1.6 * (a.char.custom?.height || 1); return [a.pos.clone().addScaledVector(f, d).addScaledVector(s, side).setY(h + 0.02), a.pos.clone().setY(h - 0.02).addScaledVector(s, -0.12)]; },
+  closeUp: (a, side = 0.3, d0 = 1.5, d1 = 1.2) => (ctx, k) => { const f = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), s = new THREE.Vector3(f.z, 0, -f.x); const d = d0 + (d1 - d0) * k; const h = a.pos.y + 1.68 * (a.char.custom?.height || 1); return [a.pos.clone().addScaledVector(f, d).addScaledVector(s, side).setY(h + 0.08), a.pos.clone().setY(h + 0.02).addScaledVector(s, -0.12)]; },
   // orbit around a point
   orbit: (center, r, h, a0, a1, lookY = 1.4) => (ctx, k) => { const c = typeof center === 'function' ? center() : center; const a = a0 + (a1 - a0) * k; return [new THREE.Vector3(c.x + Math.sin(a) * r, c.y + h, c.z + Math.cos(a) * r), c.clone().setY(c.y + lookY)]; },
 };

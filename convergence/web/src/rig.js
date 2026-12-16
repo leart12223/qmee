@@ -83,6 +83,7 @@ export class Rig {
     this.extraBones = []; // {name, parent, head:[x,y,z] char space, tail:[x,y,z]}
     this.pieces = [];     // {geo (BufferGeometry with skinIndex as bone NAMES via builder) | kit, mat, outline}
     this.rigid = [];      // {obj, bone}
+    this.springs = [];    // {bones:[names], stiff, damp, grav, kind, collide}
   }
   // joint world position (shaped rest), char space
   J(b) { return this.SB.pos[b] ? this.SB.pos[b].clone() : null; }

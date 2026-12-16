@@ -244,7 +244,7 @@ export function buildOutfit(id, rig, c) {
     const wf = chainSet(prefix, hipsY - 0.02, hem, ['B', 'L', 'R'], 3);
     const top = neckY - 0.03;
     add(shell(mat, top, hem, { off, gap, flare, rows: 14, seg: 30, wFn: wf }), mat);
-    add(shell(lining || mat, top - 0.01, hem, { off: off - 0.005, gap: gap + 0.01, flare, rows: 14, seg: 30, wFn: wf, outline: 0 }).I.reverse() && shellInv(lining || mat, top - 0.01, hem, off - 0.006, gap + 0.01, flare, wf), lining || mat, { noOutline: true });
+    add(shellInv(lining || mat, top - 0.01, hem, off - 0.006, gap + 0.01, flare, wf), lining || mat, { noOutline: true });
   };
   const shellInv = (mat, top, hem, off, gap, flare, wf) => { const b = shell(mat, top, hem, { off, gap, flare, rows: 14, seg: 30, wFn: wf, outline: 0 }); for (let i = 0; i < b.I.length; i += 3) { const t = b.I[i + 1]; b.I[i + 1] = b.I[i + 2]; b.I[i + 2] = t; } return b; };
   // short cape over the shoulders and back
