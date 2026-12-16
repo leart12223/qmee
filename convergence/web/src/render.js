@@ -102,10 +102,10 @@ void main(){
     float dep = texture2D(tDepth, p).x;
     vec3 s = texture2D(tColor, p).rgb;
     float sky = step(0.99995, dep);
-    acc += max(s - 0.45, 0.0) * sky * illum;
+    acc += max(s - 0.6, 0.0) * sky * illum;
     illum *= 0.965; p -= d;
   }
-  gl_FragColor = vec4(acc / float(samples) * 3.0 * fall, 1.0);
+  gl_FragColor = vec4(acc / float(samples) * 7.0 * fall, 1.0);
 }`;
 
 const compositeFS = /* glsl */`

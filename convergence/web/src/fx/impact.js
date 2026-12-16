@@ -309,7 +309,7 @@ export function hollowDeath(target, o = {}) {
       const a = Math.random() * 6.28, r = radius * Math.sqrt(Math.random());
       const yy = rnd(0, height) * (1 - t * 0.6);
       const p = new THREE.Vector3(pos.x + Math.cos(a) * r, pos.y + yy, pos.z + Math.sin(a) * r);
-      if (t < 0.65) particle({ pos: p, vel: new THREE.Vector3(rnd(-0.5, 0.5), rnd(1.5, 3.5), rnd(-0.5, 0.5)), kind: K.smoke, additive: false, color: col(Math.random() < 0.5 ? '#0b0a10' : '#211c2a'), life: 0.9, size: 0.35 * radius / 0.7, size1: 0.8, drag: 1.5 });
+      if (t < 0.65) particle({ pos: p, vel: new THREE.Vector3(rnd(-0.5, 0.5), rnd(1.5, 3.5), rnd(-0.5, 0.5)), kind: K.smoke, additive: false, color: col(Math.random() < 0.5 ? '#0b0a10' : '#211c2a'), life: 0.9, size: 0.26 * radius / 0.7, size1: 0.55, drag: 1.5 });
       if (t > 0.15) particle({ pos: p.clone().add(new THREE.Vector3(0, 0.3, 0)), vel: new THREE.Vector3(Math.cos(a + 1.6) * 1.2, rnd(2.5, 5), Math.sin(a + 1.6) * 1.2), kind: K.mote, color: hdr(motes, 2.2), life: 1.4, size: 0.09, size1: 0.02, drag: 0.6 });
     }
   });

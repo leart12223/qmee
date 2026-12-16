@@ -452,7 +452,7 @@ export function explosion(pos, color = '#ff5a1a', size = 1, o = {}) {
   spray(pos, { n: 10, kind: K.flame, color: hdr('#ffb040', 1.2), speed: [2 * size, 6 * size], up: 0.8, drag: 3, life: 0.4, size: 0.4 * size, size1: 0.1 * size });
   spray(pos, { n: 14, kind: K.smoke, additive: false, color: col('#2a2026'), speed: [1.5 * size, 4 * size], up: 1.0, drag: 2, life: 1.1, size: 0.7 * size, size1: 1.5 * size, delay: 0.08 });
   spray(pos, { n: 16, kind: K.spark, color: hdr('#ffd27a', 2.5), speed: [8, 16], life: 0.3, size: 0.08, drag: 3, grav: 6 });
-  particle({ pos, kind: K.disc, color: hdr(c, 2.6), life: 0.14, size: 1.5 * size, size1: 3 * size });
+  particle({ pos, kind: K.disc, color: hdr(c, 1.8), life: 0.08, size: 0.8 * size, size1: 1.6 * size });
   shockwave(pos, 4 * size, c, false, 0.3, 0.15);
   if (pos.y < 1.2) groundCrack(pos.clone().setY(0), 1.8 * size, c, 6);
   shake(0.4 * size); chroma(1.5);
