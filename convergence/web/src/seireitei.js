@@ -136,7 +136,7 @@ export function buildSoulSociety() {
   const pet = new THREE.Points(g2, new THREE.PointsMaterial({ color: '#ffd8e4', size: 0.14, transparent: true, depthWrite: false })); pet.userData.noOutline = true; pet.frustumCulled = false; World.group.add(pet);
   World.life.push((dt) => { const f = World.focus || R.camera.position; pet.position.set(f.x, 0, f.z); const a = g2.attributes.position; const T = performance.now() / 1000; for (let i = 0; i < NP; i++) { let y = a.getY(i) - dt * (0.7 + (i % 4) * 0.2); if (y < 0) y += 14; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(T + i) * dt * 0.7); } a.needsUpdate = true; });
   World.mapImage = realmMap(World.bounds, '#9fb07a', (g, P) => { g.fillStyle = '#d6cfc2'; const a = P(-SS.INNER - 15, -SS.INNER - 15); g.fillRect(a[0], a[1], (SS.INNER * 2 + 30) * a[2], (SS.INNER * 2 + 30) * a[2]); for (const [x, z, w, d, c] of map) { g.fillStyle = c; const p = P(x - w / 2, z - d / 2); g.fillRect(p[0], p[1], Math.max(1, w * p[2]), Math.max(1, d * p[2])); } });
-  World.spawn = new THREE.Vector3(0, 0, 130);
+  World.spawnYaw = Math.PI; World.spawn = new THREE.Vector3(0, 0, 130);
   FX.grade.set('#f4f8ff'); FX.gradeTarget = 0.05;
   return { spawn: World.spawn.clone() };
 }

@@ -88,7 +88,7 @@ export function buildHueco() {
   const dust = new THREE.Points(g2, new THREE.PointsMaterial({ color: '#ffffff', size: 0.1, transparent: true, opacity: 0.7, depthWrite: false })); dust.userData.noOutline = true; dust.frustumCulled = false; World.group.add(dust);
   World.life.push((dt) => { const f = World.focus || R.camera.position; dust.position.set(f.x, f.y, f.z); const a = g2.attributes.position; for (let i = 0; i < NP; i++) { let x = a.getX(i) + dt * (3 + (i % 4)); if (x > 35) x -= 70; a.setX(i, x); a.setY(i, (a.getY(i) + dt * 0.3) % 7); } a.needsUpdate = true; });
   World.mapImage = realmMap(World.bounds, '#d8d2c4', (g, P) => { g.fillStyle = '#f4f2ec'; const c = P(C.x, C.z); g.beginPath(); g.arc(c[0], c[1], 130 * c[2], 0, 7); g.fill(); g.fillStyle = '#a8b0c8'; for (const k of ['grove', 'ribs']) { const p = P(World.landmarks[k].x, World.landmarks[k].z); g.fillRect(p[0] - 6, p[1] - 6, 12, 12); } });
-  World.spawn = new THREE.Vector3(0, 0, 10);
+  World.spawnYaw = Math.PI; World.spawn = new THREE.Vector3(0, 0, 10);
   FX.grade.set('#e8eaff'); FX.gradeTarget = 0.15;
   return { spawn: World.spawn.clone() };
 }
@@ -101,15 +101,15 @@ function hellGround(x, z) {
 }
 export function buildHell() {
   clear(); World.realm = 'hell'; World.size = 240; World.bounds = { ...HELL.bounds }; World.heightFn = hellGround; World.landmarks = {}; World.viewDist = 320;
-  R.scene.fog = new THREE.Fog('#2c0608', 40, 260);
+  R.scene.fog = new THREE.Fog('#5a1612', 50, 300);
   skyDome('#120002', '#7a1410', '#ff6a2a', new THREE.Vector3(0, 0.3, -1), 46, false, { mid: '#3a0606', glow: '#ff5a1a', glowAmt: 0.6, stars: 0 });
   clouds(['#4a0a0c', '#6a1410', '#2a0406'], 22, { y: 30, yr: 60, opacity: 0.85 });
-  lights('#ff9a7a', '#2a0505', '#ffb09a', 1.45, new THREE.Vector3(20, 60, -50));
+  lights('#ffb49a', '#5a2a30', '#ffd0b0', 1.6, new THREE.Vector3(20, 60, -50));
   World.sunCamBias = 0.4;
   const r = rng(66);
   // ground: obsidian terrain with lava seams painted into vertex colours
   const N = 160, SZ = 640, geo = new THREE.PlaneGeometry(SZ, SZ, N, N); geo.rotateX(-Math.PI / 2);
-  const p = geo.attributes.position, col = [], cA = new THREE.Color('#3a1618'), cB = new THREE.Color('#24100f'), cL = new THREE.Color('#ff5a1a'), t = new THREE.Color();
+  const p = geo.attributes.position, col = [], cA = new THREE.Color('#6a3a38'), cB = new THREE.Color('#4a2826'), cL = new THREE.Color('#ff5a1a'), t = new THREE.Color();
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i) - 40; p.setZ(i, z); p.setY(i, hellGround(x, z));
     const seam = Math.abs(Math.sin(x * 0.045 + Math.sin(z * 0.03) * 2.5) + Math.cos(z * 0.05 + x * 0.01) * 0.4); const lava = seam < 0.06 ? 1 - seam / 0.06 : 0;
     t.copy(cB).lerp(cA, 0.5 + Math.sin(x * 0.2 + z * 0.13) * 0.3).lerp(cL, lava * 0.9); col.push(t.r, t.g, t.b); }
@@ -126,7 +126,7 @@ export function buildHell() {
   const put = (...a) => b.put(...a), box = (c, x, y, z, w, h, d, ry = 0, o) => b.put(GEO.box, c, x, y, z, ry, w, h, d, o);
   // jagged obsidian spires
   for (let i = 0; i < 70; i++) { const a = r() * Math.PI * 2, d = 30 + r() * 220, x = Math.cos(a) * d, z = Math.sin(a) * d - 40; const h = 6 + r() * 26, w = 3 + r() * 6;
-    put(GEO.cone4, r() < 0.5 ? '#2a1416' : '#3a1a1c', x, hellGround(x, z) - 1, z, r() * 3, w, h, w * (0.6 + r() * 0.6), { rz: (r() - 0.5) * 0.3 }); addCollider(x, z, w * 0.6, w * 0.6, h * 0.6); }
+    put(GEO.cone4, r() < 0.5 ? '#3a2224' : '#4a2a2a', x, hellGround(x, z) - 1, z, r() * 3, w, h, w * (0.6 + r() * 0.6), { rz: (r() - 0.5) * 0.3 }); addCollider(x, z, w * 0.6, w * 0.6, h * 0.6); }
   // the Ninefold Gate (original): two vast obsidian towers, a lintel of skulls-shaped knots, red runes, chained doors
   const Gt = HELL.gate, far = { kind: 'far', ao: 0, jitter: 0.03 };
   for (const s of [-1, 1]) { put(GEO.box, '#1a0c0e', Gt.x + s * 36, 0, Gt.z, 0, 22, 140, 26, far); put(GEO.cone4, '#1a0c0e', Gt.x + s * 36, 140, Gt.z, 0, 24, 30, 28, far); for (let k = 0; k < 9; k++) box('#ff3a1a', Gt.x + s * 36, 16 + k * 13, Gt.z + 13.1, 3, 6, 0.3, 0, { kind: 'ember' }); addCollider(Gt.x + s * 36, Gt.z, 22, 26, 140); }
@@ -160,7 +160,7 @@ export function buildHell() {
   World.life.push((dt) => { const f = World.focus || R.camera.position; em.position.set(f.x, 0, f.z); const a = g2.attributes.position; for (let i = 0; i < NP; i++) { let y = a.getY(i) + dt * (1.5 + (i % 5) * 0.4); if (y > 20) y -= 20; a.setY(i, y); a.setX(i, a.getX(i) + Math.sin(y + i) * dt * 0.5); } a.needsUpdate = true; });
   World.mapImage = realmMap(World.bounds, '#3a1618', (g, P) => { g.fillStyle = '#1a0a0c'; const c = P(Gt.x, Gt.z); g.fillRect(c[0] - 50 * c[2], c[1] - 14 * c[2], 100 * c[2], 28 * c[2]); });
   World.landmarks.gate = new THREE.Vector3(Gt.x, 0, Gt.z + 30);
-  World.spawn = new THREE.Vector3(0, 0, 10);
+  World.spawnYaw = Math.PI; World.spawn = new THREE.Vector3(0, 0, 10);
   FX.grade.set('#ff8a7a'); FX.gradeTarget = 0.1;
   return { spawn: World.spawn.clone() };
 }

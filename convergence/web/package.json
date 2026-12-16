@@ -10,6 +10,8 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@pixiv/three-vrm": "3.5.1",
+    "@pixiv/three-vrm-animation": "3.5.1",
     "esbuild": "0.24.0",
     "three": "0.170.0"
   }

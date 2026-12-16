@@ -33,15 +33,15 @@ export function enterRealm(id, opts = {}) {
   for (const e of G.enemies) e.destroy && e.destroy(); G.enemies.length = 0;
   if (!(World.realm === id && opts.reuse)) BUILD[id]();
   OW.realm = id; OW.pois = []; OW.packs = []; OW.gateFx = []; OW.dir.t = opts.firstBreach ?? (id === 'karakura' ? 70 : 50); OW.district = '';
-  World.landmarks.home = World.spawn.clone().add(V(0, 0, 14));
-  World.landmarks.front = World.spawn.clone().add(V(0, 0, -45));
+  World.landmarks.home = World.spawn.clone().add(V(16, 0, 8));
+  World.landmarks.front = World.spawn.clone().add(V(0, 0, (World.spawnYaw ? -1 : 1) * 45));
   if (id === 'karakura') initCity({ civs: 84, cars: 26 });
   const w = prof(); w.realm = id; if (G.profile) writeSave(G.profile);
   const p = G.player;
   if (p) {
     const at = opts.at || World.spawn; p.pos.copy(at); p.pos.y = groundAt(at.x, at.z, 50); p.vel.set(0, 0, 0);
     if (p.release && p.endRelease) p.endRelease();
-    p.yaw = opts.yaw ?? 0; G.cam.yaw = p.yaw + Math.PI; G.lock = null; G.combatT = 0;
+    p.yaw = opts.yaw ?? World.spawnYaw ?? 0; G.cam.yaw = p.yaw + Math.PI; G.lock = null; G.combatT = 0;
     try { snapCamera(); } catch (e) { /* camera module may differ */ }
   }
   buildPOIs();

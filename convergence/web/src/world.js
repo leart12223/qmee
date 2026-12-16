@@ -67,7 +67,7 @@ export function groundAt(x, z, y) {
 export function clear() {
   if (World.group) { R.scene.remove(World.group); disposeTree(World.group); }
   World.colliders = []; World.platforms = []; World.grid = new Map(); World.pgrid = new Map(); World.puddles = []; World.props = []; World.life = []; World.rain = null;
-  World.chunks = []; World.heightFn = null; World.bounds = null; World.camBlockers = []; World.crack = null; World.mapDraw = null; World.moon = null; World.sun = null;
+  World.chunks = []; World.heightFn = null; World.bounds = null; World.camBlockers = []; World.crack = null; World.mapDraw = null; World.moon = null; World.sun = null; World.spawnYaw = 0; World.nav = null; World.sky = null; World.cloudGroup = null;
   World.group = new THREE.Group(); R.scene.add(World.group);
   R.scene.background = null;
 }

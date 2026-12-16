@@ -42,7 +42,7 @@ export const SIDE = {
     { id: 'ss3', at: 'plaza', title: 'Incursion at the Shiun Tower', kind: 'menos', repeat: 400, waves: [{ text: 'A Menos has torn into the court itself!', spawn: [['menos', 1], ['grunt', 3]] }] },
   ],
   hell: [
-    { id: 'xs1', at: 'gate', title: 'Chain-breakers', kind: 'side', repeat: 200, after: 'x2', waves: [{ text: 'Togabito test the chains again.', spawn: [['adjuchas', 3], ['arrancar', 1, { name: 'Damned Arrancar' }]] }] },
+    { id: 'xs1', at: 'gate', title: 'Chain-breakers', kind: 'side', repeat: 200, waves: [{ text: 'Togabito test the chains again.', spawn: [['adjuchas', 3], ['arrancar', 1, { name: 'Damned Arrancar' }]] }] },
   ],
 };
 // realm gates: where they stand in each realm and where they lead
