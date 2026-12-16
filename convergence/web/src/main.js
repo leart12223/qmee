@@ -10,9 +10,8 @@ import { updateFx, clearFx, aura, ring, burst, afterimage } from './vfx.js';
 import { initAudio, sfxPlay, setMusic, updateMusic, heartbeat } from './audio.js';
 import { buildKarakura, updateWorld, World } from './world.js';
 import { OW, initOpenWorld, enterRealm, updateOpenWorld, onPortal, travel, respawn, realmsAvailable, mapData } from './openworld.js';
-import { mountMinimap, updateMinimap } from './minimap.js';
 import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
-import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible } from './hud.js';
+import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible, setMapSource } from './hud.js';
 import { openCreator, slash } from './creator.js';
 import { prologue, bridge, hint, updateHints, updateScene, inScene } from './story.js';
 
@@ -133,7 +132,7 @@ function startGame(profile) {
   if (G.player) R.scene.remove(G.player.char.root);
   G.player = new Player(profile);
   G.allies = ALLY_DEFS[profile.custom.race];
-  hudVisible(true); mountMinimap(ui);
+  hudVisible(true); setMapSource(mapData); // HUD draws minimap + compass from the open-world data API
   Input.wantLock = !Input.touchOn;
   clearEnemies(); clearProjectiles(); clearFx(); G.mode = 'play';
   const realm = Q.get('realm') || (profile.world && profile.world.realm) || 'karakura';
@@ -192,7 +191,7 @@ function frame(now) {
     if (Input._down.k_KeyH && !frame.h) { frame.h = true; if (!document.getElementById('overlay')) { G.paused = true; helpOverlay(() => (G.paused = false)); } } if (!Input._down.k_KeyH) frame.h = false;
     stepGame(dt);
     if (G.player && G.player.awaken >= 100 && !G.player.release && !hintFlags.rel && !G.paused) { hintFlags.rel = 1; hint(Input.touchOn ? 'Your gauge is full — tap <b>RELEASE</b>' : 'Gauge full — press <b>V</b> to release', 6); }
-    if (!G.paused) { updateOpenWorld(dt); if (!OW.transition) updateCamera(dt); updateHud(dt); updateMinimap(mapData()); }
+    if (!G.paused) { updateOpenWorld(dt); if (!OW.transition) updateCamera(dt); updateHud(dt); }
     if (G.ticked || G.paused) endFrame();
   } else {
     if (creator) creator.tick(dt);

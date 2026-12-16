@@ -7,7 +7,7 @@ export function mountMinimap(parent = document.getElementById('ui')) {
   if (root) return;
   const css = document.createElement('style');
   css.textContent = `
-  #owmap{position:absolute;right:18px;top:18px;width:184px;height:184px;pointer-events:none;z-index:5;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
+  #owmap{position:absolute;left:22px;top:118px;width:184px;height:184px;pointer-events:none;z-index:5;filter:drop-shadow(0 3px 8px rgba(0,0,0,.45))}
   #owmap canvas{width:184px;height:184px;border-radius:50%;border:2px solid rgba(244,239,226,.85);background:#1a1620}
   #owmap .lbl{position:absolute;left:0;right:0;top:188px;text-align:center;font:700 11px Oswald,sans-serif;letter-spacing:.22em;color:#f4efe2;text-shadow:0 1px 3px #000}
   #owcomp{position:absolute;left:50%;top:10px;width:440px;height:30px;transform:translateX(-50%);overflow:hidden;pointer-events:none;z-index:5;

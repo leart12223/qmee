@@ -329,5 +329,17 @@ export function buildOutfit(id, rig, c) {
       break;
     }
   }
+  // accessories that are cloth
+  const accs = c.accessories || [];
+  if (accs.includes('acc_cape')) cape(M.acc, { hem: hipsY - 0.12, prefix: 'acape' });
+  if (accs.includes('acc_scarf')) {
+    collar('scarf', { h: 0.05, open: 0.0, off: 0.035, flare: 0.01 });
+    const top = torso.at(tOf(neckY), -Math.PI / 2 + 0.3, 0.05);
+    rig.addBone('scarf_0', 'chest', arr(top), [top.x + 0.02, top.y - 0.25, top.z - 0.04]); rig.addBone('scarf_1', 'scarf_0', [top.x + 0.02, top.y - 0.25, top.z - 0.04], [top.x + 0.04, top.y - 0.5, top.z - 0.06]);
+    rig.springs.push({ bones: ['scarf_0', 'scarf_1'], stiff: 0.04, damp: 0.88, grav: 0.4, kind: 'cloth', collide: true });
+    const tb = new GeoBuilder(); const rows = []; for (let i = 0; i <= 6; i++) { const t = i / 6; const w = t < 0.1 ? { chest: 1 } : { [t < 0.5 ? 'scarf_0' : 'scarf_1']: 1 }; const y = top.y - t * 0.5; rows.push([tb.vert([top.x - 0.035 + t * 0.04, y, top.z - 0.01 - t * 0.06], w), tb.vert([top.x + 0.035 + t * 0.04, y, top.z - 0.01 - t * 0.06], w)]); }
+    for (let i = 0; i < 6; i++) tb.quad(rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1]);
+    add(tb, 'scarf_ds');
+  }
   return plan(regions);
 }

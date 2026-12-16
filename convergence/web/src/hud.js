@@ -38,7 +38,8 @@ export function initHud() {
     </div>
   </div>
   <div class="boss"><div class="bt"><span class="kj"></span><b></b><small></small></div><div class="bb"><div class="gh"></div><div class="fl"></div></div><div class="bp"><div></div></div><div class="ph"></div></div>
-  <div class="nav"><canvas class="mm" width="300" height="300"></canvas><div class="cmp"></div></div>
+  <div class="nav"><canvas class="mm" width="300" height="300"></canvas><div class="cmp"></div><div class="nl"></div></div>
+  <div class="strip"><div class="in"></div><i></i><div class="sd"></div></div>
   <div class="obj"><small>OBJECTIVE</small><span></span></div>
   <div class="cmb"><div class="n"></div><div class="hl">HITS</div><div class="rk"><b></b><span></span><i><u></u></i></div></div>
   <div class="sk">
@@ -57,7 +58,7 @@ export function initHud() {
     boss: $('.boss', hud), cmb: $('.cmb', hud), cmbN: $('.cmb .n', hud), rkL: $('.cmb .rk b', hud), rkW: $('.cmb .rk span', hud), rkM: $('.cmb .rk u', hud),
     sk: $('.sk', hud), slots: [...hud.querySelectorAll('.sk .sl')], sp: $('.sk .sp', hud), rl: $('.sk .rl', hud), as: [...hud.querySelectorAll('.sk .as .a')],
     hints: $('.hints', hud), lock: $('.marks .lock', hud), fin: $('.marks .fin', hud), marks: $('.marks', hud),
-    obj: $('.obj', hud), objT: $('.obj span', hud), mm: $('.nav .mm', hud), cmp: $('.nav .cmp', hud), nav: $('.nav', hud), chant: $('.chant', hud),
+    obj: $('.obj', hud), objT: $('.obj span', hud), mm: $('.nav .mm', hud), cmp: $('.nav .cmp', hud), nav: $('.nav', hud), navL: $('.nav .nl', hud), strip: $('.strip', hud), stripD: $('.strip .sd', hud), chant: $('.chant', hud),
   };
   H.hpGhost = 1; H.bossGhost = 1;
   // clash meter
@@ -163,12 +164,53 @@ function danger(e) { dangerE = e; dangerT = 1.1; }
 // ---------- minimap / compass hook ----------
 // The world module can draw its streets with setMinimapLayer((ctx, toMap, pxPerM, player) => {...}) and
 // add points of interest with addMarker(id, {pos:Vector3|{x,z}, color, shape:'dot'|'diamond'|'gate', label}).
-const markers = new Map(); let mmLayer = null;
+const markers = new Map(); let mmLayer = null, mapSrc = null;
+// Preferred integration with the open world: setMapSource(mapData) — mapData() returns
+// { heading, player:{x,z,yaw}, image:{canvas,minX,minZ,scale}, enemies:[{x,z,boss}], pois:[{bearing,dist,color,kind,tracked}], district, realm, realmTitle, tracked:{label,dist} }.
+// The HUD then draws the minimap (top-right) and a compass strip (top-centre) from it.
+export function setMapSource(fn) { mapSrc = fn; document.body.classList.toggle('hudmap', !!fn); }
+const KIND_GLYPH = { story: '!', side: '⚔', menos: '☠', pack: '✖', breach: '✦', gate: '⛩' };
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+function drawMapData(d) {
+  const cv = H.mm, ctx = cv.getContext('2d'), W = cv.width, C = W / 2, rad = C - 6;
+  const zoom = (d.realm === 'karakura' ? 1.9 : 1.1) * (W / 368);
+  ctx.clearRect(0, 0, W, W);
+  ctx.save(); ctx.beginPath(); ctx.arc(C, C, rad, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(14,12,20,.78)'; ctx.fillRect(0, 0, W, W);
+  ctx.translate(C, C); ctx.rotate(-d.heading);
+  const img = d.image;
+  if (img) { const s = zoom / img.scale; ctx.globalAlpha = 0.85; ctx.drawImage(img.canvas, (img.minX - d.player.x) * zoom, (img.minZ - d.player.z) * zoom, img.canvas.width * s, img.canvas.height * s); ctx.globalAlpha = 1; }
+  for (const e of d.enemies || []) { const x = (e.x - d.player.x) * zoom, y = (e.z - d.player.z) * zoom; ctx.fillStyle = e.boss ? '#ff2a4a' : '#ff6a5a'; ctx.beginPath(); ctx.arc(x, y, e.boss ? 8 : 5, 0, 7); ctx.fill(); }
+  ctx.restore();
+  for (const o of d.pois || []) {
+    const rel = wrapA(o.bearing - d.heading); let r = o.dist * zoom; if (r > rad - 14) r = rad - 14;
+    const x = C + Math.sin(rel) * r, y = C - Math.cos(rel) * r, sz = o.tracked ? 12 : 9;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 4); ctx.fillStyle = 'rgba(12,10,18,.92)'; ctx.fillRect(-sz, -sz, sz * 2, sz * 2); ctx.strokeStyle = o.color; ctx.lineWidth = o.tracked ? 4 : 2.5; ctx.strokeRect(-sz, -sz, sz * 2, sz * 2); ctx.restore();
+    ctx.fillStyle = o.color; ctx.font = '900 14px "Noto Sans JP",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(KIND_GLYPH[o.kind] || '!', x, y + 1);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(C, C, rad, 0, Math.PI * 2); ctx.stroke();
+  const pa = (d.player.yaw !== undefined ? Math.PI - d.player.yaw : 0) - d.heading;
+  ctx.save(); ctx.translate(C, C); ctx.rotate(pa); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill(); ctx.restore();
+  // compass letters on the rim
+  const cmp = H.cmp; if (!cmp.children.length) cmp.innerHTML = ['N', 'E', 'S', 'W'].map((x) => `<i data-d="${x}">${x}</i>`).join('');
+  [...cmp.children].forEach((it, i) => { const a = i * Math.PI / 2 - d.heading; it.style.transform = `translate(${(Math.sin(a) * 72).toFixed(1)}px, ${(-Math.cos(a) * 72).toFixed(1)}px)`; });
+  // compass strip (top-centre): cardinal ticks + POI glyphs over a 180° field
+  const strip = H.strip, w = 420, px = (a) => w / 2 + wrapA(a - d.heading) / (Math.PI / 2) * (w / 2 - 20);
+  let html = '';
+  for (const [n, a] of [['N', 0], ['NE', Math.PI / 4], ['E', Math.PI / 2], ['SE', 3 * Math.PI / 4], ['S', Math.PI], ['SW', -3 * Math.PI / 4], ['W', -Math.PI / 2], ['NW', -Math.PI / 4]]) { if (Math.abs(wrapA(a - d.heading)) > Math.PI / 2) continue; html += `<span class="t${n.length > 1 ? ' m' : ''}" style="left:${px(a).toFixed(0)}px">${n}</span>`; }
+  for (const o of d.pois || []) { if (Math.abs(wrapA(o.bearing - d.heading)) > Math.PI / 2) continue; html += `<span class="p${o.tracked ? ' tr' : ''}" style="left:${px(o.bearing).toFixed(0)}px;color:${o.color}">${KIND_GLYPH[o.kind] || '!'}</span>`; }
+  if (strip._h !== html) { strip._h = html; strip.querySelector('.in').innerHTML = html; }
+  const lbl = (d.district && d.realm === 'karakura' ? d.district : d.realmTitle) || '';
+  const dist = d.tracked ? `${d.tracked.label} · ${Math.round(d.tracked.dist)} m` : '';
+  if (H.navL.textContent !== lbl) H.navL.textContent = lbl;
+  if (H.stripD.textContent !== dist) H.stripD.textContent = dist;
+}
 export function setMinimapLayer(fn) { mmLayer = fn; }
 export function addMarker(id, m) { markers.set(id, m); }
 export function removeMarker(id) { markers.delete(id); }
 export function setMinimapRange(m) { H.mmRange = m; }
 function drawMinimap(p) {
+  if (mapSrc) { let d = null; try { d = mapSrc(); } catch (e) { console.error(e); mapSrc = null; } if (d) return drawMapData(d); }
   const cv = H.mm, ctx = cv.getContext('2d'), W = cv.width, c = W / 2, rad = W / 2 - 6;
   const range = H.mmRange || 70, k = rad / range; const yaw = G.cam.yaw;
   const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -327,7 +369,10 @@ export function updateHud(dt) {
   dangerT -= dt;
   if (dangerT > 0 && dangerE && !dangerE.dead) { const ds = toScreen(dangerE.center(_v).setY(dangerE.pos.y + dangerE.height + 0.6)); if (ds) { H.marks.dataset.d = 1; H.marks.style.setProperty('--dx', ds.x + 'px'); H.marks.style.setProperty('--dy', ds.y + 'px'); } } else H.marks.dataset.d = '';
   updateHints(p, dt);
-  drawMinimap(p);
+  // until main.js calls setMapSource(), the world's fallback minimap (#owmap) stays in charge
+  const fallback = !mapSrc && document.getElementById('owmap');
+  H.nav.style.display = fallback ? 'none' : ''; H.obj.classList.toggle('nomap', !!fallback);
+  if (!fallback) drawMinimap(p);
   // portrait (every ~0.3 s)
   portraitT -= dt;
   if (portraitT <= 0 && p.char.root.visible) { portraitT = 0.3; const c = headCam(p, 0.85, 0.22); snapshot(p, c.pos, c.look, H.pcan, 26); }
@@ -510,3 +555,4 @@ export function resultScreen({ title, rows, button = 'Continue', onDone }) {
 }
 export function hudVisible(v) { if (hud) hud.style.display = v ? '' : 'none'; }
 if (typeof window !== 'undefined') window.__H = { togglePauseMenu, openPause, closePause, setObjective, addMarker, toast };
+if (typeof window !== 'undefined') window.__H.setMapSource = setMapSource;

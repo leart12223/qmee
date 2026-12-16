@@ -97,6 +97,7 @@ export class Rig {
     const bi = {}; BONE_NAMES.forEach((b, i) => (bi[b] = i));
     return (this._baked[assetId] = a.meshes.map((m) => ({ name: m.name, geo: bakeGeometry(m.geometry, a.jointNames, this.SB, bi, opts) })));
   }
+  bakeKitGeometry(geo, jointNames, opts = {}) { const bi = {}; BONE_NAMES.forEach((b, i) => (bi[b] = i)); return bakeGeometry(geo, jointNames, this.SB, bi, opts); }
   addKit(assetId, assign, opts = {}) {
     const meshes = this.kitBaked(assetId, opts); if (!meshes) return false;
     for (const m of meshes) { const k = assign(m.name, m); if (k) this.pieces.push({ geo: m.geo, name: m.name, mat: k, opts }); }
