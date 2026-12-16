@@ -9,6 +9,8 @@ const abilitiesPath = fs.existsSync(path.join(here, '../data/abilities.json'))
   : path.join(here, 'src/data/abilities_fallback.json');
 const manifestPath = path.join(here, '../models/manifest.json');
 const dev = process.argv.includes('--dev');
+const outIdx = process.argv.indexOf('--out');
+const outPath = outIdx > 0 ? path.resolve(process.argv[outIdx + 1]) : path.join(here, '../index.html');
 
 // Optional: embed glb models listed in the model manifest as base64 so the html stays self-contained.
 let models = { bodies: [], parts: [], enemies: [], presets: [], embedded: {} };
@@ -40,5 +42,5 @@ const css = fs.readFileSync(path.join(here, 'src/style.css'), 'utf8');
 const html = fs.readFileSync(path.join(here, 'src/index.html'), 'utf8')
   .replace('/*CSS*/', () => css)
   .replace('/*JS*/', () => js.replace(/<\/script/g, '<\\/script'));
-fs.writeFileSync(path.join(here, '../index.html'), html);
-console.log('built ../index.html', (html.length / 1024).toFixed(0) + ' KB', 'abilities:', path.basename(abilitiesPath), 'models:', Object.keys(models.embedded).length);
+fs.writeFileSync(outPath, html);
+console.log('built', outPath, (html.length / 1024).toFixed(0) + ' KB', 'abilities:', path.basename(abilitiesPath), 'models:', Object.keys(models.embedded).length);
