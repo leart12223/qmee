@@ -45,21 +45,17 @@ function bladeGeo(len, wid, thick, curve, { tip = 0.1, back = 0, serr = 0, zig =
     const tipCut = t > 1 - tip ? (t - (1 - tip)) / tip : 0;
     ring.push([[ex, 0, z - tipCut * 0.02], [rx, th, z], [sx, th * 0.7, z], [sx, -th * 0.7, z], [rx, -th, z]]);
   }
-  const g = new THREE.BufferGeometry(), pos = [];
-  // faces: (edge,ridge+) (ridge+,spine+) (spine+,spine-) (spine-,ridge-) (ridge-,edge)
   const faceMat = [1, 0, 0, 0, 1];
   const quads = [[], []];
   for (let i = 0; i < segs; i++) for (let k = 0; k < 5; k++) {
     const a = ring[i][k], b = ring[i][(k + 1) % 5], c = ring[i + 1][(k + 1) % 5], d = ring[i + 1][k];
     quads[faceMat[k]].push(a, d, c, a, c, b);
   }
-  // hilt-end cap
   const r0 = ring[0]; quads[0].push(r0[0], r0[1], r0[2], r0[0], r0[2], r0[3], r0[0], r0[3], r0[4]);
-  let start = 0;
-  for (let m = 0; m < 2; m++) { for (const p of quads[m]) pos.push(...p); g.addGroup(start, quads[m].length, m); start += quads[m].length; }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.computeVertexNormals();
-  return g;
+  // two geometries (steel body, bright edge): single-material meshes so game code can clone materials
+  const out = quads.map((q) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.flat(), 3)); g.computeVertexNormals(); return g; });
+  out.translate = (x, y, z) => { out.forEach((g) => g.translate(x, y, z)); return out; };
+  return out;
 }
 function hiltGeo(len, r, z0 = 0) { const g = new THREE.CylinderGeometry(r, r * 1.08, len, 8, 1); g.rotateX(Math.PI / 2); g.scale(1, 0.78, 1); g.translate(0, 0, z0 + len / 2); return g; }
 
@@ -89,8 +85,9 @@ export function buildWeaponMesh(id, J, ch, opts = {}) {
     if (gg) { gg.translate(0, 0, -0.045); add(rigidMesh(gg, tsubaM), parent); }
     // habaki
     add(rigidMesh(new THREE.BoxGeometry(wid * 0.9, 0.014, 0.03).translate(0.002, 0, -0.065), ch('gold')), parent);
-    const bm = rigidMesh(bladeGeo(len, wid, 0.0055, curve).translate(0, 0, -0.05), [bladeM, edge]);
-    bm.userData.blade = true; add(bm, parent);
+    const [bs, be] = bladeGeo(len, wid, 0.0055, curve).translate(0, 0, -0.05);
+    const bm = rigidMesh(bs, bladeM); bm.userData.blade = true; add(bm, parent);
+    const em = rigidMesh(be, edge, { lineColor: lineColorFor('#' + bladeM.color.getHexString(), 'metal') }); em.userData.blade = true; add(em, parent);
     return len + 0.05;
   };
   const isSR = race === 'soul_reaper';
@@ -115,7 +112,7 @@ export function buildWeaponMesh(id, J, ch, opts = {}) {
     }
     case 'wpn_spear': {
       add(rigidMesh(new THREE.CylinderGeometry(0.016, 0.016, 2.0, 8).rotateX(Math.PI / 2).translate(0, 0, 0.28), ch('wood')));
-      add(rigidMesh(bladeGeo(0.32, 0.05, 0.006, 0, { tip: 0.4 }).translate(-0.004, 0, -0.74), [metal, edgeM]));
+      { const [a, b] = bladeGeo(0.32, 0.05, 0.006, 0, { tip: 0.4 }).translate(-0.004, 0, -0.74); add(rigidMesh(a, metal)); add(rigidMesh(b, edgeM)); }
       add(rigidMesh(new THREE.CylinderGeometry(0.026, 0.02, 0.06, 8).rotateX(Math.PI / 2).translate(0, 0, -0.72), ch('gold')));
       const tas = rigidMesh(new THREE.ConeGeometry(0.03, 0.14, 6).translate(0, -0.07, 0), accent, { line: false }); at(tas, 0, -0.03, -0.68); tas.userData.dangle = 1; add(tas);
       tipLen = 1.08; break;
@@ -137,7 +134,7 @@ export function buildWeaponMesh(id, J, ch, opts = {}) {
     case 'wpn_seele_schneider': {
       add(rigidMesh(hiltGeo(0.2, 0.014, -0.02), ch('white')));
       add(rigidMesh(new THREE.BoxGeometry(0.05, 0.02, 0.02).translate(0, 0, -0.03), ch('white')));
-      const bl = new THREE.Mesh(bladeGeo(0.9, 0.04, 0.003, 0, { tip: 0.08, serr: 0.25 }).translate(0, 0, -0.04), glow); bl.userData.noOutline = true; add(bl);
+      for (const gg of bladeGeo(0.9, 0.04, 0.003, 0, { tip: 0.08, serr: 0.25 }).translate(0, 0, -0.04)) { const bl = new THREE.Mesh(gg, glow); bl.userData.noOutline = true; bl.userData.blade = true; add(bl); }
       tipLen = 0.94; break;
     }
     case 'wpn_arrancar_claws': {

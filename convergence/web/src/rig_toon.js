@@ -100,6 +100,8 @@ uniform vec3 uShade, uLCol, uAmb, uRimCol, rimColor; uniform vec3 uLDir; uniform
   gl_FragColor = vec4(col + totalEmissiveRadiance, diffuseColor.a);`);
   };
   m.customProgramCacheKey = () => 'charToon1';
+  // game code clones materials (release glow); keep the toon shader on clones
+  m.clone = () => { const c = charMat('#' + m.color.getHexString(), { ...opts, map: m.map, shade: '#' + U.uShade.value.getHexString() }); c.emissive.copy(m.emissive); c.emissiveIntensity = m.emissiveIntensity; c.side = m.side; return c; };
   return m;
 }
 

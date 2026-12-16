@@ -1,4 +1,4 @@
-// Bootstrap + game flow: title → creator → Karakura → Hueco Mundo → Hell → free play.
+// Bootstrap + game flow: title → creator → prologue → seamless open world (Karakura + gate realms).
 import * as THREE from 'three';
 import { initRenderer, renderFrame, R, fxUpdate, FX, impactFrame, shake } from './render.js';
 import { buildCharacter, defaultCustom, applyPose, POSES } from './character.js';
@@ -8,7 +8,9 @@ import { spawnEnemy, clearEnemies, randomArrancar } from './enemies.js';
 import { clearProjectiles, castAbility } from './abilities.js';
 import { updateFx, clearFx, aura, ring, burst, afterimage } from './vfx.js';
 import { initAudio, sfxPlay, setMusic, updateMusic, heartbeat } from './audio.js';
-import { buildKarakura, buildHueco, buildHell, updateWorld, World } from './world.js';
+import { buildKarakura, updateWorld, World } from './world.js';
+import { OW, initOpenWorld, enterRealm, updateOpenWorld, onPortal, travel, respawn, realmsAvailable, mapData } from './openworld.js';
+import { mountMinimap, updateMinimap } from './minimap.js';
 import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
 import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible } from './hud.js';
 import { openCreator, slash } from './creator.js';
@@ -77,115 +79,50 @@ on('ultimate', ({ name, player }) => {
   sfxPlay('taiko'); setTimeout(() => letterbox(false), 1250);
 });
 
-// ---------------- stage flow ----------------
-const STAGES = [
-  { realm: 'karakura', title: 'KARAKURA TOWN', sub: 'WORLD OF THE LIVING', build: () => buildKarakura({}), waves: [
-    { text: 'Hollows are breaking through the sky. Purify them.', spawn: [['grunt', 4]] },
-    { text: 'More are coming — an Adjuchas leads them.', spawn: [['grunt', 3], ['adjuchas', 2]] },
-    { text: 'An Arrancar descends from the Garganta.', spawn: [['arrancar', 1, { name: 'Arrancar Scout' }], ['grunt', 2]] },
-    { text: 'The sky tears open — a Menos Grande!', spawn: [['menos', 1], ['grunt', 2]] },
-  ], exit: 'Open a Garganta to Hueco Mundo [B]' },
-  { realm: 'hueco', title: 'HUECO MUNDO', sub: 'THE DESERT BEYOND THE GARGANTA', build: () => buildHueco(), waves: [
-    { text: 'The desert stirs. Adjuchas packs hunt here.', spawn: [['adjuchas', 3], ['grunt', 2]] },
-    { text: 'Arrancar guards of Las Noches.', spawn: [['arrancar', 2], ['adjuchas', 1]] },
-    { text: 'A Privaron Espada blocks the way.', spawn: [['arrancar', 1, { name: 'Privaron Espada', hp: 3200, def: 55, bossBar: true, poise: 140, dmg: 110 }]] },
-  ], exit: 'The ground splits — the Gate of Hell answers [B]' },
-  { realm: 'hell', title: 'HELL', sub: 'THE CONVERGENCE OF THE ABYSS', build: () => buildHell(), waves: [
-    { text: 'Sinners claw at the chains.', spawn: [['grunt', 4], ['adjuchas', 2]] },
-    { text: 'A Togabito breaks its shackles.', spawn: [['togabito', 1]] },
-  ], exit: null },
-];
-let stage = null, waveI = 0, waveDelay = 0, exitOpen = false, freePlay = false;
-
-function startStage(idx, opts = {}) {
-  clearEnemies(); clearProjectiles(); clearFx();
-  const S = STAGES[idx % STAGES.length]; stage = S; waveI = 0; waveDelay = 2; exitOpen = false;
-  freePlay = idx >= STAGES.length || opts.free;
-  const { spawn } = S.build();
-  G.profile.stage = idx; writeSave(G.profile);
-  const p = G.player;
-  p.pos.copy(spawn); p.vel.set(0, 0, 0); p.hp = p.maxHp; p.dead = false; p.state = 'neutral'; p.res = p.maxRes * (p.race === 'hollow' ? 0.5 : 1);
-  if (p.release) p.endRelease();
-  G.cam.yaw = Math.PI; G.lock = null; G.combatT = 0; G.mode = 'play';
-  FX.gradeTarget = S.realm === 'hell' ? 0.1 : S.realm === 'hueco' ? 0.2 : 0; FX.grade.set(S.realm === 'hell' ? '#ff8a7a' : S.realm === 'hueco' ? '#e8eaff' : '#ffffff');
-  setMusic({ realm: S.realm, inCombat: false, intensity: 0 });
-  if (!opts.quiet) { wipe(); realmCard(S.title, freePlay ? S.sub + ' · FREE PLAY' : S.sub); }
-  setObjective('');
-}
-function spawnWave(w) {
-  const p = G.player;
-  for (const [type, n, o] of w.spawn) for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, d = type === 'menos' ? 30 : 12 + Math.random() * 8;
-    const pos = p.pos.clone().add(new THREE.Vector3(Math.cos(a) * d, 0, Math.sin(a) * d)); pos.y = 0;
-    const lvlScale = 1 + (G.profile.level - 1) * 0.12;
-    const e = spawnEnemy(type, pos, o ? { ...o } : undefined); e.maxHp = e.hp = Math.round(e.hp * lvlScale);
-  }
-  setObjective(w.text);
-  if (!G.profile.tutDone && stage.realm === 'karakura' && !freePlay) {
-    const T = Input.touchOn;
-    if (waveI === 0) hint(T ? 'Tap <b>ATTACK</b> to strike — hold it for a heavy blow' : '<b>J</b> / left click to attack — <b>K</b> / right click for a heavy blow', 7);
-    if (waveI === 1) hint(T ? '<b>✦</b> is your special — the small glowing buttons are your techniques' : '<b>L</b> special — <b>1–4</b> techniques', 7);
-    if (waveI === 2) hint(T ? 'The gold button calls your ally' : '<b>T</b> / <b>G</b> call your allies', 6);
-  }
-}
+// ---------------- open-world flow ----------------
+// After the prologue the player is free in Karakura. Story missions, side fights, Garganta
+// breaches and realm gates all live in the world (openworld.js); B opens a nearby gate or the travel menu.
 let hintFlags = {};
 on('kill', () => { if (G.profile && !G.profile.tutDone && !hintFlags.dash) { hintFlags.dash = 1; hint(Input.touchOn ? '<b>»</b> dashes — hold it to guard' : '<b>Shift</b> dashes — hold <b>Q</b> to guard', 6); } });
-function updateStage(dt) {
-  if (!stage || G.mode === 'cutscene') return;
-  const alive = G.enemies.filter((e) => !e.dead).length;
-  if (alive > 0) return;
-  if (freePlay) {
-    waveDelay -= dt; if (waveDelay > 0) return; waveDelay = 3; waveI++;
-    const pool = stage.realm === 'hell' ? ['grunt', 'adjuchas', 'arrancar'] : stage.realm === 'hueco' ? ['adjuchas', 'arrancar'] : ['grunt', 'adjuchas'];
-    const n = Math.min(8, 2 + Math.floor(waveI / 2));
-    const spawn = []; for (let i = 0; i < n; i++) spawn.push([pool[Math.floor(Math.random() * pool.length)], 1]);
-    if (waveI % 5 === 0) spawn.push([stage.realm === 'hell' ? 'togabito' : 'menos', 1]);
-    spawnWave({ text: `Wave ${waveI} · [B] change realm`, spawn }); exitOpen = true;
-    return;
-  }
-  if (waveI < stage.waves.length) {
-    waveDelay -= dt; if (waveDelay > 0) return;
-    spawnWave(stage.waves[waveI]); waveI++; waveDelay = 2.5;
-    return;
-  }
-  if (!exitOpen) {
-    exitOpen = true;
-    if (stage.exit) chapterBridge(G.profile.stage);
-    else bridge(null, ['The Togabito fell, and the chains fell silent — for now.', 'But a breach means someone opened it. Somewhere, the Abyss is still converging.'], () => victory());
-  }
+on('portal', () => onPortal());
+function travelMenu() {
+  if (G.mode !== 'play') return;
+  if (OW.encounter && OW.encounter.enemies.some((e) => !e.dead)) { toast('You cannot open a gate in the middle of a fight', true); return; }
+  G.paused = true; if (document.pointerLockElement) document.exitPointerLock();
+  const race = G.player.race, own = race === 'soul_reaper' ? 'Senkaimon' : race === 'hollow' ? 'Garganta' : 'Gate';
+  const names = { karakura: 'Karakura Town', soul: 'Soul Society', hueco: 'Hueco Mundo', hell: 'Hell' };
+  const o = overlay(`<div class="top"><h2>Open a ${own}</h2></div><div class="menu" style="display:flex;flex-direction:column;gap:12px;max-width:340px">
+    ${realmsAvailable().map((r) => `<button class="brushbtn" data-r="${r}"><span>${names[r]}</span></button>`).join('')}
+    <button class="brushbtn small" data-r=""><span>Stay</span></button></div>`);
+  o.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { sfxPlay('ui'); closeOverlay(); G.paused = false; if (b.dataset.r) travel(b.dataset.r); }));
 }
-on('portal', () => {
-  if (!exitOpen || G.mode !== 'play') { toast(freePlay ? 'Clear the wave first' : 'The way is sealed — defeat the enemies', true); return; }
-  const next = freePlay ? (G.profile.stage + 1) % STAGES.length : G.profile.stage + 1;
-  const p = G.player;
-  sfxPlay(stage.realm === 'karakura' ? 'garganta' : 'senkaimon'); ring(p.pos.clone().setY(1.5), '#000000', 3, 1.2, false, 0.4); impactFrame(3);
-  G.mode = 'cutscene';
-  setTimeout(() => startStage(freePlay ? next : next, { free: freePlay }), 900);
-});
 const BRIDGES = {
-  0: { caps: ['The Menos fell. But the tear above Karakura kept widening.'], ally: {
+  k3: { caps: ['The Menos fell. But the tear above Karakura kept widening.'], ally: {
     soul_reaper: ['RUKIA', 'The trail leads through the Garganta, into Hueco Mundo. Go — I will report to the Thirteenth.'],
     quincy: ['URYŪ', 'It leads into Hueco Mundo. Urahara can open a way. Don\'t make me regret vouching for you.'],
     hollow: ['GRIMMJOW', 'The stink leads home. Hueco Mundo. Tear us a Garganta — you know how.'] } },
-  1: { caps: ['Beneath the white sand, black chains rose out of the dark.', 'The Gates of Hell were opening — on their own.'], self: 'If Hell is breaking open... then that is where the Hollows are being pulled.' },
+  h2: { caps: ['Beneath the white sand, black chains rose out of the dark.', 'The Gates of Hell were opening — on their own.'], self: 'If Hell is breaking open... then that is where the Hollows are being pulled.' },
 };
-function chapterBridge(idx) {
-  const b = BRIDGES[idx]; const p = G.player, race = p.race; const n = (p.custom.name || 'Nameless').toUpperCase();
-  const lines = []; const colors = {};
-  if (b.ally) { const [who, text] = b.ally[race]; lines.push([who, text]); colors[who] = G.allies[0].custom.colors.glow; }
+function storyBeat(m) {
+  const b = BRIDGES[m.id]; if (!b) return;
+  const p = G.player, n = (p.custom.name || 'Nameless').toUpperCase(); const lines = [], colors = {};
+  if (b.ally) { const [who, text] = b.ally[p.race]; lines.push([who, text]); colors[who] = G.allies[0].custom.colors.glow; }
   if (b.self) lines.push([n, b.self]);
-  bridge(lines, b.caps, () => { sfxPlay(stage.realm === 'karakura' ? 'garganta' : 'senkaimon'); impactFrame(3); G.mode = 'cutscene'; setTimeout(() => startStage(idx + 1), 700); }, { colors });
+  setTimeout(() => { if (G.mode === 'play') bridge(lines, b.caps, () => {}, { colors }); }, 1800);
 }
 function victory() {
-  G.mode = 'cutscene'; const st = G.stats;
-  grantXP(500);
+  const st = G.stats; grantXP(500);
   G.profile.tutDone = true; writeSave(G.profile);
-  resultScreen({ title: 'PROLOGUE COMPLETE', rows: [['Enemies purified', st.kills], ['Max combo', st.maxCombo], ['Damage dealt', Math.round(st.dmg)], ['Level', G.profile.level]], button: 'Free play', onDone: () => startStage(0, { free: true }) });
+  bridge(null, ['The Togabito fell, and the chains fell silent — for now.', 'But a breach means someone opened it. Somewhere, the Abyss is still converging.'], () => {
+    G.mode = 'cutscene';
+    resultScreen({ title: 'PROLOGUE COMPLETE', rows: [['Enemies purified', st.kills], ['Max combo', st.maxCombo], ['Damage dealt', Math.round(st.dmg)], ['Level', G.profile.level]], button: 'Keep exploring', onDone: () => { G.mode = 'play'; } });
+  });
 }
+initOpenWorld({ onStory: storyBeat, onFinale: victory, travelMenu, touch: () => Input.touchOn });
 on('kill', (e) => { G.profile.kills++; grantXP(e.T ? e.T.xp : 20); G.player.style.rank > G.profile.bestRank && (G.profile.bestRank = G.player.style.rank); });
 on('defeat', () => {
   if (G.mode === 'over') return; G.mode = 'over'; FX.monoTarget = 1; slowmo(0.3, 1.5);
-  setTimeout(() => resultScreen({ title: 'DEFEATED', rows: [['Enemies purified', G.stats.kills], ['Max combo', G.stats.maxCombo]], button: 'Rise again', onDone: () => { FX.monoTarget = 0; G.player.dead = false; startStage(G.profile.stage, { free: freePlay }); } }), 1200);
+  setTimeout(() => resultScreen({ title: 'DEFEATED', rows: [['Enemies purified', G.stats.kills], ['Max combo', G.stats.maxCombo]], button: 'Rise again', onDone: () => { FX.monoTarget = 0; G.player.dead = false; respawn(); } }), 1200);
 });
 
 // ---------------- start a game ----------------
@@ -196,12 +133,14 @@ function startGame(profile) {
   if (G.player) R.scene.remove(G.player.char.root);
   G.player = new Player(profile);
   G.allies = ALLY_DEFS[profile.custom.race];
-  hudVisible(true);
+  hudVisible(true); mountMinimap(ui);
   Input.wantLock = !Input.touchOn;
+  clearEnemies(); clearProjectiles(); clearFx(); G.mode = 'play';
+  const realm = Q.get('realm') || (profile.world && profile.world.realm) || 'karakura';
   if (!profile.seenIntro && !Q.get('auto')) {
-    startStage(0, { quiet: true });
-    prologue(profile.custom.race, G.allies[0], allyCustom, () => { profile.seenIntro = true; writeSave(profile); waveDelay = 1.2; });
-  } else startStage(Math.min(profile.stage || 0, STAGES.length - 1));
+    enterRealm('karakura', { quiet: true, reuse: true });
+    prologue(profile.custom.race, G.allies[0], allyCustom, () => { profile.seenIntro = true; writeSave(profile); });
+  } else enterRealm(realm, { reuse: true });
 }
 
 // ---------------- title ----------------
@@ -229,14 +168,14 @@ function togglePause() {
   const o = overlay(`<div class="top"><h2>Paused</h2></div>
   <div class="menu" style="display:flex;flex-direction:column;gap:12px;max-width:320px">
   <button class="brushbtn" data-a="resume"><span>Resume</span></button><button class="brushbtn" data-a="skills"><span>Techniques</span></button>
-  <button class="brushbtn" data-a="help"><span>Controls</span></button><button class="brushbtn" data-a="restart"><span>Restart area</span></button>
+  <button class="brushbtn" data-a="help"><span>Controls</span></button><button class="brushbtn" data-a="restart"><span>Return to safety</span></button>
   <button class="brushbtn" data-a="title"><span>Save &amp; quit to title</span></button></div>`);
   o.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
     const a = b.dataset.a; sfxPlay('ui');
     if (a === 'resume') { closeOverlay(); G.paused = false; }
     if (a === 'skills') skillsOverlay(() => { G.paused = false; });
     if (a === 'help') helpOverlay(() => { G.paused = false; });
-    if (a === 'restart') { closeOverlay(); G.paused = false; startStage(G.profile.stage, { free: freePlay }); }
+    if (a === 'restart') { closeOverlay(); G.paused = false; respawn(); }
     if (a === 'title') { writeSave(G.profile); location.search = ''; location.reload(); }
   }));
 }
@@ -253,7 +192,7 @@ function frame(now) {
     if (Input._down.k_KeyH && !frame.h) { frame.h = true; if (!document.getElementById('overlay')) { G.paused = true; helpOverlay(() => (G.paused = false)); } } if (!Input._down.k_KeyH) frame.h = false;
     stepGame(dt);
     if (G.player && G.player.awaken >= 100 && !G.player.release && !hintFlags.rel && !G.paused) { hintFlags.rel = 1; hint(Input.touchOn ? 'Your gauge is full — tap <b>RELEASE</b>' : 'Gauge full — press <b>V</b> to release', 6); }
-    if (!G.paused) { updateStage(dt); updateCamera(dt); updateHud(dt); }
+    if (!G.paused) { updateOpenWorld(dt); if (!OW.transition) updateCamera(dt); updateHud(dt); updateMinimap(mapData()); }
     if (G.ticked || G.paused) endFrame();
   } else {
     if (creator) creator.tick(dt);
@@ -275,4 +214,4 @@ if (Q.get('auto')) {
   startGame(prof);
 }
 requestAnimationFrame(frame);
-window.__G = G; window.__R = R;
+window.__G = G; window.__R = R; window.__OW = OW; window.__W = World;

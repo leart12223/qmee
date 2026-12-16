@@ -185,7 +185,7 @@ export function updateCamera(dt) {
       if (CAM.lastManual > 0.8) c.pitch += (wantPitch - c.pitch) * damp(2, dt);
       look.lerp(tc, Math.min(0.45, 0.25 + sep * 0.01) * CAM.lockW);
       look.y = Math.max(look.y, CAM.pivot.y - 0.2) + Math.min(tall * 0.25, 4) * CAM.lockW;
-      extra = Math.min(7, Math.max(0, sep - 3) * 0.38 + tall * 0.35) * CAM.lockW;
+      extra = Math.min(7, 0.6 + (tgt.radius || 0.5) * 0.7 + Math.max(0, sep - 3) * 0.38 + tall * 0.35) * CAM.lockW;
     } else if (CAM.lastManual > 1.0 && sep < 14) {
       // soft lock: gently keep the current threat in frame (only drifts when it is drifting out of view)
       const off = ad(desired, c.yaw);
