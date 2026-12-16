@@ -11,12 +11,14 @@ import { initAudio, sfxPlay, setMusic, updateMusic, heartbeat } from './audio.js
 import { buildKarakura, updateWorld, World } from './world.js';
 import { OW, initOpenWorld, enterRealm, updateOpenWorld, onPortal, travel, respawn, realmsAvailable, mapData } from './openworld.js';
 import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
-import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible, setMapSource } from './hud.js';
+import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible, setMapSource, togglePauseMenu } from './hud.js';
 import { openCreator, slash } from './creator.js';
 import { prologue, bridge, hint, updateHints, updateScene, inScene } from './story.js';
 
 const Q = new URLSearchParams(location.search);
 initRenderer(document.getElementById('gl'));
+const FXTEST = !!Q.get('fxtest');
+if (FXTEST) import('./fx/gallery.js').then((m) => m.runGallery());
 initInput(document.getElementById('gl'));
 const ui = document.getElementById('ui');
 let screen = 'title', creator = null, titleStage = null;
@@ -53,29 +55,6 @@ on('assist', (i) => {
     else { castAbility(caster, d.ability); p.comboHits += caster.comboHits; p.awaken = Math.min(100, p.awaken + caster.awaken); }
   }, 350);
   setTimeout(() => { afterimage(ch, d.custom.colors.glow, 0.3); R.scene.remove(ch.root); }, 1400);
-});
-
-// ---------------- release / ultimate presentation ----------------
-on('release', ({ tier, player }) => {
-  const p = player, pw = p.custom.power || {}, info = RACE_INFO[p.race];
-  const name = tier === 0 ? 'Reiatsu Burst' : info.releases[tier - 1];
-  const kanji = tier === 0 ? 'REIATSU BURST' : tier === 1 ? (p.race === 'soul_reaper' ? 'SHIKAI' : p.race === 'quincy' ? 'LETZT STIL' : 'RESURRECCIÓN') : (p.race === 'soul_reaper' ? 'BANKAI' : p.race === 'quincy' ? 'VOLLSTÄNDIG' : 'SEGUNDA ETAPA');
-  letterbox(true); FX.monoTarget = 0.85; setMusic({ release: true }); slowmo(0.2, 2.5);
-  const line = tier === 0 ? '' : tier === 1 ? (p.race === 'quincy' ? 'Letzt Stil.' : pw.releaseLine || '') : p.race === 'soul_reaper' ? `Bankai — ${pw.bankaiName || ''}` : p.race === 'quincy' ? `Vollständig — ${pw.vollName || pw.bankaiName || ''}` : `Resurrección: Segunda Etapa`;
-  if (line) toast(line, false, pw.color || '#fff');
-  heartbeat(3, () => {
-    cutIn({ title: kanji, sub: tier && pw.spiritName ? pw.spiritName : '', color: pw.color || p.custom.colors.glow, player: p, ms: 1600 });
-    impactFrame(6); shake(1); sfxPlay('choirHit');
-    ring(p.pos.clone().setY(0.2), p.custom.colors.glow, 12, 0.8); burst(p.center(new THREE.Vector3()), p.custom.colors.glow, 40, 14, 1, 0.2);
-    // shockwave knocks enemies back
-    for (const e of G.enemies) if (!e.dead && e.pos.distanceTo(p.pos) < 10) { e.vel.add(e.pos.clone().sub(p.pos).setY(0).normalize().multiplyScalar(14 / e.mass)); e.hitstun = Math.max(e.hitstun, 40); }
-    setTimeout(() => { letterbox(false); FX.monoTarget = 0; p.beginRelease(tier); }, 1100);
-  });
-});
-on('ultimate', ({ name, player }) => {
-  letterbox(true); slowmo(0.3, 1.2);
-  cutIn({ title: name, sub: 'ULTIMATE', color: player.custom.colors.glow, player, ms: 1250 });
-  sfxPlay('taiko'); setTimeout(() => letterbox(false), 1250);
 });
 
 // ---------------- open-world flow ----------------
@@ -136,7 +115,7 @@ function startGame(profile) {
   Input.wantLock = !Input.touchOn;
   clearEnemies(); clearProjectiles(); clearFx(); G.mode = 'play';
   const realm = Q.get('realm') || (profile.world && profile.world.realm) || 'karakura';
-  if (!profile.seenIntro && !Q.get('auto')) {
+  if (!profile.seenIntro && (!Q.get('auto') || Q.get('prologue'))) {
     enterRealm('karakura', { quiet: true, reuse: true });
     prologue(profile.custom.race, G.allies[0], allyCustom, () => { profile.seenIntro = true; writeSave(profile); });
   } else enterRealm(realm, { reuse: true });
@@ -162,21 +141,8 @@ function showTitle() {
 
 // ---------------- pause ----------------
 function togglePause() {
-  if (document.getElementById('overlay')) { closeOverlay(); G.paused = false; return; }
-  G.paused = true; if (document.pointerLockElement) document.exitPointerLock();
-  const o = overlay(`<div class="top"><h2>Paused</h2></div>
-  <div class="menu" style="display:flex;flex-direction:column;gap:12px;max-width:320px">
-  <button class="brushbtn" data-a="resume"><span>Resume</span></button><button class="brushbtn" data-a="skills"><span>Techniques</span></button>
-  <button class="brushbtn" data-a="help"><span>Controls</span></button><button class="brushbtn" data-a="restart"><span>Return to safety</span></button>
-  <button class="brushbtn" data-a="title"><span>Save &amp; quit to title</span></button></div>`);
-  o.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => {
-    const a = b.dataset.a; sfxPlay('ui');
-    if (a === 'resume') { closeOverlay(); G.paused = false; }
-    if (a === 'skills') skillsOverlay(() => { G.paused = false; });
-    if (a === 'help') helpOverlay(() => { G.paused = false; });
-    if (a === 'restart') { closeOverlay(); G.paused = false; respawn(); }
-    if (a === 'title') { writeSave(G.profile); location.search = ''; location.reload(); }
-  }));
+  if (document.pointerLockElement) document.exitPointerLock();
+  togglePauseMenu({ onRestart: () => respawn(), onTitle: () => { writeSave(G.profile); location.search = ''; location.reload(); } });
 }
 
 // ---------------- main loop ----------------
@@ -204,13 +170,13 @@ function frame(now) {
   renderFrame(now / 1000);
   requestAnimationFrame(frame);
 }
-showTitle();
+if (!FXTEST) showTitle();
 // ?auto=race → skip menus (used by automated screenshot tests)
-if (Q.get('auto')) {
+if (Q.get('auto') && !FXTEST) {
   document.getElementById('title')?.remove(); if (titleStage) R.scene.remove(titleStage.root);
   const c = defaultCustom(Q.get('auto') === '1' ? 'soul_reaper' : Q.get('auto'));
   const prof = newProfile(c); prof.level = +(Q.get('lv') || 1); if (Q.get('stage')) prof.stage = +Q.get('stage');
   startGame(prof);
 }
-requestAnimationFrame(frame);
-window.__G = G; window.__R = R; window.__OW = OW; window.__W = World;
+if (!FXTEST) requestAnimationFrame(frame);
+window.__G = G; window.__R = R; window.__OW = OW; window.__W = World; window.__travel = travel;

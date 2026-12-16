@@ -17,12 +17,12 @@ export const STORY = [
   { id: 'k4', realm: 'karakura', at: 'garganta', title: 'Open the way', brief: 'The trail leads into Hueco Mundo. Reach the Garganta on the river flats.', gate: 'hueco' },
   { id: 'h1', realm: 'hueco', at: 'grove', title: 'The desert stirs', brief: 'Adjuchas packs hunt among the quartz groves.',
     waves: [{ text: 'The desert stirs. Adjuchas packs hunt here.', spawn: [['adjuchas', 3], ['grunt', 2]] }] },
-  { id: 'h2', realm: 'hueco', at: 'citadelGate', title: 'Gate of the Pale Citadel', brief: 'Arrancar guard the gate of the white fortress.',
-    waves: [{ text: 'Arrancar guards hold the gate.', spawn: [['arrancar', 2], ['adjuchas', 1]] }, { text: 'A Privaron Espada blocks the way.', spawn: [['arrancar', 1, { name: 'Privaron Espada', hp: 3200, def: 55, bossBar: true, poise: 140, dmg: 110 }]] }] },
+  { id: 'h2', realm: 'hueco', at: 'citadelGate', title: 'Gate of Las Noches', brief: 'Arrancar guard the gate of the white fortress.',
+    waves: [{ text: 'Arrancar guards hold the gate.', spawn: [['arrancar', 2], ['adjuchas', 1]] }, { text: 'A Privaron Espada blocks the way.', spawn: [['espada', 1, { name: 'Privaron Espada', title: 'PRIVARON ESPADA', kanji: '十刃落ち', hp: 3600 }]] }] },
   { id: 'h3', realm: 'hueco', at: 'ribs', title: 'The ground splits', brief: 'Black chains rise beneath the colossus bones. Pass through the gate of Hell.', gate: 'hell', spawnGate: true },
   { id: 'x1', realm: 'hell', at: 'front', title: 'Sinners at the chains', brief: 'The damned claw at their chains.',
     waves: [{ text: 'Sinners claw at the chains.', spawn: [['grunt', 4], ['adjuchas', 2]] }] },
-  { id: 'x2', realm: 'hell', at: 'gate', title: 'The Ninefold Gate', brief: 'A Togabito is breaking its shackles before the great gate.', final: true,
+  { id: 'x2', realm: 'hell', at: 'gate', title: 'The Gate of Hell', brief: 'A Togabito is breaking its shackles before the great gate.', final: true,
     waves: [{ text: 'A Togabito breaks its shackles.', spawn: [['togabito', 1]] }] },
 ];
 
@@ -30,8 +30,8 @@ export const STORY = [
 export const SIDE = {
   karakura: [
     { id: 'ks1', at: 'school', title: 'Duel on the school field', kind: 'side', repeat: 240, waves: [{ text: 'A masked Arrancar is waiting on the field.', spawn: [['arrancar', 1, { name: 'Wandering Arrancar' }]] }] },
-    { id: 'ks2', at: 'hub', title: 'Menos sighting', kind: 'menos', repeat: 420, after: 'k3', waves: [{ text: 'A Menos Grande looms over downtown!', spawn: [['menos', 1], ['adjuchas', 2]] }] },
-    { id: 'ks3', at: 'clinic', title: 'Clinic under siege', kind: 'side', repeat: 300, waves: [{ text: 'Hollows are drawn to the wounded at the clinic.', spawn: [['grunt', 4]] }, { text: 'Their Adjuchas arrives.', spawn: [['adjuchas', 2]] }] },
+    { id: 'ks2', at: 'hub', title: 'Menos sighting', kind: 'menos', repeat: 420, after: 'k3', waves: [{ text: 'A Menos Grande looms over downtown!', spawn: [['menos', 1], ['brute', 1], ['adjuchas', 1]] }] },
+    { id: 'ks3', at: 'clinic', title: 'Clinic under siege', kind: 'side', repeat: 300, waves: [{ text: 'Hollows are drawn to the wounded at the clinic.', spawn: [['grunt', 4]] }, { text: 'A huge Hollow smashes through the wall!', spawn: [['brute', 1], ['adjuchas', 1]] }] },
   ],
   hueco: [
     { id: 'hs1', at: 'ribs', title: 'Bone-yard hunt', kind: 'side', repeat: 200, waves: [{ text: 'Hollows nest in the colossus bones.', spawn: [['grunt', 3], ['adjuchas', 2]] }] },
@@ -39,7 +39,7 @@ export const SIDE = {
   soul: [
     { id: 'ss1', at: 'dojo', title: 'Training-ground trial', kind: 'side', repeat: 180, waves: [{ text: 'A rogue swordsman challenges you.', spawn: [['arrancar', 1, { name: 'Rogue Swordsman', rogue: true }]] }] },
     { id: 'ss2', at: 'village', title: 'Raid on the outer village', kind: 'side', repeat: 240, waves: [{ text: 'Hollows have slipped past the outer wall!', spawn: [['grunt', 4], ['adjuchas', 1]] }, { text: 'A larger one follows.', spawn: [['adjuchas', 2]] }] },
-    { id: 'ss3', at: 'plaza', title: 'Incursion at the Shiun Tower', kind: 'menos', repeat: 400, waves: [{ text: 'A Menos has torn into the court itself!', spawn: [['menos', 1], ['grunt', 3]] }] },
+    { id: 'ss3', at: 'plaza', title: 'Incursion at the Senzaikyū', kind: 'menos', repeat: 400, waves: [{ text: 'A Menos has torn into the court itself!', spawn: [['menos', 1], ['grunt', 3]] }] },
   ],
   hell: [
     { id: 'xs1', at: 'gate', title: 'Chain-breakers', kind: 'side', repeat: 200, waves: [{ text: 'Togabito test the chains again.', spawn: [['adjuchas', 3], ['arrancar', 1, { name: 'Damned Arrancar' }]] }] },

@@ -6,6 +6,7 @@ import { R, toonMat, FX } from './render.js';
 import { cullChunks } from './worldkit.js';
 
 export const World = {
+  sunWorld: new THREE.Vector3(), sunDir: null,
   realm: null, group: null, colliders: [], platforms: [], size: 120, rain: null, puddles: [], sun: null, hemi: null, props: [],
   life: [], chunks: [], viewDist: 300, heightFn: null, grid: new Map(), pgrid: new Map(), focus: null, bounds: null, camBlockers: [],
 };
@@ -108,6 +109,7 @@ export function skyDome(top, bottom, moonColor = '#fff7e0', moonPos = new THREE.
         vec3 q = floor(d*300.0); c += step(0.997, h(q)) * smoothstep(0.3, 0.9, t) * stars;
         gl_FragColor = vec4(c,1.0); }`,
   });
+  World.sunDir = moonPos.clone().normalize(); World.sunWorld = World.sunWorld || new THREE.Vector3();
   const sky = new THREE.Mesh(geo, mat); sky.renderOrder = -10; sky.frustumCulled = false; sky.userData.noOutline = true; World.group.add(sky); World.sky = sky;
   if (moonR > 0) {
     const mg = new THREE.Group(); mg.userData.sky = true;
@@ -156,6 +158,7 @@ export function updateWorld(dt, camPos) {
   if (World.sky) World.sky.position.copy(_cp);
   if (World.cloudGroup) { World.cloudGroup.position.set(_cp.x, 0, _cp.z); World.cloudGroup.rotation.y += dt * 0.004; }
   if (World.moon) World.moon.position.copy(_cp);
+  if (World.sunDir && World.sunWorld) World.sunWorld.copy(World.sunDir).multiplyScalar(560).add(_cp);
   for (const f of World.life || []) f(dt, camPos);
   if (World.rain) { World.rain.position.set(camPos.x, 0, camPos.z); const p = World.rain.geometry.attributes.position; for (let i = 0; i < p.count; i += 2) { let y = p.getY(i) - dt * 34; if (y < 0) y += 40; p.setY(i, y); p.setY(i + 1, y - 0.8); } p.needsUpdate = true; }
 }

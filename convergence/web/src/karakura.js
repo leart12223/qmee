@@ -374,7 +374,7 @@ function aoiClinic(bx, bz) {
   lbox(F, '#7a4a42', 0, 3.0, -d / 2 - 0.6, w + 0.6, 0.18, 1.3, { ao: 0 });
   for (let i = 0; i < 4; i++) { win(F, 'f', -5.5 + i * 3.4, 1.5, -d / 2, 1.8, 1.2, i < 2 ? 1 : 0.3); win(F, 'f', -5.5 + i * 3.4, 4.6, -d / 2, 1.5, 1.1, 0.6); }
   lput(F, GEO.plane, '#bfe0ee', 5.4, 1.15, -d / 2 - 0.05, Math.PI, 2.0, 2.3, 1, { kind: 'glow' }); // glass door
-  const [sx, sz] = F.at(-1.6, -d / 2 - 1.27); S.add('葵医院 AOI CLINIC', sx, 3.62, sz, Math.PI, 6.4, 0.85, '#f8faf6', '#2a7a5a', { border: '#2a7a5a' });
+  const [sx, sz] = F.at(-1.6, -d / 2 - 1.27); S.add('黒崎医院 KUROSAKI CLINIC', sx, 3.62, sz, Math.PI, 6.4, 0.85, '#f8faf6', '#2a7a5a', { border: '#2a7a5a' });
   lbox(F, '#2a9a6a', 7.6, 0, -6.6, 0.25, 2.6, 0.25); const [cx, cz] = F.at(7.6, -6.75); S.add('✚', cx, 2.9, cz, Math.PI, 0.9, 0.9, '#2a9a6a', '#ffffff');
   colR(F, 0, 0, w, d, 8.4); lotWall(bx - 2, bz + 1.5, w + 4, d + 7, -1);
   house(bx + 8, bz + 7, 7, 7, Math.PI); tree(bx - 10, bz + 7, 'sakura');
@@ -388,7 +388,7 @@ function tsukimiShop(bx, bz) {
   for (let i = 0; i < 6; i++) lput(F, GEO.plane, i % 2 ? '#f4e6c4' : '#ffe9b8', -5.5 + i * 2.2, 1.3, -d / 2 - 0.04, Math.PI, 2.0, 2.4, 1, { kind: i % 3 ? 'glow' : 'lit' });
   for (let i = 0; i < 7; i++) lbox(F, '#4a3426', -6.4 + i * 2.13, 0, -d / 2 - 0.06, 0.14, 2.6, 0.12);
   for (let i = 0; i < 3; i++) lput(F, GEO.plane, '#3a4a7a', -2.4 + i * 0.85, 2.25, -d / 2 - 0.5, Math.PI, 0.78, 0.9, 1, { ao: 0, side: 2 }); // noren
-  const [sx, sz] = F.at(0, -d / 2 - 1.62); S.add('月見堂 TSUKIMI-DŌ', sx, 4.25, sz, Math.PI, 5.6, 1.0, '#2e2018', '#f4e2b8', { font: '"Yuji Boku", serif' });
+  const [sx, sz] = F.at(0, -d / 2 - 1.62); S.add('浦原商店 URAHARA SHOP', sx, 4.25, sz, Math.PI, 5.6, 1.0, '#2e2018', '#f4e2b8', { font: '"Yuji Boku", serif' });
   lbox(F, '#c9b28e', 0, 0, -10, 24, 0.05, 12, { kind: 'flat', ao: 0 }); // dirt yard
   colR(F, 0, 0, w, d, 5.6);
   for (const s of [-1, 1]) { box('#6a5040', bx + s * 11.5, 0, bz - 4, 0.3, 1.5, 12); addCollider(bx + s * 11.5, bz - 4, 0.4, 12, 1.5); }
@@ -405,7 +405,7 @@ function seiranHigh(bx, bz) {
   lput(F, GEO.cyl, '#f7f4ee', w / 2 + 0.05, h - 2.4, 0, 0, 2.6, 0.2, 2.6, { rz: Math.PI / 2, ao: 0 });
   lput(F, GEO.cyl, '#2a2a34', w / 2 + 0.2, h - 2.4, 0, 0, 2.1, 0.06, 2.1, { rz: Math.PI / 2, ao: 0 });
   lput(F, GEO.box, '#f7f4ee', w / 2 + 0.28, h - 2.4, 0, 0, 0.04, 0.8, 0.08, { ao: 0 });
-  const [sx, sz] = F.at(w / 2 + 0.22, 9.5); S.add('青嵐高校 SEIRAN HIGH', sx, 3.2, sz, Math.PI / 2, 6.4, 0.8, '#f4f2ea', '#2a3a5a', { font: 'serif' });
+  const [sx, sz] = F.at(w / 2 + 0.22, 9.5); S.add('空座第一高校 KARAKURA HIGH', sx, 3.2, sz, Math.PI / 2, 6.4, 0.8, '#f4f2ea', '#2a3a5a', { font: 'serif' });
   colR(F, 0, 0, w, d, h + 0.5);
   // gate on the north road with sakura
   box('#d8d4cc', bx + 6, 0, bz - 13, 0.6, 2.2, 0.6); box('#d8d4cc', bx + 12, 0, bz - 13, 0.6, 2.2, 0.6);

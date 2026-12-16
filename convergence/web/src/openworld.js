@@ -20,7 +20,7 @@ import { STORY, SIDE, GATES, REALM_INFO, KIND_COL, makeMarker, tickMarker, mapSn
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const OW = { pois: [], trackedId: null, objective: '', district: '', encounter: null, transition: null, dir: { t: 50 }, packs: [], hooks: {}, realm: null, busy: false, gateFx: [] };
 const BUILD = { karakura: () => buildKarakura({}), hueco: () => buildHueco(), hell: () => buildHell(), soul: () => buildSoulSociety() };
-const DISTRICT_NAME = { river: 'ONOSE RIVERBANK', arcade: 'HANAMICHI ARCADE', park: 'KŌEN PARK', station: 'STATION FRONT', school: 'SEIRAN HIGH', downtown: 'DOWNTOWN KARAKURA', residential: 'RESIDENTIAL STREETS' };
+const DISTRICT_NAME = { river: 'ONOSE RIVERBANK', arcade: 'HANAMICHI ARCADE', park: 'KŌEN PARK', station: 'STATION FRONT', school: 'KARAKURA HIGH', downtown: 'DOWNTOWN KARAKURA', residential: 'RESIDENTIAL STREETS' };
 
 export function initOpenWorld(hooks = {}) { OW.hooks = hooks; }
 function prof() { const p = G.profile; p.world ||= { realm: 'karakura', story: 0, cd: {} }; p.world.cd ||= {}; return p.world; }
@@ -45,7 +45,8 @@ export function enterRealm(id, opts = {}) {
     try { snapCamera(); } catch (e) { /* camera module may differ */ }
   }
   buildPOIs();
-  setMusic({ realm: id === 'soul' ? 'karakura' : id, inCombat: false, intensity: 0 });
+  setMusic({ realm: id === 'soul' ? 'soul_society' : id, inCombat: false, intensity: 0 });
+  FX.realm = id; FX.sunPos = World.sunWorld;
   if (!opts.quiet) { const I = REALM_INFO[id]; realmCard(I.title, I.sub); }
   refreshObjective(true);
 }
@@ -270,11 +271,14 @@ function triggerBreach() {
   pos.y = groundAt(pos.x, pos.z, 40);
   const pool = { karakura: [['grunt', 3], ['adjuchas', 1]], soul: [['grunt', 3], ['adjuchas', 1]], hueco: [['adjuchas', 2], ['grunt', 2]], hell: [['grunt', 3], ['adjuchas', 2]] }[OW.realm];
   const lvl = G.profile ? G.profile.level : 1; const spec = pool.map(([t, n]) => [t, n + (lvl > 6 ? 1 : 0)]);
+  if (lvl >= 3 && Math.random() < 0.4) spec.push(['brute', 1]);
   if (lvl >= 5 && Math.random() < 0.3) spec.push(['arrancar', 1, { name: 'Arrancar Raider' }]);
+  if (lvl >= 12 && Math.random() < 0.08) spec.push(['espada', 1, { name: 'Wandering Espada', title: 'ESPADA' }]);
   const poi = addPOI({ id: 'breach' + Date.now(), kind: 'breach', label: 'Garganta breach', pos, mission: { title: 'Garganta breach', waves: [{ text: 'Hollows pour out of the tear in the sky!', spawn: spec }, ...(lvl >= 3 ? [{ text: 'The tear is still open — more are coming!', spawn: [['grunt', 2], ['adjuchas', 1]] }] : [])] } });
   const enc = startEncounter(poi, true);
   enc.crack = crackMesh(); enc.crack.position.set(pos.x, pos.y + 30, pos.z); World.group.add(enc.crack);
   toast('!! A GARGANTA IS TEARING OPEN', false, '#ff3a4a'); sfxPlay('garganta');
+  OW.objective = 'The sky is tearing open — get ready!'; setObjective(OW.objective);
   FX.monoTarget = 0; panic(pos.x, pos.z, 80, 45);
   OW.trackedId = poi.id;
 }
@@ -362,7 +366,8 @@ export function updateOpenWorld(dt) {
   tickTransition(dt);
   for (const g of OW.gateFx) { const u = g.userData; if (u.glow && !OW.transition) u.glow.material.opacity = (u.kind === 'hell' ? 0.3 : 0.75) + Math.sin(performance.now() / 300) * 0.15; }
   const cam = R.camera.position;
-  for (const o of OW.pois) if (o.marker) tickMarker(o.marker, dt, cam);
+  const cut = document.body.classList.contains('cutscene');
+  for (const o of OW.pois) if (o.marker) { o.marker.visible = !cut && !(OW.encounter && OW.encounter.poi === o); tickMarker(o.marker, dt, cam); }
   if (G.mode !== 'play' || G.paused) return;
   const p = G.player;
   tickEncounter(dt);
