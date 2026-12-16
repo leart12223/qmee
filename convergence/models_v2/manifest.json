@@ -1,0 +1,221 @@
+{
+ "bodies": [
+  {
+   "id": "base_body_m",
+   "file": "base_body_m.glb",
+   "tris": 8900,
+   "bytes": 355792,
+   "sex": "m",
+   "meshes": [
+    "body_torso",
+    "body_neck",
+    "body_upper_arms",
+    "body_forearms",
+    "body_thighs",
+    "body_shins",
+    "body_feet",
+    "body_hands",
+    "body_head"
+   ],
+   "default_face": "face_m_sharp",
+   "materials": [
+    "skin"
+   ],
+   "recommended_root_scale": 1.0
+  },
+  {
+   "id": "base_body_f",
+   "file": "base_body_f.glb",
+   "tris": 8900,
+   "bytes": 354656,
+   "sex": "f",
+   "meshes": [
+    "body_torso",
+    "body_neck",
+    "body_upper_arms",
+    "body_forearms",
+    "body_thighs",
+    "body_shins",
+    "body_feet",
+    "body_hands",
+    "body_head"
+   ],
+   "default_face": "face_f_soft",
+   "materials": [
+    "skin"
+   ],
+   "recommended_root_scale": 0.95
+  }
+ ],
+ "faces": [
+  {
+   "id": "face_m_sharp",
+   "file": "face_m_sharp.glb",
+   "slot": "face",
+   "fits": "base_body_m",
+   "tris": 44,
+   "bytes": 35612,
+   "materials": [
+    "eye",
+    "hair"
+   ],
+   "style": "m_sharp"
+  },
+  {
+   "id": "face_m_soft",
+   "file": "face_m_soft.glb",
+   "slot": "face",
+   "fits": "base_body_m",
+   "tris": 44,
+   "bytes": 36784,
+   "materials": [
+    "eye",
+    "hair"
+   ],
+   "style": "m_soft"
+  },
+  {
+   "id": "face_f_soft",
+   "file": "face_f_soft.glb",
+   "slot": "face",
+   "fits": "base_body_f",
+   "tris": 40,
+   "bytes": 35964,
+   "materials": [
+    "eye",
+    "hair"
+   ],
+   "style": "f_soft"
+  },
+  {
+   "id": "face_f_sharp",
+   "file": "face_f_sharp.glb",
+   "slot": "face",
+   "fits": "base_body_f",
+   "tris": 40,
+   "bytes": 37180,
+   "materials": [
+    "eye",
+    "hair"
+   ],
+   "style": "f_sharp"
+  }
+ ],
+ "parts": [
+  {
+   "id": "hair_spiky",
+   "file": "hair_spiky.glb",
+   "slot": "hair",
+   "tris": 4704,
+   "bytes": 179920,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_wild_spikes",
+   "file": "hair_wild_spikes.glb",
+   "slot": "hair",
+   "tris": 4428,
+   "bytes": 169752,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_short_neat",
+   "file": "hair_short_neat.glb",
+   "slot": "hair",
+   "tris": 3874,
+   "bytes": 149328,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_slicked_back",
+   "file": "hair_slicked_back.glb",
+   "slot": "hair",
+   "tris": 3382,
+   "bytes": 131020,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_bob_strand",
+   "file": "hair_bob_strand.glb",
+   "slot": "hair",
+   "tris": 3048,
+   "bytes": 118868,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_long_straight",
+   "file": "hair_long_straight.glb",
+   "slot": "hair",
+   "tris": 4184,
+   "bytes": 160376,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_long_flowing",
+   "file": "hair_long_flowing.glb",
+   "slot": "hair",
+   "tris": 4848,
+   "bytes": 184756,
+   "materials": [
+    "hair"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  },
+  {
+   "id": "hair_ponytail",
+   "file": "hair_ponytail.glb",
+   "slot": "hair",
+   "tris": 4248,
+   "bytes": 164632,
+   "materials": [
+    "hair",
+    "cloth_accent"
+   ],
+   "fits": [
+    "base_body_m",
+    "base_body_f"
+   ]
+  }
+ ],
+ "enemies": [],
+ "presets": []
+}

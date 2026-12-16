@@ -39,9 +39,9 @@ def body_scene(sex="m"):
     J = K.J()
     jp = lambda b, e=0: np.array(J[b][e])
     # ---------------- torso ----------------
-    sc.add(Ellipsoid((0, 0.010, 0.968), (0.140 if f else 0.120, 0.094 if f else 0.088, 0.098)), 0)
-    sc.add(RoundCone((0, -0.004, 0.99), (0, -0.002, 1.17 if f else 1.20), 0.100 if f else 0.114,
-                     0.086 if f else 0.120, squash=(1.0, 0.78)), 0.05)
+    sc.add(Ellipsoid((0, 0.010, 0.968), (0.132 if f else 0.120, 0.094 if f else 0.088, 0.098)), 0)
+    sc.add(RoundCone((0, -0.004, 0.99), (0, -0.002, 1.17 if f else 1.20), 0.106 if f else 0.114,
+                     0.096 if f else 0.120, squash=(1.0, 0.78)), 0.05)
     if not f:  # obliques: straight male flank, no waist pinch
         both(sc, lambda sx: Ellipsoid((0.088 * sx, 0.004, 1.10), (0.048, 0.07, 0.11)), 0.05)
     sc.add(Ellipsoid((0, 0.006, 1.300 if f else 1.29), (0.120 if f else 0.140, 0.092 if f else 0.100, 0.160 if f else 0.172)), 0.05)
@@ -83,7 +83,7 @@ def body_scene(sex="m"):
     both(sc, lambda sx: Ellipsoid((0.064 * sx if f else 0.058 * sx, 0.056, 0.918), (0.078 if f else 0.066, 0.062 if f else 0.056,
                                                                  0.085 if f else 0.074)), 0.03)
     if f:
-        both(sc, lambda sx: Ellipsoid((0.125 * sx, 0.004, 0.925), (0.055, 0.07, 0.10)), 0.04)
+        both(sc, lambda sx: Ellipsoid((0.112 * sx, 0.004, 0.925), (0.05, 0.07, 0.10)), 0.04)
     # ---------------- arms ----------------
     for side, sx in (("L", 1), ("R", -1)):
         s, e = jp("upper_arm." + side), jp("forearm." + side)
@@ -198,13 +198,13 @@ def face_proxy_normals(P, sex="m"):
 
 
 def face_mask(P):
-    """1 on the face front, falling to 0 toward the ears / top / under the chin."""
+    """1 on the face front and sides, falling to 0 toward the back / top / under the chin.
+    Used as the Data Transfer mix weight for the proxy-ellipsoid normals."""
     x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    a = np.clip((-y - 0.02) / 0.04, 0, 1)
-    b = np.clip((0.075 - np.abs(x)) / 0.02, 0, 1)
-    c = np.clip((1.700 - z) / 0.02, 0, 1)
+    a = np.clip((0.035 - y) / 0.06, 0, 1)
+    c = np.clip((1.735 - z) / 0.04, 0, 1)
     d = np.clip((z - 1.535) / 0.012, 0, 1)
-    return a * b * c * d
+    return a * c * d
 
 
 # =====================================================================================
@@ -298,6 +298,12 @@ def body_weights(P, legs_soft=1.0, arms_soft=1.0):
         "neck": t_nk * (1 - t_hd),
         "head": t_hd,
     }
+    def chain_dist(bones):
+        d = np.full(n, 9.0)
+        for b in bones:
+            dd, _ = K.seg_dist(P, jp(b, 0), jp(b, 1))
+            d = np.minimum(d, dd)
+        return d
     # ---- legs ----
     leg = {}
     for side, sx in (("L", 1), ("R", -1)):
@@ -306,6 +312,9 @@ def body_weights(P, legs_soft=1.0, arms_soft=1.0):
         q = np.array([0.075 * sx, 0, 0.928])
         wl = plane_blend(P, q, nrm, 0.045 * legs_soft)
         wl = wl * smoothstep(-0.01, 0.025, x * sx)          # never the other side
+        dl = chain_dist(["thigh." + side, "shin." + side, "foot." + side])
+        da = chain_dist(["upper_arm." + side, "forearm." + side, "hand." + side])
+        wl = wl * (1 - smoothstep(0.13, 0.19, dl) * legs_soft) * (da > dl * 0.8)
         kn, an = jp("shin." + side), jp("foot." + side)
         dleg = (an - kn) / np.linalg.norm(an - kn)
         t_kn = plane_blend(P, kn, dleg, 0.035)
@@ -319,8 +328,10 @@ def body_weights(P, legs_soft=1.0, arms_soft=1.0):
         d = (e - s) / np.linalg.norm(e - s)
         # armpit-to-shoulder-top plane: tilted so the deltoid belongs to the arm
         nrm = d + np.array([0.35 * sx, 0, 0.25])
-        wa = plane_blend(P, s - d * 0.035, nrm, 0.040 * arms_soft)
+        wa = plane_blend(P, s - d * 0.030, nrm, 0.055 * arms_soft)
         wa = wa * smoothstep(0.04, 0.09, x * sx)
+        da = chain_dist(["upper_arm." + side, "forearm." + side, "hand." + side])
+        wa = wa * (1 - smoothstep(0.11, 0.16, da))
         t_el = plane_blend(P, e, d, 0.032)
         t_wr = plane_blend(P, w - d * 0.004, d, 0.018)
         arm[side] = (wa, {"upper_arm." + side: 1 - t_el, "forearm." + side: t_el * (1 - t_wr),

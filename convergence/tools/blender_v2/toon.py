@@ -40,7 +40,7 @@ def setup(res=(1600, 900)):
     sun.use_shadow = False  # cel shading from normals only (outline hulls must not shadow)
     so = bpy.data.objects.new("sun", sun)
     sc.collection.objects.link(so)
-    d = Vector((-0.55, -1.0, 1.1)).normalized()  # light comes from front-left-top
+    d = Vector((-0.5, -1.0, 0.75)).normalized()  # light comes from front-left-top
     so.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
     return sc
 

@@ -618,7 +618,7 @@ def write_glb(path, js, binary):
         f.write(out)
 
 
-def patch_glb(path, alpha_mask=(), double_sided=(), extras=None):
+def patch_glb(path, alpha_mask=(), double_sided=(), extras=None, clamp=False, factors=None):
     """Normalise material names (strip .001), set alphaMode MASK for decal materials,
     doubleSided where requested, and asset extras."""
     js, binary = read_glb(path)
@@ -630,8 +630,16 @@ def patch_glb(path, alpha_mask=(), double_sided=(), extras=None):
             m["alphaCutoff"] = 0.5
         elif m.get("alphaMode") == "BLEND":
             m.pop("alphaMode")
+        m.pop("doubleSided", None)
         if base in double_sided:
             m["doubleSided"] = True
+        if factors and base in factors:
+            m.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = list(hex_rgba(factors[base]))
+        if "emissiveTexture" in m:
+            m["emissiveFactor"] = [1.0, 1.0, 1.0]
+    if clamp:
+        for smp in js.get("samplers", []):
+            smp["wrapS"] = smp["wrapT"] = 33071
     if extras:
         js.setdefault("asset", {})["extras"] = extras
     write_glb(path, js, binary)
@@ -686,3 +694,93 @@ def V3(*a):
 def jp(bone, end=0):
     """Joint position as numpy (end 0 = head, 1 = tail)."""
     return np.array(J()[bone][end])
+
+
+# =====================================================================================
+# generic skinned mesh builder from arrays
+# =====================================================================================
+def build_mesh(name, V, F, mats=("skin",), fmat=None, N=None, W=None, outline_N=None,
+               outline_w=None, uv=None, arm=None, colors=None, smooth=True, mat_objs=None):
+    """V (n,3), F list of index tuples, fmat per-face material index into mats.
+    N: per-vertex custom normals; W: {bone: weights}; outline_N / outline_w per vertex."""
+    obj = mesh_from_arrays(name, V, F)
+    me = obj.data
+    for i, m in enumerate(mats):
+        mo = (mat_objs or {}).get(m) or get_material(m, (colors or {}).get(m))
+        me.materials.append(mo)
+    if fmat is not None:
+        me.polygons.foreach_set("material_index", np.asarray(fmat, dtype=np.int32))
+    if uv is not None:
+        uvl = me.uv_layers.new(name="UVMap")
+        vi = np.zeros(len(me.loops), dtype=np.int64)
+        me.loops.foreach_get("vertex_index", vi)
+        uvl.data.foreach_set("uv", np.asarray(uv, dtype=np.float32)[vi].ravel())
+    for p in me.polygons:
+        p.use_smooth = smooth
+    if N is not None:
+        set_custom_normals(obj, N)
+    if W is not None:
+        set_weights(obj, W)
+    if outline_N is None:
+        bake_outline_attrs(obj, (lambda V_, N_: outline_w) if outline_w is not None else None)
+    else:
+        a = me.attributes.new("_OUTLINE_NORMAL", "FLOAT_VECTOR", "POINT")
+        a.data.foreach_set("vector", np.asarray(outline_N, dtype=np.float32).ravel())
+        b = me.attributes.new("_OUTLINE_WIDTH", "FLOAT", "POINT")
+        w = np.ones(len(V)) if outline_w is None else np.asarray(outline_w)
+        b.data.foreach_set("value", w.astype(np.float32))
+    if arm is not None:
+        bind(obj, arm)
+    return obj
+
+
+def subset(V, F, keep_faces, *per_vertex):
+    """Extract faces (bool mask) with re-indexed vertices; per_vertex arrays/dicts follow."""
+    F = [f for f, k in zip(F, keep_faces) if k]
+    used = sorted({i for f in F for i in f})
+    remap = {o: n for n, o in enumerate(used)}
+    F2 = [tuple(remap[i] for i in f) for f in F]
+    idx = np.array(used, dtype=np.int64)
+    out = [np.asarray(V)[idx], F2]
+    for a in per_vertex:
+        if a is None:
+            out.append(None)
+        elif isinstance(a, dict):
+            out.append({k: np.asarray(v)[idx] for k, v in a.items()})
+        else:
+            out.append(np.asarray(a)[idx])
+    return out
+
+
+def obj_arrays(obj):
+    """V, F and per-vertex normals (custom normals averaged)."""
+    V, F = mesh_arrays(obj)
+    me = obj.data
+    ln = np.zeros(len(me.loops) * 3)
+    me.corner_normals.foreach_get("vector", ln)
+    ln = ln.reshape(-1, 3)
+    vi = np.zeros(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", vi)
+    N = np.zeros_like(V)
+    np.add.at(N, vi, ln)
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-12
+    return V, F, N
+
+
+def weld_normals(V, N, merge_dist=1e-4):
+    key = np.round(np.asarray(V) / merge_dist).astype(np.int64)
+    _, inv = np.unique(key, axis=0, return_inverse=True)
+    inv = inv.ravel()
+    acc = np.zeros((inv.max() + 1, 3))
+    np.add.at(acc, inv, N)
+    acc /= np.linalg.norm(acc, axis=1, keepdims=True) + 1e-12
+    return acc[inv]
+
+
+def save_npz(name, **kw):
+    np.savez_compressed(os.path.join(CACHE, name + ".npz"), **{k: np.asarray(v, dtype=object) if k == "F" else v for k, v in kw.items()})
+
+
+def load_npz(name):
+    d = np.load(os.path.join(CACHE, name + ".npz"), allow_pickle=True)
+    return {k: (list(map(tuple, d[k])) if k == "F" else d[k]) for k in d.files}
