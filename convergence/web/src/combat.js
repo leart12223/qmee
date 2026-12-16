@@ -27,6 +27,8 @@ export const MOVESETS = {
       M({ id: 'A3', name: 'Air Spin', track: [[0, 's2b'], [2, 'rave'], [6, 's4b'], [14, 'air']], s: 4, a: 3, r: 12, cancelA: 8, cancelS: 7, dmg: 40, air: true, lift: 0.6, push: 0.4 }),
       M({ id: 'A4', name: 'Rave', track: [[0, 'rave'], [3, 's4a'], [6, 's4b'], [9, 'rave'], [12, 's4a'], [15, 's4b'], [28, 'air']], s: 8, a: 8, r: 20, cancelA: 16, cancelS: 12, dmg: 18, hits: 6, hitInterval: 2, air: true, style: 22, spike: true, hitstop: 2 }),
     ],
+    // perfect-guard / perfect-dodge counter (shunpo behind the attacker, wide draw cut)
+    counter: M({ id: 'CT', name: 'Senka', track: [[0, 's4a'], [3, 's4b'], [26, 'guard']], s: 3, a: 4, r: 20, cancelA: 12, cancelS: 10, dmg: 150, hitstop: 9, style: 28, heavy: true, push: 5, arc: 220, range: 3.2, poise: 60, lift: 1.5 }),
     helm: M({ id: 'HS', name: 'Helm Splitter', track: [[0, 'heavyA'], [6, 'plunge']], s: 6, a: 999, r: 18, cancelA: 12, cancelS: 12, dmg: 160, hitstop: 8, style: 16, helm: true, heavy: true, arc: 360, range: 3 }),
   },
 };
@@ -104,7 +106,7 @@ export class StyleRank {
     return fresh;
   }
   bonus(kind, t) {
-    const v = { justBlock: 40, jbCounter: 30, enemyStep: 10, perfectDodge: 25, kill: 20, airKill: 35, taunt: 15, clash: 60, envKill: 30 }[kind] || 0;
+    const v = { finisher: 80, counter: 45, justBlock: 40, jbCounter: 30, enemyStep: 10, perfectDodge: 25, kill: 20, airKill: 35, taunt: 15, clash: 60, envKill: 30 }[kind] || 0;
     if (kind === 'taunt') { if (t - this.lastTaunt < 5) return 0; this.lastTaunt = t; }
     this._gain(v * RANK_MULT[Math.max(0, this.rank)] + v * 0.3); return v;
   }

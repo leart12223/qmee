@@ -34,7 +34,30 @@ const result = await esbuild.build({
       b.onResolve({ filter: /^virtual:models$/ }, () => ({ path: 'models', namespace: 'virt' }));
       b.onLoad({ filter: /.*/, namespace: 'virt' }, () => ({ contents: 'export default ' + JSON.stringify(models), loader: 'js' }));
     }
-  }],
+  },
+  // virtual:models2 = the v2 skinned character kit (models_v2/*.glb listed in its manifest), base64-embedded
+  { name: 'models2', setup(b) {
+      b.onResolve({ filter: /^virtual:models2$/ }, () => ({ path: 'models2', namespace: 'models2' }));
+      b.onLoad({ filter: /.*/, namespace: 'models2' }, () => {
+        const dir = path.join(here, '../models_v2'), mf = path.join(dir, 'manifest.json'), out = { manifest: {}, files: {} };
+        if (fs.existsSync(mf)) {
+          out.manifest = JSON.parse(fs.readFileSync(mf, 'utf8'));
+          for (const list of Object.values(out.manifest)) for (const it of Array.isArray(list) ? list : []) {
+            const f = path.join(dir, it.file || ''); if (it.file && fs.existsSync(f)) out.files[it.id] = fs.readFileSync(f).toString('base64');
+          }
+        }
+        return { contents: 'export default ' + JSON.stringify(out), loader: 'js' };
+      });
+  } },
+  // virtual:audio = { clipName: base64 Ogg/Opus } from convergence/audio/src (see audio/build_audio.py)
+  { name: 'audio', setup(b) {
+      b.onResolve({ filter: /^virtual:audio$/ }, () => ({ path: 'audio', namespace: 'audio' }));
+      b.onLoad({ filter: /.*/, namespace: 'audio' }, () => {
+        const dir = path.join(here, '../audio/src'), out = {};
+        if (fs.existsSync(dir)) for (const f of fs.readdirSync(dir).sort()) if (/\.(ogg|opus|mp3)$/.test(f)) out[f.replace(/\.\w+$/, '')] = fs.readFileSync(path.join(dir, f)).toString('base64');
+        return { contents: 'export default ' + JSON.stringify(out), loader: 'js' };
+      });
+  } }],
   loader: { '.json': 'json' },
 });
 const js = result.outputFiles[0].text;

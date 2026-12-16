@@ -12,6 +12,9 @@ import { collide, groundAt, World, followShadow } from './world.js';
 import { byId, RACE_INFO, RELEASE_LEVEL, xpForLevel, writeSave } from './data.js';
 import { castAbility, updateProjectiles, projectiles, spawnProjectile } from './abilities.js';
 import { updateEnemies } from './enemies.js';
+import { cine, orbitShot, fovPunch, CAM, cineActive, skipCine, snapCamera } from './camera.js';
+import { Settings } from './settings.js';
+export { updateCamera, cine, orbitShot, cineActive, skipCine, snapCamera } from './camera.js';
 
 import { Actor } from './actor.js';
 export { Actor };
@@ -116,6 +119,8 @@ export class Player extends Actor {
     this.regen();
     this.updateStatus();
     if (this.counterUntil > 0 && F > this.counterUntil) this.counterUntil = -1;
+    if (F % 6 === 0) this.pickSoft();
+    if (this.char.root.visible === false && this.state !== 'dash' && this.state !== 'finisher') this.char.root.visible = true;
     if (this.invuln > 0) this.invuln--;
     if (this.hitstun > 0) { this.hitstun--; this.physics(0.25); this.poseHit(); if (this.hitstun === 0) this.state = this.onGround ? 'neutral' : 'air'; return; }
     switch (this.state) {
@@ -123,6 +128,9 @@ export class Player extends Actor {
       case 'dash': this.tickDash(); break;
       case 'cast': this.tickCast(); break;
       case 'guard': this.tickGuard(); break;
+      case 'chant': this.tickChant(); break;
+      case 'finisher': break; // driven by the finisher cine
+      case 'release': break;
       case 'down': if (--this.mf <= 0) this.state = 'neutral'; applyPose(this.char, POSES.down); this.physics(1); break;
       default: this.tickNeutral();
     }
@@ -134,6 +142,20 @@ export class Player extends Actor {
     this.comboT -= 1 / 60; if (this.comboT <= 0 && this.comboHits > 0) { G.stats.maxCombo = Math.max(G.stats.maxCombo, this.comboHits); this.comboHits = 0; }
     this.syncVisual();
   }
+  // soft lock: the most relevant nearby enemy (distance, in front of the stick / camera, currently attacking)
+  pickSoft() {
+    const mv = this.moveWorld(tmpV2); const has = mv.lengthSq() > 0.1;
+    const fy = has ? Math.atan2(mv.x, mv.z) : G.cam.yaw + Math.PI;
+    let best = null, bs = 1e9;
+    for (const e of G.enemies) {
+      if (e.dead) continue; const d = e.pos.distanceTo(this.pos); if (d > 16) continue;
+      const a = Math.abs(angleDiff(yawTo(this.pos, e.pos), fy));
+      const s = d + a * 3.5 - (e.attacking ? 2 : 0) - (G.soft === e ? 1.5 : 0);
+      if (s < bs) { bs = s; best = e; }
+    }
+    G.soft = best;
+  }
+  aimTarget() { return G.lock && !G.lock.dead ? G.lock : G.soft && !G.soft.dead && G.soft.pos.distanceTo(this.pos) < 7 ? G.soft : null; }
   canFly() { return this.race === 'quincy' || this.release === 2 || this.race === 'hollow' || this.profile.level >= 2; }
   regen() {
     const b = this.style.buff();
@@ -173,8 +195,12 @@ export class Player extends Actor {
     if (this.tryActions(true)) return;
     if (Input.held.guard && !this.flying && !(this.profile.vows || []).includes('no_guard')) { this.state = 'guard'; return; }
     const mv = this.moveWorld(tmpV2);
-    const speed = (this.flying ? 16 : 9) * (this.release === 2 ? 1.2 : 1) * (this.status.slow ? 0.6 : 1) * (this.status.freeze || this.status.bind ? 0 : 1);
     const ml = mv.length();
+    // hold the step button after a flash step to keep running at flash-step speed (stamina drain)
+    this.sprinting = this.sprintOK && Input.held.dash && ml > 0.3 && !this.flying && this.stamina > 1;
+    if (!Input.held.dash || ml < 0.3) this.sprintOK = false;
+    if (this.sprinting) { this.stamina -= 9 / 60; if (G.frame % 9 === 0 && this.onGround) afterimage(this.char, this.custom.colors.glow, 0.14); }
+    const speed = (this.flying ? 16 : this.sprinting ? 17 : 9) * (this.release === 2 ? 1.2 : 1) * (this.status.slow ? 0.6 : 1) * (this.status.freeze || this.status.bind ? 0 : 1);
     if (ml > 0.1) {
       const ty = Math.atan2(mv.x, mv.z);
       if (G.lock && !G.lock.dead) this.yaw = yawTo(this.pos, G.lock.pos);
@@ -196,7 +222,8 @@ export class Player extends Actor {
       return;
     }
     this.physics(1);
-    this.animate(!this.onGround ? (this.vel.y > 0 ? 'air' : 'fall') : ml > 0.1 ? 'run' : 'idle');
+    this.animate(!this.onGround ? (this.vel.y > 0 ? 'air' : 'fall') : ml > 0.1 ? (this.sprinting ? 'sprint' : 'run') : 'idle');
+    FX.speedTarget = this.sprinting ? 0.22 : FX.speedTarget > 0.3 ? FX.speedTarget : 0;
   }
   tryActions(neutral) {
     const F = G.frame, b = this.buf;
@@ -212,6 +239,10 @@ export class Player extends Actor {
       if (!this.reishiStand) { this.reishiStand = true; this.vel.y = 0; ring(this.pos.clone(), this.custom.colors.glow, 1.2, 0.4); return true; }
       this.reishiStand = false; return true;
     }
+    // perfect-guard / perfect-dodge counter: light inside the window → shunpo strike behind the attacker
+    if (this.counterUntil > 0 && b.peek(['light', 'heavy'], F) && this.moves.counter) { b.take(['light', 'heavy'], F); this.counterStrike(); return true; }
+    // finisher on a broken, nearly dead enemy
+    if (G.finishable && !G.finishable.dead && b.peek(['heavy'], F)) { b.take(['heavy'], F); this.finisher(G.finishable); return true; }
     for (let i = 0; i < 4; i++) { e = b.take(['w' + i], F); if (e) { if (this.castSlot(i)) return true; } }
     e = b.take(['formL', 'formR'], F); if (e) { this.formIdx = (this.formIdx + (e.action === 'formR' ? 1 : this.forms.length - 1)) % this.forms.length; this.applyForm(); return false; }
     e = b.take(['light'], F);
@@ -246,13 +277,18 @@ export class Player extends Actor {
     this.dashDir.copy(mv.normalize());
     const dist = this.race === 'quincy' ? 9 : this.race === 'hollow' ? 6.5 : 7.5;
     this.dashSpeed = dist / (6 / 60);
-    this.state = 'dash'; this.mf = 0; this.invuln = 4 + 1; this.reishiStand = false;
+    // generous i-frames (~150 ms) so the perfect-dodge window is readable at 60 Hz
+    this.state = 'dash'; this.mf = 0; this.invuln = 9; this.reishiStand = false; this.sprintOK = false;
     this.style.freshForm = true;
-    afterimage(this.char, this.race === 'hollow' ? '#ff6a8a' : this.custom.colors.glow, this.race === 'hollow' ? 1.0 : 0.3);
-    if (this.race === 'hollow') emit('decoy', this.pos.clone());
+    const col = this.race === 'hollow' ? '#ff6a8a' : this.custom.colors.glow;
+    afterimage(this.char, col, this.race === 'hollow' ? 0.8 : 0.35);
+    const c0 = this.center(new THREE.Vector3());
+    if (this.race === 'soul_reaper') { burst(c0, '#ffffff', 8, 5, 0.25, 0.06); } // shunpo: vanish in a flicker
+    else if (this.race === 'hollow') { burst(c0, '#0b0a10', 10, 6, 0.3, 0.08); burst(c0, col, 6, 4, 0.25, 0.05); emit('decoy', this.pos.clone()); } // sonído: static crackle
+    else { ring(this.pos.clone().setY(this.pos.y + 0.05), col, 1.3, 0.3, true, 0.08); } // hirenkyaku: reishi platform
     sfxPlay(this.race === 'hollow' ? 'sonido' : 'step');
-    FX.speedTarget = 0.5; FX.focus = null;
-    this.move = null;
+    FX.speedTarget = 0.55; FX.focus = null; FX.radial = 0.7;
+    this.move = null; emit('flashstep', { race: this.race });
   }
   tickDash() {
     this.mf++;
@@ -261,9 +297,13 @@ export class Player extends Actor {
     this.physics(this.race === 'quincy' ? 0 : this.onGround ? 1 : 0);
     if (this.mf <= 6) this.yaw = Math.atan2(this.dashDir.x, this.dashDir.z);
     applyPose(this.char, POSES.dash);
-    if (this.mf % 2 === 0 && this.mf <= 6) afterimage(this.char, this.custom.colors.glow, 0.18);
-    if (this.mf >= 5 && this.tryActions(false)) { FX.speedTarget = 0; return; }
-    if (this.mf >= 10) { this.state = 'neutral'; FX.speedTarget = 0; this.vel.multiplyScalar(0.3); }
+    // shunpo / sonído: the body is simply gone mid-step; hirenkyaku glides visibly over reishi
+    const hide = this.race !== 'quincy' && this.mf >= 2 && this.mf <= 5;
+    this.char.root.visible = !hide;
+    if (this.race === 'quincy' && this.mf % 2 === 0 && this.mf <= 6) ring(this.pos.clone().setY(this.pos.y + 0.05), this.custom.colors.glow, 0.9, 0.25, true, 0.06);
+    if (this.mf === 6 && this.race !== 'quincy') burst(this.center(new THREE.Vector3()), this.race === 'hollow' ? '#ff6a8a' : '#ffffff', 6, 4, 0.2, 0.05);
+    if (this.mf >= 5 && this.tryActions(false)) { this.char.root.visible = true; FX.speedTarget = 0; FX.radial = 0; return; }
+    if (this.mf >= 10) { this.state = 'neutral'; FX.speedTarget = 0; FX.radial = 0; this.vel.multiplyScalar(this.race === 'quincy' ? 0.5 : 0.3); this.sprintOK = Input.held.dash; this.char.root.visible = true; }
   }
   // ---------------- guard / just block ----------------
   tickGuard() {
@@ -278,7 +318,10 @@ export class Player extends Actor {
     if (this.dead || G.mode === 'cutscene') return true;
     const F = G.frame;
     if (this.invuln > 0) { // perfect dodge
-      if (!this._pdT || G.time - this._pdT > 0.5) { this._pdT = G.time; this.style.bonus('perfectDodge'); emit('style'); slowmo(0.35, 0.6); }
+      if (!this._pdT || G.time - this._pdT > 0.5) {
+        this._pdT = G.time; this.style.bonus('perfectDodge'); emit('style'); slowmo(0.3, 0.7);
+        this.counterUntil = G.frame + 30; this.counterSrc = src; emit('perfectDodge', { src }); FX.monoTarget = 0.25; setTimeout(() => { if (G.mode === 'play') FX.monoTarget = 0; }, 450);
+      }
       return true;
     }
     const facing = Math.abs(angleDiff(yawTo(this.pos, src.pos), this.yaw)) < Math.PI * 0.6;
@@ -289,7 +332,8 @@ export class Player extends Actor {
         this.counterUntil = F + 12 + 6; G.hitstop = Math.max(G.hitstop, 6);
         hitSpark(this.center(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(this.yaw) * 0.6, 0.3, Math.cos(this.yaw) * 0.6)), '#ffffff', 1.6, true);
         ring(this.center(new THREE.Vector3()), '#ffffff', 2.2, 0.3, false, 0.08);
-        sfxPlay('justBlock'); emit('justBlock'); src.hitstun = Math.max(src.hitstun || 0, 24);
+        sfxPlay('justBlock'); emit('justBlock'); src.hitstun = Math.max(src.hitstun || 0, 24); this.counterSrc = src;
+        slowmo(0.4, 0.35); fovPunch(3); FX.chroma = Math.max(FX.chroma || 0, 2);
         if (this.reflect === undefined) this.reflect = 0; this.reflect = Math.min(3, this.reflect + 1);
         return true;
       }
@@ -311,7 +355,7 @@ export class Player extends Actor {
     if (this.hp <= 0) emit('defeat');
     return false;
   }
-  takeRaw(d) { this.hp = Math.max(0, this.hp - d); emit('hp'); if (this.hp <= 0 && !this.dead) { this.dead = true; emit('defeat'); } }
+  takeRaw(d) { this.lastHurtT = G.time; this.hp = Math.max(0, this.hp - d); emit('hp'); if (this.hp <= 0 && !this.dead) { this.dead = true; emit('defeat'); } }
   poseHit() { applyPose(this.char, POSES.hit); }
   // ---------------- attacks ----------------
   startLight(dir) {
@@ -337,8 +381,14 @@ export class Player extends Actor {
   }
   startMove(m) {
     this.state = 'attack'; this.move = m; this.mf = 0; this.hitSet = new Map(); this.hitLanded = false; this.reishiStand = this.reishiStand && !m.helm;
-    if (G.lock && !G.lock.dead && !m.taunt) this.yaw = yawTo(this.pos, G.lock.pos);
-    else { const mv = this.moveWorld(tmpV2); if (mv.lengthSq() > 0.1) this.yaw = Math.atan2(mv.x, mv.z); }
+    this.magnet = 0;
+    const at = m.taunt ? null : this.aimTarget();
+    if (at) {
+      this.yaw = yawTo(this.pos, at.pos);
+      // close small gaps during startup so strings connect (arena-fighter "homing" on the first frames)
+      const gap = Math.hypot(at.pos.x - this.pos.x, at.pos.z - this.pos.z) - at.radius - 1.4;
+      if (gap > 0.2 && gap < 5 && !m.arrows && !m.helm && m.s > 0) this.magnet = Math.min(gap, 4.5) / (m.s / 60);
+    } else { const mv = this.moveWorld(tmpV2); if (mv.lengthSq() > 0.1) this.yaw = Math.atan2(mv.x, mv.z); }
     if (m.dmg > 0) sfxPlay(m.heavy ? 'swingHeavy' : 'swing');
     if (m.helm) { this.vel.set(0, -4, 0); }
     if (m.air && this.vel.y < 0) this.vel.y = 0;
@@ -351,7 +401,8 @@ export class Player extends Actor {
     const pose = sampleTrack(m.track, f, true);
     applyPose(this.char, pose);
     // motion
-    if (m.travel && f >= m.s && f < m.s + m.a) { const sp = m.travel / (m.a / 60); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp; }
+    if (this.magnet && f < m.s) { this.vel.x = Math.sin(this.yaw) * this.magnet; this.vel.z = Math.cos(this.yaw) * this.magnet; }
+    else if (m.travel && f >= m.s && f < m.s + m.a) { const sp = m.travel / (m.a / 60); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp; }
     else { const k = this.onGround ? 0.75 : 0.9; this.vel.x *= k; this.vel.z *= k; }
     if (m.helm) { this.vel.y = Math.min(this.vel.y, -30); }
     const gscale = m.air ? (f >= m.s && f < m.s + m.a ? 0.15 : 0.4) : 1;
@@ -413,7 +464,9 @@ export class Player extends Actor {
     this.hitLanded = true;
     const hs = (m.hitstop || 3) + (this.style.buff().hitstop || 0);
     G.hitstop = Math.max(G.hitstop, hs);
-    if (m.heavy || crit) { impactFrame(4); shake(0.35); }
+    if (m.heavy || crit) { impactFrame(m.heavy ? 3 : 2); shake(0.35); fovPunch(m.heavy ? 4 : 2); }
+    else shake(0.08);
+    e.hitShake = hs;
     if (m.launcher && Input.held.heavy) { /* follow handled in tickAttack */ }
     if (this.race === 'hollow') this.res = Math.min(this.maxRes, this.res + 2);
     this.awaken = Math.min(100, this.awaken + dmg / 150);
@@ -468,7 +521,12 @@ export class Player extends Actor {
   castSlot(i) {
     const id = this.profile.equipped[i]; if (!id) return false;
     const a = byId[id]; if (!a) return false;
-    return this.castData(a);
+    this._slot = i;
+    const ok = this.castData(a);
+    // kidō: keep holding the key to recite the full incantation (stronger); a tap is eishōhaki
+    if (ok && isKido(a) && Input.held['w' + i] && this.onGround) { this.state = 'chant'; this.mf = 0; this.chantA = a; emit('chant', { a, lines: chantLines(a), k: 0, start: true }); }
+    this._slot = -1;
+    return ok;
   }
   castData(a) {
     if ((this.cooldowns[a.id] || 0) > 0) { return false; }
@@ -497,20 +555,123 @@ export class Player extends Actor {
     if (this.castFired && this.mf >= this.castFrames + 8 && this.tryActions(false)) return;
     if (this.mf >= this.castFrames + 22) this.state = 'neutral';
   }
+  tickChant() {
+    const a = this.chantA; this.mf++;
+    const k = Math.min(1, this.mf / CHANT_F);
+    applyPose(this.char, lerpPose(POSES.charge, POSES.cast, Math.min(1, this.mf / 20)));
+    this.vel.x *= 0.7; this.vel.z *= 0.7; this.physics(1);
+    const t = this.aimTarget(); if (t) this.yaw += angleDiff(yawTo(this.pos, t.pos), this.yaw) * 0.2;
+    if (this.mf % 12 === 0) ring(this.pos.clone().setY(this.pos.y + 0.05), a.vfx?.color || this.custom.colors.glow, 1.2 + k * 1.2, 0.4, true, 0.05);
+    emit('chant', { a, k });
+    const slot = this.profile.equipped.indexOf(a.id);
+    const held = slot >= 0 && (Input.held['w' + slot] || (Input.held.wheel && Input.held[['light', 'heavy', 'special', 'jump'][slot]]));
+    if (!held || this.mf >= CHANT_F) {
+      const full = this.mf >= CHANT_F, pow = this.mf < 14 ? 1 : 1 + 0.6 * k;
+      const g = { ...a.gameplay, damage: (a.gameplay?.damage || 60) * pow, radius: (a.gameplay?.radius || 0) ? a.gameplay.radius * (1 + 0.25 * (pow - 1)) : a.gameplay?.radius, duration: (a.gameplay?.duration || 0) * pow || a.gameplay?.duration };
+      const a2 = { ...a, gameplay: g, inline: { ...(a.inline || {}), size: full ? 1.6 : undefined } };
+      emit('chant', { a, k, done: true, full, abandoned: this.mf < 14 });
+      if (full) { slowmo(0.5, 0.25); fovPunch(4); this.style.bonus('counter'); emit('style'); }
+      this.state = 'cast'; this.castAbility = a2; this.castFrames = 1; this.mf = 0; this.castFired = false;
+    }
+  }
+  // ---------------- counters & finishers ----------------
+  counterStrike() {
+    const t = this.counterSrc && !this.counterSrc.dead && this.counterSrc.pos.distanceTo(this.pos) < 12 ? this.counterSrc : this.aimTarget();
+    this.counterUntil = -1;
+    if (t) {
+      afterimage(this.char, this.custom.colors.glow, 0.35);
+      const back = new THREE.Vector3(Math.sin(t.yaw), 0, Math.cos(t.yaw)).multiplyScalar(-(t.radius + 1.1));
+      this.pos.copy(t.pos).add(back); this.pos.y = Math.max(this.pos.y, groundAt(this.pos.x, this.pos.z, this.pos.y + 1)); collide(this.pos, this.radius);
+      sfxPlay(this.race === 'hollow' ? 'sonido' : 'step');
+    }
+    this.startMove(this.moves.counter); this.invuln = 20;
+    this.style.bonus('counter'); emit('style'); emit('toast', { text: 'COUNTER', small: true });
+    slowmo(0.45, 0.4);
+  }
+  finisher(e) {
+    G.finishable = null; G.finishing = e;
+    const p = this; const col = this.custom.colors.glow;
+    G.mode = 'cutscene'; this.state = 'finisher'; e.hitstun = 999; e.attacking = false; e.attackActive = false; e.releaseToken && e.releaseToken();
+    const dir = new THREE.Vector3().subVectors(e.pos, this.pos).setY(0).normalize();
+    const side = new THREE.Vector3(dir.z, 0, -dir.x);
+    const start = this.pos.clone(), through = e.pos.clone().addScaledVector(dir, e.radius + 2.2);
+    through.y = groundAt(through.x, through.z, e.pos.y + 1);
+    this.yaw = Math.atan2(dir.x, dir.z);
+    const name = this.race === 'soul_reaper' ? 'Senka' : this.race === 'quincy' ? 'Heilig Pfeil: Zerstörung' : 'Garra de la Pantera';
+    emit('finisherCard', { name, color: col });
+    letterboxFX(true);
+    cine([
+      { dur: 0.5, fov: [34, 30], ease: 'out', dof: { focus: 2.4, aperture: 0.7 },
+        pose: (k) => ({ pos: start.clone().addScaledVector(side, 2.3 - k * 0.3).addScaledVector(dir, 0.6).setY(start.y + 1.35), look: start.clone().setY(start.y + 1.3).addScaledVector(dir, 0.4) }),
+        onStart: () => { applyPose(p.char, POSES.guard); setFace(p.char, 'angry'); p.syncVisual(); sfxPlay('charge'); FX.monoTarget = 0.35; },
+        onTick: (t, k) => { applyPose(p.char, lerpPose(POSES.guard, POSES.s4a, Math.min(1, k * 1.4))); } },
+      { dur: 0.22, fov: 58, ease: 'linear',
+        pose: (k) => ({ pos: e.pos.clone().addScaledVector(dir, -1.5 - e.radius).addScaledVector(side, -3.2).setY(e.pos.y + 0.6), look: e.pos.clone().setY(e.pos.y + 1).addScaledVector(dir, k * 2) }),
+        onStart: () => {
+          afterimage(p.char, col, 0.5); p.pos.copy(through); p.syncVisual(); applyPose(p.char, POSES.s4b);
+          impactFrame(3); sfxPlay('swingHeavy'); FX.speedTarget = 0.9;
+          slashLine(e.center(new THREE.Vector3()), dir, col);
+        } },
+      { dur: 0.95, fov: [40, 46], ease: 'out', roll: [0.05, 0],
+        pose: (k) => { const o = e.pos.clone().lerp(through, 0.5); const a = Math.atan2(side.x, side.z) + 0.6 - k * 0.7; return { pos: new THREE.Vector3(o.x + Math.sin(a) * (4.8 + k), o.y + 1.1 + k * 0.4, o.z + Math.cos(a) * (4.8 + k)), look: o.clone().setY(o.y + 1.1) }; },
+        onStart: () => { FX.speedTarget = 0; FX.monoTarget = 0; this.yaw = Math.atan2(dir.x, dir.z); p.syncVisual(); },
+        onTick: (t) => { if (t > 0.28 && !e.dead) { G.finishing = null; damageEnemy(e, e.hp + 1, { heavy: true, finisher: true, dir: p.yaw, push: 1 }); impactFrame(5); shake(0.9); sfxPlay('hitHeavy'); } } },
+    ], { onDone: () => {
+      G.finishing = null; if (!e.dead) damageEnemy(e, e.hp + 1, { heavy: true, finisher: true, dir: p.yaw });
+      G.mode = 'play'; this.state = 'neutral'; this.invuln = 30; letterboxFX(false); FX.monoTarget = 0; FX.speedTarget = 0;
+      this.style.bonus('finisher'); emit('style'); this.awaken = Math.min(100, this.awaken + 12);
+    } });
+  }
   // ---------------- release ----------------
   tryRelease() {
     if (this.release > 0) { // second press while released: release ultimate
       if (this.awaken >= 35 && this.state !== 'release') { this.awaken -= 35; this.ultimate(); }
       return;
     }
-    if (this.awaken < 100) { return; }
+    if (this.awaken < 100 || G.mode !== 'play') { return; }
     const lvl = this.profile.level;
     const tier = lvl >= RELEASE_LEVEL[1] ? 2 : lvl >= RELEASE_LEVEL[0] ? 1 : 0;
-    G.mode = 'cutscene'; this.state = 'release';
-    emit('release', { tier, player: this });
+    this.releaseCine(tier);
+  }
+  // Release presentation: a skippable cinematic cut-in, <= 2.2 s total. The transformation itself
+  // happens at the cut (shot 2 onStart) and always runs, even when the player skips.
+  releaseCine(tier) {
+    const p = this, pw = this.custom.power || {}, info = RACE_INFO[this.race], col = this.custom.colors.glow;
+    const card = releaseCard(this, tier);
+    G.mode = 'cutscene'; this.state = 'release'; this.move = null; this.vel.set(0, 0, 0);
+    emit('releaseStart', { tier, player: this, ...card });
+    const c = () => this.pos;
+    const fwd = () => new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    letterboxFX(true); setMusic({ release: true });
+    const shots = [
+      // 1. close-up: hand / face, low angle, push in, the call
+      { dur: tier ? 0.62 : 0.45, fov: [30, 25], ease: 'out', dof: { focus: 1.3, aperture: 0.8 },
+        pose: (k) => { const f = fwd(), sd = new THREE.Vector3(f.z, 0, -f.x); const o = c(); return { pos: o.clone().addScaledVector(f, 2.5 - k * 0.5).addScaledVector(sd, 0.9).setY(o.y + 1.15 + k * 0.1), look: o.clone().setY(o.y + 1.45).addScaledVector(sd, -0.35) }; },
+        onStart: () => { applyPose(p.char, POSES.charge); setFace(p.char, 'shout'); p.syncVisual(); FX.monoTarget = 0.75; sfxPlay('charge'); emit('releaseCard', card); aura(p, col, 0.8, 1.2); },
+        onTick: (t, k) => applyPose(p.char, lerpPose(POSES.charge, POSES.release, k)) },
+      // 2. the release: white-out cut, reiatsu pillar, transformation
+      { dur: 0.48, fov: [62, 56], ease: 'expoOut', roll: [-0.12, -0.04],
+        pose: (k) => { const f = fwd(); const o = c(); return { pos: o.clone().addScaledVector(f, 2.4 + k * 3.2).setY(o.y + 0.35), look: o.clone().setY(o.y + 2.2 + k * 0.4) }; },
+        onStart: () => {
+          FX.monoTarget = 0; impactFrame(4); shake(1); sfxPlay('choirHit'); FX.chroma = 3;
+          p.beginRelease(tier);
+          pillar(p.pos.clone(), col, 1.1, 40, 0.6); ring(p.pos.clone().setY(p.pos.y + 0.2), col, 14, 0.8);
+          burst(p.center(new THREE.Vector3()), col, 46, 16, 1.0, 0.2); burst(p.center(new THREE.Vector3()), '#ffffff', 20, 12, 0.6, 0.12);
+          for (const e of G.enemies) if (!e.dead && e.pos.distanceTo(p.pos) < 10) { e.vel.add(e.pos.clone().sub(p.pos).setY(0).normalize().multiplyScalar(14 / (e.mass || 1))); e.hitstun = Math.max(e.hitstun, 40); }
+          applyPose(p.char, POSES.release); setFace(p.char, 'release'); p.syncVisual();
+        } },
+      // 3. reveal: slow orbit pull-out on the transformed fighter
+      { dur: tier ? 0.95 : 0.55, fov: [44, 52], ease: 'inOut',
+        pose: (k) => { const o = c(); const a = p.yaw + 0.9 - k * 1.3, r = 3.2 + k * 1.6; return { pos: new THREE.Vector3(o.x + Math.sin(a) * r, o.y + 1.2 + k * 0.6, o.z + Math.cos(a) * r), look: o.clone().setY(o.y + 1.3) }; },
+        onStart: () => { applyPose(p.char, POSES.taunt); p.syncVisual(); },
+        onTick: (t, k) => { applyPose(p.char, lerpPose(POSES.release, POSES.taunt, Math.min(1, k * 1.5))); p.syncVisual(); } },
+    ];
+    cine(shots, { onDone: () => {
+      G.mode = 'play'; this.state = 'neutral'; letterboxFX(false); FX.monoTarget = 0; setMusic({ release: false });
+      emit('releaseEnd', { tier });
+    } });
   }
   beginRelease(tier) {
-    G.mode = 'play'; this.state = 'neutral';
     if (tier === 0) { this.buffs.burst = { t: 15, fx: aura(this, this.custom.colors.glow, 15) }; this.awaken = 0; emit('toast', { text: 'Reiatsu Burst' }); return; }
     this.release = tier; this.awaken = 100;
     setRim(this.char, this.custom.colors.glow, tier === 2 ? 2.5 : 1.4);
@@ -526,7 +687,7 @@ export class Player extends Actor {
       FX.grade.set(col); FX.gradeTarget = 0.35;
       ring(this.pos.clone(), col, 25, 1.2);
     }
-    setMusic({ release: false, intensity: 6 });
+    setMusic({ intensity: 6 });
     emit('hp'); emit('style');
   }
   applyReleaseLook(tier) {
@@ -565,19 +726,30 @@ export class Player extends Actor {
     emit('style');
   }
   ultimate() {
-    const p = this.custom.power || {};
-    const name = this.race === 'soul_reaper' ? (this.release === 2 ? (p.bankaiName || 'Bankai') + ': ' + (p.ultName || 'Final Getsuga') : 'Getsuga Tenshō') : this.race === 'quincy' ? (this.release === 2 ? 'Sklaverei: Heilig Pfeil Storm' : 'Licht Regen') : (this.release === 2 ? 'Cero Oscuras' : 'Gran Rey Cero');
-    emit('ultimate', { name, player: this });
-    G.mode = 'cutscene';
-    setTimeout(() => {
-      G.mode = 'play';
+    const pw = this.custom.power || {};
+    const name = this.race === 'soul_reaper' ? (this.release === 2 ? (pw.bankaiName || 'Bankai') + ': ' + (pw.ultName || 'Final Getsuga') : 'Getsuga Tenshō') : this.race === 'quincy' ? (this.release === 2 ? 'Sklaverei: Heilig Pfeil Storm' : 'Licht Regen') : (this.release === 2 ? 'Cero Oscuras' : 'Gran Rey Cero');
+    emit('ultimateStart', { name, player: this });
+    const p = this, col = this.custom.colors.glow;
+    G.mode = 'cutscene'; letterboxFX(true);
+    const tgt = this.aimTarget(); if (tgt) this.yaw = yawTo(this.pos, tgt.pos);
+    const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), sd = new THREE.Vector3(fwd.z, 0, -fwd.x);
+    const fire = () => {
+      G.mode = 'play'; letterboxFX(false); slowmo(0.35, 0.9);
       const col = this.custom.colors.glow;
       const dmg = this.release === 2 ? 900 : 520;
       if (this.race === 'quincy') castAbility(this, { id: 'ult', name, gameplay: { type: 'aoe', damage: dmg / 8, hits: 8, radius: 10, range: 30 }, vfx: { color: col, shape: 'arrows' } });
       else if (this.race === 'hollow') castAbility(this, { id: 'ult', name, gameplay: { type: 'beam', damage: dmg, range: 60, radius: 4 }, vfx: { color: this.release === 2 ? '#1a0f24' : col, color2: col, shape: 'beam' } });
       else castAbility(this, { id: 'ult', name, gameplay: { type: 'projectile', damage: dmg, speed: 40, range: 60, radius: 4, hits: 4 }, vfx: { color: this.release === 2 ? '#0b0a10' : col, color2: this.release === 2 ? '#c8102e' : '#ffffff', shape: 'crescent' }, inline: { size: 2.6, pierce: true } });
       impactFrame(5); shake(0.8);
-    }, 1250);
+    };
+    cine([
+      { dur: 0.55, fov: [28, 24], ease: 'out', dof: { focus: 1.2, aperture: 0.8 },
+        pose: (k) => { const o = p.pos; return { pos: o.clone().addScaledVector(fwd, 1.5 - k * 0.3).addScaledVector(sd, -0.5).setY(o.y + 1.6), look: o.clone().setY(o.y + 1.55) }; },
+        onStart: () => { applyPose(p.char, POSES.charge); setFace(p.char, 'shout'); p.syncVisual(); sfxPlay('taiko'); emit('ultimateCard', { name, color: col }); FX.monoTarget = 0.5; } },
+      { dur: 1.0, fov: [56, 64], ease: 'out',
+        pose: (k) => { const o = p.pos; return { pos: o.clone().addScaledVector(fwd, -3.6 - k * 1.5).addScaledVector(sd, 1.6).setY(o.y + 1.8 + k * 0.6), look: o.clone().addScaledVector(fwd, 8).setY(o.y + 1.2) }; },
+        onStart: () => { FX.monoTarget = 0; fire(); } },
+    ], { onDone: (skipped) => { if (G.mode === 'cutscene') { G.mode = 'play'; letterboxFX(false); } } });
   }
   // ---------------- physics & visuals ----------------
   physics(gscale) {
@@ -595,7 +767,8 @@ export class Player extends Actor {
   }
   animate(kind) {
     this.animF++;
-    if (kind === 'run') { this.locoPhase += 0.22 * Math.min(1.4, Math.hypot(this.vel.x, this.vel.z) / 7); applyPose(this.char, lerpPose(POSES.run1, POSES.run2, (Math.sin(this.locoPhase) + 1) / 2)); }
+    if (kind === 'sprint') { this.locoPhase += 0.36; applyPose(this.char, lerpPose(POSES.dash, lerpPose(POSES.run1, POSES.run2, (Math.sin(this.locoPhase) + 1) / 2), 0.45)); }
+    else if (kind === 'run') { this.locoPhase += 0.22 * Math.min(1.4, Math.hypot(this.vel.x, this.vel.z) / 7); applyPose(this.char, lerpPose(POSES.run1, POSES.run2, (Math.sin(this.locoPhase) + 1) / 2)); }
     else if (kind === 'fly') applyPose(this.char, POSES.dash);
     else if (kind === 'hover') applyPose(this.char, lerpPose(POSES.air, POSES.idle, 0.5 + 0.2 * Math.sin(this.animF * 0.05)));
     else if (kind === 'air') applyPose(this.char, POSES.air);
@@ -608,6 +781,39 @@ export class Player extends Actor {
     r.traverse((o) => { if (o.userData.sway) o.rotation.x = Math.sin(G.time * 6 + o.id) * 0.08 + Math.min(0.6, Math.hypot(this.vel.x, this.vel.z) * 0.05); });
     if (this.domain) this.domain.obj.position.copy(this.pos);
   }
+}
+
+// ---------------- kidō incantations ----------------
+// Hold a kidō's key to recite the full incantation (≈1.3 s, up to +60% power); tap to fire it
+// without one (eishōhaki). The chant text is ORIGINAL writing in the style of Bleach incantations.
+export const CHANT_F = 78;
+export function isKido(a) { return !!a && (a.category === 'hado' || a.category === 'bakudo' || /^(hado|bakudo)_/.test(a.id || '')); }
+const CH_HADO = ['Ash of the sixfold altar, gather in my palm', 'Thunder asleep in the iron bell, wake', 'O mask of blood and bone, remember your hunger', 'Wheel of the southern star, turn on the guilty', 'Let the cracked sky drink the tide of embers', 'Scatter, crows of the thousand gates', 'The pale moon bleeds; its light becomes a blade', 'Sever the silence, bind the roar of the dead'];
+const CH_BAKU = ['Iron chain of the northern well, coil and hold', 'Six hands of the quiet shrine, close upon the sinner', 'Seal the river, seal the wind, seal the breath', 'Ring of white rope, tighten with the turning hour', 'Stone of the empty heavens, fall and pin', 'Shadow of the lantern, nail the wanderer to the earth'];
+export function chantLines(a) {
+  const pool = a.category === 'bakudo' || /^bakudo/.test(a.id) ? CH_BAKU : CH_HADO;
+  let h = 0; for (const c of a.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const L = []; for (let i = 0; i < 3; i++) L.push(pool[(h + i * 3) % pool.length]);
+  return [...L, a.name + '!'];
+}
+
+// ---------------- presentation helpers ----------------
+export function letterboxFX(on) { FX.letterbox = on ? 1 : 0; document.body.classList.toggle('cine', !!on); emit('letterbox', !!on); }
+const REL_KANJI = { soul_reaper: ['霊圧', '始解', '卍解'], quincy: ['霊圧', '最終形態', '完聖体'], hollow: ['霊圧', '帰刃', '刀剣解放 第二階層'] };
+const REL_WORD = { soul_reaper: ['REIATSU BURST', 'SHIKAI', 'BANKAI'], quincy: ['REIATSU BURST', 'LETZT STIL', 'VOLLSTÄNDIG'], hollow: ['REIATSU BURST', 'RESURRECCIÓN', 'SEGUNDA ETAPA'] };
+export function releaseCard(p, tier) {
+  const pw = p.custom.power || {};
+  const name = tier === 0 ? '' : tier === 1 ? (pw.spiritName || pw.shikaiName || '') : (pw.bankaiName || pw.vollName || pw.spiritName || '');
+  const call = tier === 0 ? '' : tier === 1 ? (p.race === 'quincy' ? 'Letzt Stil.' : pw.releaseLine || (p.race === 'hollow' ? 'Kiss, ' + (pw.spiritName || 'Gula') + '.' : '')) : p.race === 'soul_reaper' ? 'Bankai.' : p.race === 'quincy' ? 'Vollständig.' : 'Segunda Etapa.';
+  return { tier, race: p.race, kanji: REL_KANJI[p.race][tier], word: REL_WORD[p.race][tier], name, call, color: pw.color || p.custom.colors.glow };
+}
+// a long ink-and-light slash plane through a point (finishers)
+export function slashLine(c, dir, col) {
+  const g = new THREE.Group();
+  const mk = (w, color, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, w), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); m.userData.noOutline = true; g.add(m); return m; };
+  const a = mk(0.5, col, 0.7), b = mk(0.12, '#ffffff', 1);
+  g.position.copy(c); g.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI / 2; g.rotation.z = 0.35;
+  addFx(g, 0.6, (k) => { g.scale.set(0.2 + Math.min(1, k * 6) * 0.8, 1 - k * 0.9, 1); a.material.opacity = 0.7 * (1 - k); b.material.opacity = 1 - k; });
 }
 
 // ---------------- shared hit application on enemies ----------------
@@ -645,10 +851,26 @@ export function killEnemy(e, o = {}) {
   e.dead = true; e.hp = 0; G.stats.kills++;
   const p = G.player;
   if (p) { p.style.bonus(e.onGround ? 'kill' : 'airKill'); emit('style'); p.awaken = Math.min(100, p.awaken + 6); if (p.race === 'hollow') { p.res = Math.min(p.maxRes, p.res + 15); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); emit('hp'); } }
-  burst(e.center(new THREE.Vector3()), '#ffffff', 22, 9, 0.9, 0.18);
-  burst(e.center(new THREE.Vector3()), e.color || '#20202a', 12, 6, 0.9, 0.3);
+  hitSpark(e.center(new THREE.Vector3()), '#ffffff', 1.6, true);
   if (G.lock === e) G.lock = null;
+  if (G.soft === e) G.soft = null;
+  // kill-cam: the last enemy nearby, or anything boss-sized, gets slow motion + an orbit shot
+  const others = G.enemies.some((o) => o !== e && !o.dead && p && o.pos.distanceTo(p.pos) < 35);
+  const big = e.T && (e.T.boss || e.bossBar || e.type === 'menos' || e.type === 'brute' || e.type === 'espada');
+  if (!o.finisher && p && G.mode === 'play' && (big || !others) && !cineActive()) killCam(e, big);
+  e.dissolve && e.dissolve(o);
   emit('kill', e);
+}
+
+export function killCam(e, big) {
+  const p = G.player; const c = e.center(new THREE.Vector3());
+  slowmo(big ? 0.15 : 0.25, big ? 1.1 : 0.7); impactFrame(big ? 4 : 2); shake(big ? 0.8 : 0.4);
+  const dir = new THREE.Vector3().subVectors(e.pos, p.pos).setY(0).normalize();
+  const a0 = Math.atan2(dir.z, -dir.x);
+  const mid = p.pos.clone().lerp(e.pos, 0.6);
+  const r = Math.max(4.5, (e.height || 2) * (big ? 1.4 : 1.6));
+  // the shot runs in real time while the simulation keeps going in slow motion
+  cine([orbitShot(mid, { r0: r, r1: r * 1.12, h0: Math.min(6, (e.height || 2) * 0.55), h1: Math.min(7, (e.height || 2) * 0.7), a0, a1: a0 + 0.5, lookY: Math.min((e.height || 2) * 0.5, 6), dur: big ? 1.3 : 0.75, fov: 44, ease: 'out', dof: { focus: r, aperture: 0.35 } })], { blendOut: 0.5 });
 }
 
 // ---------------- clash minigame ----------------
@@ -670,6 +892,8 @@ export function tickClash(dt) {
   // pose: blades locked
   const mid = p.pos.clone().add(e.pos).multiplyScalar(0.5);
   p.yaw = yawTo(p.pos, e.pos); applyPose(p.char, lerpPose(POSES.guard, POSES.lunge, 0.4 + Math.sin(c.t * 30) * 0.05)); p.syncVisual();
+  e.yaw = yawTo(e.pos, p.pos); if (e.sync) e.sync();
+  if ((c.sparkT = (c.sparkT || 0) - dt) <= 0) { c.sparkT = 0.09; hitSpark(mid.clone().setY(mid.y + 1.35), Math.random() < 0.5 ? '#ffffff' : p.custom.colors.glow, 0.6 + Math.random() * 0.4, false); shake(0.12); }
   if (c.bar >= 1 || c.bar <= 0 || c.t >= 2.5) {
     G.mode = 'play'; G.clash = null;
     if (c.bar >= 0.5) {
@@ -679,37 +903,12 @@ export function tickClash(dt) {
     } else {
       
       p.hitstun = 40; p.vel.set(-Math.sin(p.yaw) * 8, 3, -Math.cos(p.yaw) * 8); p.onGround = false;
+      emit('toast', { text: 'CLASH LOST', small: true });
     }
+    snapCamera();
     emit('clashEnd');
   }
   emit('clashTick', c);
-}
-
-// ---------------- camera ----------------
-export function updateCamera(dt) {
-  const p = G.player; if (!p) return;
-  if (G.camOverride) return; // a cutscene owns the camera
-  const c = G.cam;
-  const sens = Input.mode === 'touch' ? 0.006 : 0.0045;
-  c.yaw -= Input.look.x * sens * 60 * dt * 2; c.pitch = Math.max(-0.35, Math.min(1.1, c.pitch + Input.look.y * sens * 60 * dt * 2));
-  if (Input._wheel) { c.dist = Math.max(3.5, Math.min(14, c.dist + Input._wheel * 0.6)); Input._wheel = 0; }
-  const target = p.pos.clone().setY(p.pos.y + 1.5);
-  if (G.lock && !G.lock.dead) {
-    const t = G.lock.center(new THREE.Vector3());
-    const desired = Math.atan2(p.pos.x - t.x, p.pos.z - t.z);
-    if (Math.abs(Input.look.x) < 0.5) c.yaw += angleDiff(desired, c.yaw) * Math.min(1, dt * 4);
-    target.lerp(t, 0.3);
-  }
-  const dist = c.dist * (p.release === 2 ? 1.25 : 1) * (G.bossActive ? 1.3 : 1) * (R.camera.aspect < 1 ? 1.3 : 1);
-  const want = new THREE.Vector3(target.x + Math.sin(c.yaw) * Math.cos(c.pitch) * dist, target.y + Math.sin(c.pitch) * dist, target.z + Math.cos(c.yaw) * Math.cos(c.pitch) * dist);
-  want.y = Math.max(want.y, groundAt(want.x, want.z, want.y) + 0.5);
-  c.pos.lerp(want, Math.min(1, dt * 10)); c.look.lerp(target, Math.min(1, dt * 12));
-  R.camera.position.copy(c.pos);
-  if (FX.shake > 0) R.camera.position.add(new THREE.Vector3((Math.random() - 0.5) * FX.shake, (Math.random() - 0.5) * FX.shake, (Math.random() - 0.5) * FX.shake));
-  R.camera.lookAt(c.look);
-  const fovT = 62 + (FX.speed > 0.2 ? 10 * FX.speed : 0) + (FX.impactT > 0 ? -6 : 0);
-  R.camera.fov += (fovT - R.camera.fov) * Math.min(1, dt * 12); R.camera.updateProjectionMatrix();
-  followShadow(p.pos, c.yaw);
 }
 
 // ---------------- the fixed-step loop ----------------
@@ -726,12 +925,13 @@ export function stepGame(dt) {
   let steps = 0;
   while (acc >= 1 / 60 && steps < 5) {
     acc -= 1 / 60; steps++;
-    if (G.hitstop > 0) { G.hitstop--; if (p && !p.dead) p.readInputs(); continue; }
+    if (G.hitstop > 0) { G.hitstop--; if (p && !p.dead) p.readInputs(); hitJitter(); continue; }
     G.frame++;
     if (p && !p.dead) p.tick();
     updateEnemies(1 / 60);
     updateProjectiles(1 / 60);
     if (G.combatT > 0) G.combatT -= 1 / 60;
+    if (G.frame % 4 === 0) findFinishable();
     p && p.style.update(1 / 60);
   }
   G.ticked = steps > 0;
@@ -739,6 +939,30 @@ export function stepGame(dt) {
     const evs = p.style.events.splice(0); for (const ev of evs) { emit('rank', ev); if (ev.type === 'up') sfxPlay('rankup'); }
     setMusic({ inCombat: G.combatT > 0, intensity: Math.max(0, p.style.rank + 1 + p.style.fill * 0.5) + (p.release ? 1 : 0) });
   }
+}
+
+// victims shudder in place during hitstop (sells the weight of the frozen frame)
+function hitJitter() {
+  for (const e of G.enemies) {
+    if (!e.hitShake || e.dead) continue; e.hitShake--;
+    const r = e.vis && e.vis.root; if (!r) continue;
+    const a = 0.06 * Math.min(1, (e.radius || 0.5)) * (e.hitShake % 2 ? 1 : -1);
+    r.position.set(e.pos.x + a, e.pos.y, e.pos.z - a * 0.5);
+    if (!e.hitShake) r.position.copy(e.pos);
+  }
+}
+// a broken (staggered / juggled), nearly dead enemy close to the player can be finished
+function findFinishable() {
+  const p = G.player; G.finishable = null; if (!p || p.dead || p.state === 'finisher') return;
+  let best = null, bd = 7;
+  for (const e of G.enemies) {
+    if (e.dead || e.noFinisher) continue;
+    const lowF = e.T && (e.T.boss || e.bossBar) ? 0.08 : 0.22;
+    if (e.hp / e.maxHp > lowF) continue;
+    if (!(e.staggered || e.hitstun > 0 || e.T?.boss && e.hp / e.maxHp < 0.04)) continue;
+    const d = e.pos.distanceTo(p.pos); if (d < bd) { bd = d; best = e; }
+  }
+  G.finishable = best;
 }
 
 // ---------------- XP / level ----------------

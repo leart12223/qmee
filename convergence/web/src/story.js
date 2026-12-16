@@ -2,12 +2,13 @@
 // per-race prologue, chapter bridges between realms, and short tutorial hints.
 // All dialogue is original writing set in the Bleach world.
 import * as THREE from 'three';
+import * as RN from './render.js';
 import { R, FX, impactFrame } from './render.js';
 import { G } from './game.js';
-import { buildCharacter, applyPose, lerpPose, POSES } from './character.js';
+import { buildCharacter, applyPose, lerpPose, POSES, defaultCustom } from './character.js';
 import { World } from './world.js';
 import { sfxPlay, setMusic } from './audio.js';
-import { wipe, hudVisible } from './hud.js';
+import { wipe, hudVisible, snapshot, headCam } from './hud.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const V = (a) => new THREE.Vector3(...a);
@@ -46,7 +47,7 @@ export function inScene() { return !!active; }
 export function playScene(shots, ctx, onDone) {
   const ui = document.getElementById('ui');
   const root = document.createElement('div'); root.id = 'scene';
-  root.innerHTML = `<div class="bars"><i></i><i></i></div><div class="cap"></div><div class="dlg"><div class="who"></div><div class="txt"></div><div class="next">▼</div></div><button class="skip">SKIP ▸▸</button>`;
+  root.innerHTML = `<div class="bars"><i></i><i></i></div><div class="cap"></div><div class="dlg"><div class="pt"><canvas width="220" height="220"></canvas><i></i></div><div class="body"><div class="who"></div><div class="txt"></div></div><div class="next">▼</div></div><button class="skip">SKIP ▸▸</button>`;
   ui.appendChild(root); document.body.classList.add('cutscene'); hudVisible(false);
   G.paused = true; G.camOverride = true; window.__actors = ctx.actors;
   const S = { i: -1, t: 0, line: -1, shown: 0, full: '', done: false };
@@ -55,7 +56,7 @@ export function playScene(shots, ctx, onDone) {
     if (S.done) return; S.done = true; active = null;
     root.classList.add('out'); setTimeout(() => root.remove(), 300);
     for (const a of Object.values(ctx.actors || {})) if (a.temp) R.scene.remove(a.char.root);
-    document.body.classList.remove('cutscene'); hudVisible(true); G.paused = false; G.camOverride = false; FX.monoTarget = 0;
+    document.body.classList.remove('cutscene'); hudVisible(true); G.paused = false; G.camOverride = false; FX.monoTarget = 0; setDof(false);
     onDone && onDone();
   };
   const nextShot = () => {
@@ -71,7 +72,11 @@ export function playScene(shots, ctx, onDone) {
     const L = (sh.lines || [])[S.line];
     if (!L) { $('.dlg').classList.remove('on'); if (!sh.dur) nextShot(); return; }
     const [who, text] = L; S.who = who; S.lineT = S.t; const c = (ctx.colors || {})[who] || '#ffd24a';
-    $('.dlg').classList.add('on'); $('.who').textContent = who; $('.who').style.background = c;
+    $('.dlg').classList.add('on'); $('.who').textContent = who; $('.dlg').style.setProperty('--c', c);
+    // portrait framing: a live close-up of the speaker, re-rendered for each line
+    const sp = (ctx.speakers || {})[who]; $('.dlg').classList.toggle('np', !sp);
+    S.portraitT = 0.05; S.speaker = sp;
+    $('.dlg').classList.remove('swap'); void $('.dlg').offsetWidth; $('.dlg').classList.add('swap');
     S.full = text; S.shown = 0; $('.txt').textContent = '';
     L[2] && L[2](ctx);
     sfxPlay('ui');
@@ -93,9 +98,17 @@ export function playScene(shots, ctx, onDone) {
     S.t += dt;
     // camera: interpolate from → to over the shot
     const k = ease(Math.min(1, (sh.perLine ? S.t - (S.lineT || 0) : S.t) / (sh.move || sh.dur || 4)));
-    const cam = sh.cam(ctx, S.who), to = sh.to ? sh.to(ctx, S.who) : cam;
-    R.camera.position.lerpVectors(cam[0], to[0], k); const look = new THREE.Vector3().lerpVectors(cam[1], to[1], k); R.camera.lookAt(look);
-    R.camera.fov += ((sh.fov || 40) - R.camera.fov) * Math.min(1, dt * 6); R.camera.updateProjectionMatrix();
+    let look;
+    if (sh.pose) { const o = sh.pose(ctx, k, S.who, S.line); R.camera.position.copy(o[0]); look = o[1]; }
+    else { const cam = sh.cam(ctx, S.who, S.line), to = sh.to ? sh.to(ctx, S.who, S.line) : cam; R.camera.position.lerpVectors(cam[0], to[0], k); look = new THREE.Vector3().lerpVectors(cam[1], to[1], k); }
+    R.camera.lookAt(look);
+    if (sh.roll) R.camera.rotateZ(Array.isArray(sh.roll) ? sh.roll[0] + (sh.roll[1] - sh.roll[0]) * k : sh.roll);
+    const fovT = Array.isArray(sh.fov) ? sh.fov[0] + (sh.fov[1] - sh.fov[0]) * k : sh.fov || 40;
+    R.camera.fov += (fovT - R.camera.fov) * Math.min(1, dt * 6); R.camera.updateProjectionMatrix();
+    // depth of field / rack focus: dof {focus} or {from, to} in metres (render.js setDOF hook)
+    if (sh.dof) { const f = sh.dof.from !== undefined ? sh.dof.from + (sh.dof.to - sh.dof.from) * k : typeof sh.dof.focus === 'function' ? sh.dof.focus(ctx, k) : sh.dof.focus ?? R.camera.position.distanceTo(look); setDof(true, f, sh.dof.aperture ?? 0.6); }
+    else setDof(false);
+    if (S.speaker && (S.portraitT -= dt) <= 0) { S.portraitT = 0.5; const a = S.speaker; a.char.root.updateMatrixWorld(true); const hc = headCam({ char: a.char, yaw: a.yaw }, 0.8, 0.18); snapshot(null, hc.pos, hc.look, $('.pt canvas'), 24); }
     sh.tick && sh.tick(ctx, S.t, dt);
     for (const a of Object.values(ctx.actors || {})) a.tick && a.tick(dt);
     if (S.shown < S.full.length) { S.shown = Math.min(S.full.length, S.shown + dt * 55); $('.txt').textContent = S.full.slice(0, Math.floor(S.shown)); }
@@ -105,6 +118,14 @@ export function playScene(shots, ctx, onDone) {
   nextShot();
 }
 export function updateScene(dt) { if (active) active(dt); }
+function setDof(on, f, a) { if (RN.setDOF) RN.setDOF(on, f, a); else if (on) FX.dof = { on: true, focus: f, aperture: a }; else if (FX.dof) FX.dof.on = false; }
+// camera move helpers for scripts
+export const shotKit = {
+  // slow push-in on an actor's face (character close-up)
+  closeUp: (a, side = 0.3, d0 = 1.5, d1 = 1.2) => (ctx, k) => { const f = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), s = new THREE.Vector3(f.z, 0, -f.x); const d = d0 + (d1 - d0) * k; const h = a.pos.y + 1.6 * (a.char.custom?.height || 1); return [a.pos.clone().addScaledVector(f, d).addScaledVector(s, side).setY(h + 0.02), a.pos.clone().setY(h - 0.02).addScaledVector(s, -0.12)]; },
+  // orbit around a point
+  orbit: (center, r, h, a0, a1, lookY = 1.4) => (ctx, k) => { const c = typeof center === 'function' ? center() : center; const a = a0 + (a1 - a0) * k; return [new THREE.Vector3(c.x + Math.sin(a) * r, c.y + h, c.z + Math.cos(a) * r), c.clone().setY(c.y + lookY)]; },
+};
 
 // an actor wrapper: breathing idle, optional walk, facing
 function actor(char, pos, yaw, temp = true) {
@@ -153,7 +174,7 @@ export function prologue(race, allyDef, allyCustom, onDone) {
   const ally = actor(buildCharacter(allyCustom(allyDef)), spot.clone().add(V([1.2, 0, -1])), 0);
   const me = actor(p.char, spot.clone().add(V([-1, 0, 1.6])), Math.PI * 0.85, false);
   ally.yaw = face(ally.pos, me.pos); ally.char.root.visible = false;
-  const ctx = { actors: { ally, me }, colors };
+  const ctx = { actors: { ally, me }, colors, speakers: { [allyKey]: ally, [n.toUpperCase()]: me } };
   const kind = race === 'soul_reaper' ? 'senkaimon' : race === 'hollow' ? 'garganta' : 'pillar';
   let door = null, crack = null;
   me.char.root.visible = false;
@@ -171,13 +192,17 @@ export function prologue(race, allyDef, allyCustom, onDone) {
         door.traverse((o) => { if (o.userData.door) o.position.x = o.userData.door * (0.65 + Math.min(1.4, Math.max(0, t - 0.6) * 1.4)); });
         if (t > 1.2 && !me.char.root.visible) { me.char.root.visible = true; wipe(true); impactFrame(2); }
         if (t > 1.9) door.scale.setScalar(Math.max(0.01, 1 - (t - 1.9) * 2)); } },
-    { cam: (c, who) => ots(who === allyKey ? me : ally, who === allyKey ? ally : me, 0), to: (c, who) => ots(who === allyKey ? me : ally, who === allyKey ? ally : me, 1), move: 5, perLine: true, fov: 38,
+    // dialogue: alternate over-the-shoulder and close-up framings per line; rack focus onto the speaker
+    { pose: (c, k, who, line) => { const sp = who === allyKey ? ally : me, ls = who === allyKey ? me : ally;
+        return line % 2 === 0 ? (() => { const a = ots(ls, sp, 0), b = ots(ls, sp, 1); return [a[0].lerp(b[0], k), a[1].lerp(b[1], k)]; })() : shotKit.closeUp(sp, 0.35, 1.7, 1.35)(c, k); },
+      move: 5, perLine: true, fov: 36, dof: { from: 1.0, to: 2.2, aperture: 0.55 },
       enter: () => { ally.char.root.visible = true; me.yaw = face(me.pos, ally.pos); if (door) World.group.remove(door); },
       lines: ALLY_LINES[race](n) },
-    { dur: 4.2, cam: () => [mid().add(V([-1, 0, 3])), V([20, 60, -200])], to: () => [mid().add(V([-1.5, -0.3, 4])), V([20, 90, -200])], fov: 50,
+    { dur: 4.2, cam: () => [mid().add(V([-1, 0, 3])), V([20, 60, -200])], to: () => [mid().add(V([-1.5, -0.3, 4])), V([20, 90, -200])], fov: [50, 44], roll: [0, -0.05], dof: { from: 1.5, to: 60, aperture: 0.5 },
       enter: () => { crack = skyCrack(); sfxPlay('roar'); FX.monoTarget = 0.3; ally.pose = POSES.guard; },
       tick: (c, t) => { crack.scale.setScalar(Math.min(1, 0.01 + t * 0.5)); } },
-    { cam: () => ots(me, ally, 0), to: () => ots(me, ally, 1), move: 6, fov: 34,
+    { pose: (c, k, who, line) => line === 0 ? shotKit.orbit(mid(), 4.2, 0.2, Math.atan2(me.pos.x - ally.pos.x, me.pos.z - ally.pos.z) + 1.2, Math.atan2(me.pos.x - ally.pos.x, me.pos.z - ally.pos.z) + 1.7, 0.1)(c, k) : shotKit.closeUp(ally, -0.3, 1.6, 1.3)(c, k),
+      move: 6, perLine: true, fov: 34, dof: { focus: 1.8, aperture: 0.5 },
       enter: () => { FX.monoTarget = 0; }, lines: ALLY_LINES2[race](n) },
   ], ctx, () => {
     R.scene.remove(ally.char.root); me.char.root.visible = true;
@@ -192,9 +217,10 @@ export function bridge(lines, captions, onDone, opts = {}) {
   const p = G.player; const me = actor(p.char, p.pos.clone(), p.yaw, false);
   const n = (p.custom.name || 'Nameless').toUpperCase();
   const colors = { ...(opts.colors || {}), [n]: p.custom.colors.glow };
-  const shots = captions.map((c, i) => ({ caption: c, dur: 4, cam: () => [p.pos.clone().add(V([Math.sin(i * 2 + 1) * 7, 2.4 + i, Math.cos(i * 2 + 1) * 7])), p.pos.clone().setY(1.4)], to: () => [p.pos.clone().add(V([Math.sin(i * 2 + 1.4) * 6, 2.0 + i, Math.cos(i * 2 + 1.4) * 6])), p.pos.clone().setY(1.5)] }));
+  // captions: slow orbit around the player, alternating direction, with a gentle rack focus
+  const shots = captions.map((c, i) => ({ caption: c, dur: 4, fov: [46, 40], dof: { from: 9, to: 6, aperture: 0.35 }, pose: (ctx, k) => shotKit.orbit(p.pos, 7 - k * 1.2, 2.2 + i * 0.6 - k * 0.4, i * 2 + 1, i * 2 + 1 + (i % 2 ? -0.5 : 0.5), 1.45)(ctx, k) }));
   if (lines && lines.length) shots.push({ cam: () => [p.pos.clone().add(V([Math.sin(p.yaw) * 3, 1.6, Math.cos(p.yaw) * 3])), p.pos.clone().setY(1.55)], to: () => [p.pos.clone().add(V([Math.sin(p.yaw + 0.3) * 2.6, 1.6, Math.cos(p.yaw + 0.3) * 2.6])), p.pos.clone().setY(1.55)], move: 8, fov: 34, lines });
-  playScene(shots, { actors: { me }, colors }, () => { p.syncVisual(); onDone && onDone(); });
+  playScene(shots, { actors: { me }, colors, speakers: { [n]: me } }, () => { p.syncVisual(); onDone && onDone(); });
 }
 
 // ---------- tutorial hints (one short line, bottom-centre, fades) ----------
@@ -204,3 +230,5 @@ export function hint(text, secs = 5) {
   hintEl.innerHTML = text; hintEl.classList.add('on'); hintT = secs;
 }
 export function updateHints(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hintEl) hintEl.classList.remove('on'); } }
+// debug handle for automated tests
+if (typeof window !== 'undefined') window.__story = { testPrologue() { const d = G.allies[0]; prologue(G.player.race, d, (x) => { const c = defaultCustom(x.custom.race); const col = c.colors; Object.assign(c, x.custom); c.colors = { ...col, ...x.custom.colors }; c.name = x.name; return c; }, () => {}); } };

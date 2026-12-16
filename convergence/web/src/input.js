@@ -9,10 +9,13 @@ const KEYMAP = {
   Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', KeyE: 'fly', KeyB: 'garganta', Enter: 'confirm', Backspace: 'back',
 };
 // Standard gamepad: 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,8 Back,9 Start,10 L3,11 R3,12 Up,13 Down,14 Left,15 Right
-const PADMAP = { 2: 'light', 3: 'heavy', 1: 'special', 0: 'jump', 7: 'dash', 6: 'guard', 5: 'lock', 4: 'wheel', 14: 'formL', 15: 'formR', 12: 'assist1', 13: 'assist2', 11: 'taunt', 9: 'pause', 8: 'skills' };
+// Arena-fighter layout: face = jump/special/light/heavy, RT = flash step (hold to sprint), LT = guard,
+// LB + face = technique wheel, RB = assist, R3 = lock-on, L3 = release, d-pad = assists / form switch.
+export const PADMAP = { 2: 'light', 3: 'heavy', 1: 'special', 0: 'jump', 7: 'dash', 6: 'guard', 11: 'lock', 4: 'wheel', 5: 'assistAny', 14: 'formL', 15: 'formR', 12: 'assist1', 13: 'assist2', 10: 'release', 9: 'pause', 8: 'skills' };
 
 export const Input = {
-  held: {}, pressed: {}, released: {}, move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, mode: 'kb', touchOn: false,
+  held: {}, pressed: {}, released: {}, move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, lookStick: { x: 0, y: 0 }, mouse: { x: 0, y: 0 }, mode: 'kb', padKind: 'xb', touchOn: false,
+  onLockLost: null, // hud sets this: pointer lock lost while playing → open the pause menu
   _down: {}, _prevPad: {}, _mouseDX: 0, _mouseDY: 0, _touchMove: { x: 0, y: 0 }, _touchHeld: {},
 };
 
@@ -36,6 +39,10 @@ export function initInput(canvas) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { Input._mouseDX += e.movementX; Input._mouseDY += e.movementY; } });
   addEventListener('wheel', (e) => { Input._wheel = (Input._wheel || 0) + Math.sign(e.deltaY); });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) { Input.locked = true; return; }
+    if (Input.locked) { Input.locked = false; Input.onLockLost && Input.onLockLost(); }
+  });
   const goTouch = () => { if (!Input.touchOn) { Input.touchOn = true; Input.mode = 'touch'; document.body.classList.add('touch'); document.getElementById('touch')?.classList.add('on'); } };
   addEventListener('touchstart', goTouch, { passive: true });
   if (matchMedia('(pointer: coarse)').matches) goTouch();
@@ -110,6 +117,7 @@ export function pollInput() {
   // gamepad
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   let pad = null; for (const p of pads) if (p && p.connected) { pad = p; break; }
+  if (pad && pad.id !== Input._padId) { Input._padId = pad.id; Input.padKind = /054c|playstation|dualshock|dualsense|wireless controller/i.test(pad.id) ? 'ps' : 'xb'; }
   let mx = 0, my = 0, lx = 0, ly = 0;
   const K = (c) => Input._down['k_' + c];
   if (K('KeyW') || K('ArrowUp')) my += 1; if (K('KeyS') || K('ArrowDown')) my -= 1;
@@ -119,20 +127,22 @@ export function pollInput() {
     const dz = (v) => (Math.abs(v) < 0.18 ? 0 : v);
     const ax = dz(pad.axes[0] || 0), ay = dz(pad.axes[1] || 0);
     if (ax || ay) { mx = ax; my = -ay; Input.mode = 'pad'; }
-    lx = dz(pad.axes[2] || 0) * 14; ly = dz(pad.axes[3] || 0) * 10;
+    // right stick: radial deadzone + cubic-ish response curve (fine aim near centre, fast turns at the rim)
+    const rx = pad.axes[2] || 0, ry = pad.axes[3] || 0, rl = Math.hypot(rx, ry);
+    if (rl > 0.15) { const k = (rl - 0.15) / 0.85, c = (0.35 * k + 0.65 * k * k * k) / rl; lx = rx * c; ly = ry * c; Input.mode = 'pad'; }
     for (const [i, a] of Object.entries(PADMAP)) {
       const v = pad.buttons[i] && (pad.buttons[i].pressed || pad.buttons[i].value > 0.4);
       if (v && !Input._prevPad[i]) { keyDown(a); Input.mode = 'pad'; }
       if (!v && Input._prevPad[i]) keyUp(a);
       Input._prevPad[i] = v;
     }
-    // L3+R3 = release
-    const l3 = pad.buttons[10]?.pressed, r3 = pad.buttons[11]?.pressed;
-    if (l3 && r3 && !Input._prevPad.rel) { keyDown('release'); Input._prevPad.rel = true; } else if (!(l3 && r3) && Input._prevPad.rel) { keyUp('release'); Input._prevPad.rel = false; }
   }
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   Input.move.x = mx; Input.move.y = my;
-  Input.look.x = Input._mouseDX * 0.12 + lx; Input.look.y = Input._mouseDY * 0.12 + ly;
+  // look = raw mouse pixels this frame; lookStick = stick deflection (-1..1, rate-based, scaled by dt in the camera)
+  Input.mouse.x = Input._mouseDX; Input.mouse.y = Input._mouseDY;
+  Input.lookStick.x = lx; Input.lookStick.y = ly;
+  Input.look.x = Input._mouseDX * 0.12 + lx * 14; Input.look.y = Input._mouseDY * 0.12 + ly * 10; // legacy combined value
   Input._mouseDX = 0; Input._mouseDY = 0;
   for (const a of ACTIONS) Input.held[a] = !!Input._down[a];
 }

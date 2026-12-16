@@ -1,84 +1,209 @@
-// Ninja-Storm-style HUD, manga cut-ins, skill-tree overlay, result screens.
+// Battle HUD (minimal anime style): vitals top-left, boss bar top-centre, minimap/compass +
+// objective top-right, skills bottom-right, contextual control hints bottom-left, combo + rank
+// right-middle, world-space markers (lock, finisher, danger), release / boss / technique cards,
+// kidō chant subtitles, clash meter, pause menu + settings. Centre of the screen stays clear.
 import * as THREE from 'three';
+import * as RN from './render.js';
 import { R } from './render.js';
 import { G, on, emit } from './game.js';
 import { RANKS, RANK_WORDS } from './combat.js';
 import { byId, abilitiesFor, treesFor, isActive, RACE_INFO, xpForLevel, writeSave } from './data.js';
-import { sfxPlay } from './audio.js';
+import { sfxPlay, setVolume } from './audio.js';
+import { Input } from './input.js';
+import { Settings, setSetting } from './settings.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 let ui, hud, fx, H = {};
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// ---------- input glyphs (keyboard / Xbox / PlayStation) ----------
+const KB = { light: 'J', heavy: 'K', special: 'L', jump: 'Space', dash: 'Shift', guard: 'Q', lock: 'Tab', release: 'V', w: ['1', '2', '3', '4'], assist: 'T', pause: 'Esc', wheel: 'R' };
+const XB = { light: 'X', heavy: 'Y', special: 'B', jump: 'A', dash: 'RT', guard: 'LT', lock: 'R3', release: 'L3', w: ['LB+X', 'LB+Y', 'LB+B', 'LB+A'], assist: 'RB', pause: '☰', wheel: 'LB' };
+const PS = { light: '□', heavy: '△', special: '○', jump: '✕', dash: 'R2', guard: 'L2', lock: 'R3', release: 'L3', w: ['L1+□', 'L1+△', 'L1+○', 'L1+✕'], assist: 'R1', pause: 'OPT', wheel: 'L1' };
+export function keyFor(a, i) { const m = Input.mode === 'pad' ? (Input.padKind === 'ps' ? PS : XB) : KB; return a === 'w' ? m.w[i] : m[a] || a; }
+const kc = (a, i) => `<kbd class="k-${Input.mode === 'pad' ? 'pad' : 'kb'}">${esc(keyFor(a, i))}</kbd>`;
+
 export function initHud() {
   ui = $('#ui'); fx = $('#fx');
   hud = el('div'); hud.id = 'hud'; hud.className = 'passthru';
   hud.innerHTML = `
-  <div class="player"><div class="portrait"><canvas width="168" height="168"></canvas></div>
-    <div class="bars"><div class="name"><span class="nm"></span><span class="lv"></span></div>
-      <div class="bar hp"><div class="ghost"></div><div class="fill"></div></div>
-      <div class="bar res"><div class="fill"></div><div class="seg"></div><span class="lbl"></span></div>
-      <div class="bar awk"><div class="fill"></div><span class="lbl">AWAKENING</span></div>
-      <div class="releaseprompt">PRESS [V] — <span></span></div>
-      <div class="instab"></div>
-    </div></div>
-  <div class="style empty"><div class="splat"></div><div class="letter"></div><div class="word"></div><div class="meter"><div></div></div></div>
-  <div class="combo"></div>
-  <div class="boss"><div class="bn"></div><div class="bar"><div class="ghost"></div><div class="fill"></div></div><div class="poise"><div></div></div><div class="phases"></div></div>
-  <div class="wheel">${[0, 1, 2, 3].map((i) => `<div class="slot s${i}"><span class="key">${i + 1}</span><div></div><div class="cd"></div></div>`).join('')}</div>
-  <div class="assist"><div class="a a0">ASSIST<div class="cd"></div></div><div class="a a1">ASSIST<div class="cd"></div></div></div>
-  <div class="objective"></div>
-  <div class="lockret"></div>
-  <div class="xpbar"><div></div></div>`;
+  <div class="vit">
+    <div class="pf"><canvas width="128" height="128"></canvas><i></i></div>
+    <div class="vb">
+      <div class="nm"><b></b><span class="lv"></span><span class="st"></span></div>
+      <div class="hp"><div class="gh"></div><div class="fl"></div><span class="num"></span></div>
+      <div class="rs"><div class="fl"></div><div class="tk"></div></div>
+      <div class="aw"><div class="fl"></div><span class="ready"></span></div>
+    </div>
+  </div>
+  <div class="boss"><div class="bt"><span class="kj"></span><b></b><small></small></div><div class="bb"><div class="gh"></div><div class="fl"></div></div><div class="bp"><div></div></div><div class="ph"></div></div>
+  <div class="nav"><canvas class="mm" width="300" height="300"></canvas><div class="cmp"></div></div>
+  <div class="obj"><small>OBJECTIVE</small><span></span></div>
+  <div class="cmb"><div class="n"></div><div class="hl">HITS</div><div class="rk"><b></b><span></span><i><u></u></i></div></div>
+  <div class="sk">
+    <div class="sp" data-k="special"><div class="ic"></div><kbd></kbd></div>
+    ${[0, 1, 2, 3].map((i) => `<div class="sl s${i}"><div class="ic"></div><svg class="cd" viewBox="0 0 40 40"><circle r="18" cx="20" cy="20"/></svg><kbd></kbd></div>`).join('')}
+    <div class="rl"><div class="orb"><div></div></div><kbd></kbd><span></span></div>
+    <div class="as">${[0, 1].map((i) => `<div class="a a${i}"><b></b><svg class="cd" viewBox="0 0 40 40"><circle r="18" cx="20" cy="20"/></svg></div>`).join('')}</div>
+  </div>
+  <div class="hints"></div>
+  <div class="marks"><div class="lock"><i></i><i></i><i></i><i></i></div><div class="fin"><b>止</b><span></span></div></div>
+  <div class="chant"><div class="lines"></div><div class="cbar"><div></div></div></div>`;
   ui.appendChild(hud);
   H = {
-    portrait: $('.portrait', hud), pcan: $('.portrait canvas', hud), nm: $('.nm', hud), lv: $('.lv', hud), hp: $('.bar.hp', hud), res: $('.bar.res', hud), awk: $('.bar.awk', hud), rp: $('.releaseprompt', hud), instab: $('.instab', hud),
-    style: $('.style', hud), letter: $('.style .letter', hud), word: $('.style .word', hud), meter: $('.style .meter div', hud), combo: $('.combo', hud),
-    boss: $('.boss', hud), wheel: $('.wheel', hud), slots: [...hud.querySelectorAll('.wheel .slot')], assists: [...hud.querySelectorAll('.assist .a')], obj: $('.objective', hud), lock: $('.lockret', hud), xp: $('.xpbar div', hud),
+    pf: $('.pf', hud), pcan: $('.pf canvas', hud), nm: $('.nm b', hud), lv: $('.nm .lv', hud), st: $('.nm .st', hud),
+    hp: $('.hp', hud), hpF: $('.hp .fl', hud), hpG: $('.hp .gh', hud), hpN: $('.hp .num', hud), rs: $('.rs', hud), rsF: $('.rs .fl', hud), aw: $('.aw', hud), awF: $('.aw .fl', hud), awR: $('.aw .ready', hud),
+    boss: $('.boss', hud), cmb: $('.cmb', hud), cmbN: $('.cmb .n', hud), rkL: $('.cmb .rk b', hud), rkW: $('.cmb .rk span', hud), rkM: $('.cmb .rk u', hud),
+    sk: $('.sk', hud), slots: [...hud.querySelectorAll('.sk .sl')], sp: $('.sk .sp', hud), rl: $('.sk .rl', hud), as: [...hud.querySelectorAll('.sk .as .a')],
+    hints: $('.hints', hud), lock: $('.marks .lock', hud), fin: $('.marks .fin', hud), marks: $('.marks', hud),
+    obj: $('.obj', hud), objT: $('.obj span', hud), mm: $('.nav .mm', hud), cmp: $('.nav .cmp', hud), nav: $('.nav', hud), chant: $('.chant', hud),
   };
-  // clash
-  H.clash = el('div', 'passthru', `<div class="t">CLASH!</div><div class="cb"><div></div></div><div class="ring"></div><small>MASH ATTACK · HIT SPECIAL ON THE RING</small>`); H.clash.id = 'clash'; ui.appendChild(H.clash);
+  H.hpGhost = 1; H.bossGhost = 1;
+  // clash meter
+  H.clash = el('div', 'passthru', `<div class="t"><b>鍔迫り合い</b><span>CLASH</span></div><div class="cb"><div class="me"></div><i></i></div><div class="ring"><i></i></div><small></small>`); H.clash.id = 'clash'; ui.appendChild(H.clash);
   // events
   on('toast', ({ text, small }) => toast(text, small));
   on('castName', ({ name, kanji, color, incantation }) => castName(name, kanji, color, incantation));
-  on('hurt', () => { fx.appendChild(Object.assign(el('div', 'redflash'), {})); setTimeout(() => fx.querySelector('.redflash')?.remove(), 420); H.portrait.classList.remove('hurt'); void H.portrait.offsetWidth; H.portrait.classList.add('hurt'); });
-  on('rank', (ev) => { if (ev.type === 'up') { H.style.classList.remove('rankup'); void H.style.offsetWidth; H.style.classList.add('rankup'); } });
-  on('combo', (n) => { H.combo.innerHTML = n > 1 ? `${n}<small>HITS</small>` : ''; H.combo.classList.remove('pop'); void H.combo.offsetWidth; H.combo.classList.add('pop'); });
-  on('clash', () => H.clash.classList.add('on'));
+  on('hurt', () => { const r = el('div', 'redflash'); fx.appendChild(r); setTimeout(() => r.remove(), 420); bump(H.pf, 'hurt'); });
+  on('rank', (ev) => { if (ev.type === 'up') bump(H.cmb, 'rankup'); });
+  on('combo', (n) => { if (n > 1) { H.cmbN.textContent = n; bump(H.cmb, 'pop'); } });
+  on('damage', ({ pos, dmg, crit }) => { if (Settings.dmgNumbers !== false) dmgNumber(pos, dmg, crit); });
+  on('clash', () => { H.clash.classList.add('on'); H.clash.querySelector('small').innerHTML = `${kc('light')} MASH &nbsp;·&nbsp; ${kc('special')} ON THE RING`; });
   on('clashEnd', () => H.clash.classList.remove('on'));
-  on('clashTick', (c) => { H.clash.querySelector('.cb div').style.width = Math.round(c.bar * 100) + '%'; H.clash.querySelector('.ring').classList.toggle('hit', c.ringOn); });
-  on('telegraph', ({ text }) => toast(text, true, '#ff5566'));
-  on('bossPhase', ({ text }) => { cutText(text); });
+  on('clashTick', (c) => { H.clash.querySelector('.me').style.width = Math.round(Math.max(0, Math.min(1, c.bar)) * 100) + '%'; H.clash.querySelector('.ring').classList.toggle('hit', !!c.ringOn); H.clash.querySelector('.ring i').style.transform = `scale(${1.6 - ((c.t % 0.8) / 0.8) * 0.9})`; });
+  on('telegraph', ({ enemy, unblockable, text }) => { if (unblockable) { danger(enemy); const r = el('div', 'dangerflash'); fx.appendChild(r); setTimeout(() => r.remove(), 500); } });
+  on('bossPhase', ({ text }) => techCard(text, '', '#ff4a4a', 'phase'));
   on('levelup', (l) => toast('LEVEL ' + l, false, '#ffd24a'));
+  on('releaseCard', (c) => releaseCard(c));
+  on('ultimateCard', ({ name, color }) => techCard(name, 'ULTIMATE', color, 'ult'));
+  on('finisherCard', ({ name, color }) => techCard(name, '止め · FINISHER', color, 'fin'));
+  on('bossIntro', (d) => bossCard(d));
+  on('releaseEnd', () => H.relEnd && H.relEnd());
+  on('bossIntroEnd', () => H.bossEnd && H.bossEnd());
+  on('chant', (d) => chantUi(d));
+  on('perfectDodge', () => { toast('PERFECT', true, '#bfe9ff'); flashHint('counter'); });
+  on('justBlock', () => { toast('JUST GUARD', true, '#ffffff'); flashHint('counter'); });
+  // losing pointer lock (Esc in Chrome) while playing opens the pause menu
+  Input.onLockLost = () => { if (document.body.classList.contains('ingame') && !G.paused && !document.getElementById('pause')) Input.pressed.pause = true; };
+  // apply persisted settings that live outside the HUD
+  applySettings();
   return H;
 }
+function bump(e, cls) { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); }
 
-export function setObjective(t) { H.obj.textContent = t; H.obj.classList.remove('show'); void H.obj.offsetWidth; if (t) H.obj.classList.add('show'); }
+export function setObjective(t) { H.objT.textContent = t || ''; H.obj.classList.toggle('on', !!t); if (t) bump(H.obj, 'new'); }
 
 export function toast(text, small, color) {
-  const t = el('div', 'toast', esc(text)); if (small) { t.style.fontSize = '18px'; t.style.top = '24%'; } if (color) t.style.color = color;
-  hud.querySelectorAll('.toast').forEach((o, i) => { o.style.marginTop = (-26 * (i + 1)) + 'px'; });
-  hud.appendChild(t); setTimeout(() => t.remove(), 1650);
+  const t = el('div', 'toast' + (small ? ' small' : ''), `<b>${esc(text)}</b>`); if (color) t.style.setProperty('--c', color);
+  hud.querySelectorAll('.toast').forEach((o) => o.remove());
+  hud.appendChild(t); setTimeout(() => t.remove(), 1400);
 }
 const proj = new THREE.Vector3();
-function toScreen(pos) { proj.copy(pos).project(R.camera); if (proj.z > 1) return null; return { x: (proj.x * 0.5 + 0.5) * innerWidth, y: (-proj.y * 0.5 + 0.5) * innerHeight }; }
+function toScreen(pos) { proj.copy(pos).project(R.camera); if (proj.z > 1 || Math.abs(proj.x) > 1.2 || Math.abs(proj.y) > 1.2) return null; return { x: (proj.x * 0.5 + 0.5) * innerWidth, y: (-proj.y * 0.5 + 0.5) * innerHeight }; }
+let dmgN = 0;
 function dmgNumber(pos, dmg, crit) {
   const s = toScreen(pos); if (!s) return;
-  const d = el('div', 'dmg' + (crit ? ' crit' : ''), Math.round(dmg)); d.style.left = s.x + (Math.random() - 0.5) * 40 + 'px'; d.style.top = s.y - 20 + 'px';
-  hud.appendChild(d); setTimeout(() => d.remove(), 720);
+  if (hud.querySelectorAll('.dmg').length > 14) return;
+  const big = dmg >= 200;
+  const d = el('div', 'dmg' + (crit ? ' crit' : '') + (big ? ' big' : ''), Math.round(dmg));
+  dmgN++; const ox = ((dmgN * 37) % 60) - 30;
+  d.style.left = s.x + ox + 'px'; d.style.top = s.y - 30 - ((dmgN * 13) % 24) + 'px';
+  hud.appendChild(d); setTimeout(() => d.remove(), 800);
 }
 function castName(name, kanji, color, incantation) {
   hud.querySelectorAll('.castname').forEach((o) => o.remove());
-  const c = el('div', 'castname', `<b style="color:${esc(color || '#fff')}">${esc(name)}</b>`); hud.appendChild(c); setTimeout(() => c.remove(), 1450);
-  if (incantation) { const ch = el('div', 'chant', esc(incantation)); hud.appendChild(ch); setTimeout(() => ch.remove(), 3000); }
+  const c = el('div', 'castname', `${kanji ? `<i>${esc(kanji)}</i>` : ''}<b>${esc(name)}</b>`); c.style.setProperty('--c', color || '#fff'); hud.appendChild(c); setTimeout(() => c.remove(), 1500);
 }
-function cutText(text) { const r = el('div', 'realm', `<b>${esc(text)}</b>`); fx.appendChild(r); setTimeout(() => r.remove(), 3000); }
-export function realmCard(name, sub) { const r = el('div', 'realm', `<b>${esc(name)}</b><span>${esc(sub)}</span>`); fx.appendChild(r); setTimeout(() => r.remove(), 3000); }
+function techCard(name, sub, color, kind) {
+  const c = el('div', 'techcard ' + (kind || ''), `<span>${esc(sub || '')}</span><b>${esc(name)}</b>`); c.style.setProperty('--c', color || '#fff');
+  fx.appendChild(c); setTimeout(() => c.remove(), kind === 'phase' ? 2600 : 1700);
+}
+function cutText(text) { techCard(text, '', '#fff', 'phase'); }
+export function realmCard(name, sub) { const r = el('div', 'realm', `<b>${esc(name)}</b><span>${esc(sub)}</span>`); fx.appendChild(r); setTimeout(() => r.remove(), 3200); }
 export function wipe(white) { const w = el('div', 'wipe' + (white ? ' white' : '')); fx.appendChild(w); setTimeout(() => w.remove(), 820); }
-export function letterbox(on) { let lb = fx.querySelector('.letterbox'); if (on && !lb) { lb = el('div', 'letterbox'); lb.style.cssText = 'position:absolute;inset:0'; fx.appendChild(lb); } if (!on && lb) lb.remove(); }
+export function letterbox(on) { RN.FX.letterbox = on ? 1 : 0; document.body.classList.toggle('cine', !!on); }
 
-// ---------- portrait: render the player's head into the HUD circle ----------
+// ---------- release cut-in: brush kanji + call, <= 2 s, layered over the cinematic camera ----------
+function releaseCard(c) {
+  fx.querySelectorAll('.relcard').forEach((o) => o.remove());
+  const r = el('div', 'relcard t' + c.tier, `<div class="band"></div><div class="kj">${esc(c.kanji)}</div><div class="wd">${esc(c.word)}</div>${c.name ? `<div class="nmx">${esc(c.name)}</div>` : ''}${c.call ? `<div class="call">「${esc(c.call)}」</div>` : ''}<div class="ink"></div>`);
+  r.style.setProperty('--c', c.color || '#fff');
+  fx.appendChild(r);
+  // lives as long as the release cinematic (which runs on the real clock and may be skipped)
+  const end = () => { if (!r.isConnected || r.classList.contains('out')) return; r.classList.add('out'); setTimeout(() => r.remove(), 450); };
+  H.relEnd = end; setTimeout(end, 5000);
+}
+// ---------- boss name card ----------
+function bossCard({ name, title, kanji, enemy }) {
+  fx.querySelectorAll('.bosscard').forEach((o) => o.remove());
+  const b = el('div', 'bosscard', `<div class="kj">${esc(kanji || '')}</div><div class="tx"><small>${esc(title || '')}</small><b>${esc(name)}</b><i></i></div>`);
+  fx.appendChild(b);
+  const end = () => { if (!b.isConnected || b.classList.contains('out')) return; b.classList.add('out'); setTimeout(() => b.remove(), 500); };
+  H.bossEnd = end; setTimeout(end, 6000);
+}
+// ---------- kidō chant subtitles ----------
+function chantUi({ a, lines, k, start, done, full, abandoned }) {
+  const c = H.chant;
+  if (start) { c.dataset.n = '0'; c._lines = lines; c.querySelector('.lines').innerHTML = ''; c.classList.add('on'); c.style.setProperty('--c', a.vfx?.color || '#bfe9ff'); }
+  if (!c._lines) return;
+  const want = done ? (full ? c._lines.length : +c.dataset.n) : Math.min(c._lines.length - 1, Math.floor(k * (c._lines.length - 1) + 0.35));
+  while (+c.dataset.n < want) { const i = +c.dataset.n; const ln = el('p', i === c._lines.length - 1 ? 'fin' : '', esc(c._lines[i])); c.querySelector('.lines').appendChild(ln); c.dataset.n = String(i + 1); }
+  c.querySelector('.cbar div').style.width = Math.round((done ? (full ? 1 : k) : k) * 100) + '%';
+  if (done) {
+    if (abandoned) c.querySelector('.lines').appendChild(el('p', 'ab', 'Eishōhaki — ' + esc(a.name)));
+    else if (!full) c.querySelector('.lines').appendChild(el('p', 'fin', esc(a.name) + '!'));
+    c._lines = null; setTimeout(() => c.classList.remove('on'), 900);
+  }
+}
+// ---------- world-space markers ----------
+let dangerE = null, dangerT = 0;
+function danger(e) { dangerE = e; dangerT = 1.1; }
+
+// ---------- minimap / compass hook ----------
+// The world module can draw its streets with setMinimapLayer((ctx, toMap, pxPerM, player) => {...}) and
+// add points of interest with addMarker(id, {pos:Vector3|{x,z}, color, shape:'dot'|'diamond'|'gate', label}).
+const markers = new Map(); let mmLayer = null;
+export function setMinimapLayer(fn) { mmLayer = fn; }
+export function addMarker(id, m) { markers.set(id, m); }
+export function removeMarker(id) { markers.delete(id); }
+export function setMinimapRange(m) { H.mmRange = m; }
+function drawMinimap(p) {
+  const cv = H.mm, ctx = cv.getContext('2d'), W = cv.width, c = W / 2, rad = W / 2 - 6;
+  const range = H.mmRange || 70, k = rad / range; const yaw = G.cam.yaw;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  // camera-up rotation: world → map
+  const toMap = (x, z) => { const dx = x - p.pos.x, dz = z - p.pos.z; const rx = dx * cy - dz * sy, rz = dx * sy + dz * cy; return [c + rx * k, c + rz * k]; };
+  ctx.clearRect(0, 0, W, W);
+  ctx.save(); ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = 'rgba(8,7,14,.62)'; ctx.fillRect(0, 0, W, W);
+  if (mmLayer) { try { mmLayer(ctx, toMap, k, p); } catch (e) { console.error(e); mmLayer = null; } }
+  ctx.strokeStyle = 'rgba(255,255,255,.07)'; ctx.lineWidth = 2; for (const r of [0.33, 0.66]) { ctx.beginPath(); ctx.arc(c, c, rad * r, 0, Math.PI * 2); ctx.stroke(); }
+  for (const m of markers.values()) {
+    const [x, y] = toMap(m.pos.x, m.pos.z); const d = Math.hypot(x - c, y - c); let px = x, py = y;
+    if (d > rad - 10) { px = c + (x - c) / d * (rad - 10); py = c + (y - c) / d * (rad - 10); }
+    ctx.fillStyle = m.color || '#ffd24a'; ctx.beginPath();
+    if (m.shape === 'diamond' || m.shape === 'gate') { ctx.moveTo(px, py - 11); ctx.lineTo(px + 8, py); ctx.lineTo(px, py + 11); ctx.lineTo(px - 8, py); }
+    else ctx.arc(px, py, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  for (const e of G.enemies) {
+    if (e.dead) continue; const [x, y] = toMap(e.pos.x, e.pos.z); if (Math.hypot(x - c, y - c) > rad) continue;
+    const big = e.T && (e.T.boss || e.bossBar || e.height > 3);
+    ctx.fillStyle = e.attacking ? '#ff3344' : '#ff7a6a'; ctx.beginPath(); ctx.arc(x, y, big ? 9 : 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // rim + player arrow (player faces its own yaw relative to the camera)
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c, c, rad, 0, Math.PI * 2); ctx.stroke();
+  const a = p.yaw - yaw + Math.PI;
+  ctx.save(); ctx.translate(c, c); ctx.rotate(-a); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(9, 10); ctx.lineTo(0, 5); ctx.lineTo(-9, 10); ctx.closePath(); ctx.fill(); ctx.restore();
+  // compass letters on the rim
+  const cmp = H.cmp; if (!cmp.children.length) cmp.innerHTML = ['N', 'E', 'S', 'W'].map((d) => `<i data-d="${d}">${d}</i>`).join('');
+  const R2 = 72;
+  [...cmp.children].forEach((it, i) => { const ang = -yaw + Math.PI + i * Math.PI / 2; const x = Math.sin(ang) * -1, y = -Math.cos(ang); it.style.transform = `translate(${(-x * R2).toFixed(1)}px, ${(y * R2).toFixed(1)}px)`; });
+}
+
+// ---------- portrait ----------
 const pcam = new THREE.PerspectiveCamera(28, 1, 0.05, 20);
 export function snapshot(target, camPos, lookAt, canvas, fov = 28) {
   const r = R.renderer; const ctx = canvas.getContext('2d');
@@ -94,69 +219,118 @@ export function snapshot(target, camPos, lookAt, canvas, fov = 28) {
   r.setScissorTest(false); r.setViewport(0, 0, size.x, size.y);
 }
 let portraitT = 0;
-function headCam(p, dist = 0.9, side = 0.25) {
-  const head = new THREE.Vector3(); p.char.joints.head.getWorldPosition(head); head.y += 0.12;
-  const fwd = new THREE.Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw));
+export function headCam(p, dist = 0.9, side = 0.25) {
+  const head = new THREE.Vector3(); (p.char.joints.head || p.char.root).getWorldPosition(head); head.y += 0.12;
+  const yaw = p.yaw ?? p.char.root.rotation.y;
+  const fwd = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
   const right = new THREE.Vector3(fwd.z, 0, -fwd.x);
   return { pos: head.clone().addScaledVector(fwd, dist).addScaledVector(right, side).add(new THREE.Vector3(0, 0.05, 0)), look: head };
 }
 
+// ---------- control hints (bottom-left, contextual) ----------
+let hintKey = '', hintFlash = null, hintFlashT = 0;
+function flashHint(kind) { hintFlash = kind; hintFlashT = 0.6; }
+function updateHints(p, dt) {
+  if (Settings.hints === false || Input.touchOn) { H.hints.innerHTML = ''; hintKey = ''; return; }
+  hintFlashT -= dt; if (hintFlashT <= 0) hintFlash = null;
+  const items = [];
+  if (hintFlash === 'counter' || p.counterUntil > 0) items.push(['light', 'Counter', 'hot']);
+  if (G.finishable && !G.finishable.dead) items.push(['heavy', 'Finish', 'hot']);
+  if (p.awaken >= 100 && !p.release) items.push(['release', RACE_INFO[p.race].releases[p.profile.level >= 8 ? 1 : 0] || 'Release', 'gold']);
+  else if (p.release && p.awaken >= 35) items.push(['release', 'Ultimate', 'gold']);
+  if (p.state === 'chant') items.push(['w', 'Hold to chant', 'hot']);
+  items.push(['light', 'Attack'], ['heavy', 'Heavy'], ['special', 'Special'], ['dash', p.race === 'quincy' ? 'Hirenkyaku' : p.race === 'hollow' ? 'Sonído' : 'Shunpo'], ['guard', 'Guard'], ['jump', 'Jump'], ['lock', G.lock ? 'Switch lock' : 'Lock on']);
+  const seen = new Set(); const list = items.filter(([a, l]) => { const k2 = a + l; if (seen.has(a) && a !== 'w') return false; seen.add(a); return !seen.has(k2); }).slice(0, 8);
+  const key = Input.mode + Input.padKind + list.map((x) => x.join()).join('|');
+  if (key === hintKey) return; hintKey = key;
+  H.hints.innerHTML = list.map(([a, l, c]) => `<span class="${c || ''}">${a === 'w' ? kc('w', 0).replace(/>.*</, '>1–4<') : kc(a)}${esc(l)}</span>`).join('');
+}
+
 // ---------- per-frame update ----------
+const _v = new THREE.Vector3();
 export function updateHud(dt) {
   const p = G.player; if (!p) return;
   const prof = p.profile, info = p.info;
-  H.nm.textContent = p.custom.name || 'Nameless'; H.lv.textContent = 'LV ' + prof.level;
-  const hpF = p.hp / p.maxHp;
-  H.hp.querySelector('.fill').style.width = hpF * 100 + '%'; H.hp.querySelector('.ghost').style.width = hpF * 100 + '%'; H.hp.classList.toggle('low', hpF < 0.25);
-  H.portrait.classList.toggle('crit', hpF < 0.25);
-  H.res.querySelector('.fill').style.width = (p.res / p.maxRes) * 100 + '%'; H.res.querySelector('.lbl').textContent = info.res.toUpperCase();
-  H.res.querySelector('.fill').style.background = p.race === 'hollow' ? 'linear-gradient(180deg,#ff9aa8,#c0203a)' : p.race === 'quincy' ? 'linear-gradient(180deg,#e8f4ff,#6aa8ff)' : '';
-  H.awk.querySelector('.fill').style.width = p.awaken + '%'; H.awk.classList.toggle('full', p.awaken >= 100 && !p.release);
-  const lvl = prof.level; const rel = info.releases;
-  const nextRel = p.release ? (p.awaken >= 35 ? 'ULTIMATE' : '') : p.awaken >= 100 ? (lvl >= 8 ? rel[1] : lvl >= 3 ? rel[0] : 'REIATSU BURST') : '';
-  H.rp.classList.toggle('on', !!nextRel); H.rp.querySelector('span').textContent = nextRel.toUpperCase();
-  H.rp.firstChild.textContent = Input_key('release') + ' — ';
-  H.instab.textContent = p.instability > 5 ? `INSTABILITY ${Math.round(p.instability)}%` : '';
-  // style
+  document.body.dataset.race = p.race;
+  H.nm.textContent = p.custom.name || 'Nameless'; H.lv.textContent = 'Lv ' + prof.level;
+  const sts = Object.keys(p.status || {}); H.st.textContent = sts.length ? sts.map((s) => s.toUpperCase()).join(' · ') : '';
+  // vitals with a delayed "ghost" chunk on damage
+  const hpF = Math.max(0, p.hp / p.maxHp);
+  H.hpGhost = hpF > H.hpGhost ? hpF : Math.max(hpF, H.hpGhost - dt * 0.35 * (p.lastHurtT && G.time - p.lastHurtT < 0.5 ? 0 : 1));
+  H.hpF.style.transform = `scaleX(${hpF})`; H.hpG.style.transform = `scaleX(${H.hpGhost})`;
+  H.hpN.textContent = Math.ceil(p.hp);
+  H.hp.classList.toggle('low', hpF < 0.25); H.pf.classList.toggle('crit', hpF < 0.25);
+  H.rsF.style.transform = `scaleX(${Math.max(0, p.res / p.maxRes)})`;
+  H.awF.style.transform = `scaleX(${Math.min(1, p.awaken / 100)})`;
+  const relReady = p.awaken >= 100 && !p.release;
+  H.aw.classList.toggle('full', relReady); H.aw.classList.toggle('rel', !!p.release);
+  H.awR.textContent = p.release ? (RACE_INFO[p.race].releases[p.release - 1] || '').toUpperCase() : relReady ? 'RELEASE READY' : '';
+  // combo + style rank
   const st = p.style;
-  H.style.classList.toggle('empty', st.rank < 0 && st.sp <= 0);
-  H.letter.textContent = st.letter || ''; H.word.textContent = st.rank >= 0 ? RANK_WORDS[st.rank].toUpperCase() : '';
-  H.style.classList.toggle('sss', st.rank === 6);
-  H.meter.style.width = Math.min(100, st.fill * 100) + '%';
-  if (p.comboHits === 0) H.combo.innerHTML = '';
+  const showC = p.comboHits > 1;
+  H.cmb.classList.toggle('on', showC || st.rank >= 0);
+  H.cmb.classList.toggle('hasc', showC);
+  if (!showC) H.cmbN.textContent = '';
+  H.rkL.textContent = st.letter || ''; H.rkW.textContent = st.rank >= 0 ? RANK_WORDS[st.rank] : '';
+  H.rkM.style.transform = `scaleX(${Math.min(1, st.fill)})`;
+  H.cmb.classList.toggle('sss', st.rank >= 5);
   // boss
   const boss = G.enemies.find((e) => e.T && (e.T.boss || e.type === 'menos' || e.bossBar) && !e.dead);
   G.bossActive = !!boss;
   H.boss.classList.toggle('on', !!boss);
   if (boss) {
-    H.boss.querySelector('.bn').innerHTML = esc(boss.name.toUpperCase());
-    const f = Math.max(0, boss.hp / boss.maxHp) * 100; H.boss.querySelector('.fill').style.width = f + '%'; H.boss.querySelector('.ghost').style.width = f + '%';
-    H.boss.querySelector('.poise div').style.width = (boss.maxPoise ? (boss.poise / boss.maxPoise) * 100 : 0) + '%';
-    H.boss.querySelector('.phases').textContent = boss.T.boss ? 'Ⅰ Ⅱ Ⅲ'.split(' ').map((r, i) => (i < boss.phase ? r : '·')).join(' ') : '';
+    if (H.bossRef !== boss) { H.bossRef = boss; H.bossGhost = 1; H.boss.querySelector('.bt b').textContent = boss.name; H.boss.querySelector('.bt small').textContent = boss.title || ''; H.boss.querySelector('.bt .kj').textContent = boss.kanji || { menos: '大虚', togabito: '咎人', espada: '十刃', brute: '虚', arrancar: '破面' }[boss.type] || '虚'; }
+    const f = Math.max(0, boss.hp / boss.maxHp); H.bossGhost = Math.max(f, H.bossGhost - dt * 0.25);
+    H.boss.querySelector('.bb .fl').style.transform = `scaleX(${f})`; H.boss.querySelector('.bb .gh').style.transform = `scaleX(${H.bossGhost})`;
+    H.boss.querySelector('.bp div').style.transform = `scaleX(${boss.maxPoise ? Math.max(0, boss.poise / boss.maxPoise) : 0})`;
+    H.boss.classList.toggle('broken', !!boss.staggered);
+    const nph = boss.T.boss ? 3 : boss.type === 'espada' ? 2 : 0;
+    H.boss.querySelector('.ph').innerHTML = nph ? Array.from({ length: nph }, (_, i) => `<i class="${i < boss.phase ? 'on' : ''}"></i>`).join('') : '';
   }
-  // wheel
-  H.wheel.classList.toggle('open', p.wheelOpen);
+  // skills
+  const glow = p.custom.colors.glow;
+  H.sk.style.setProperty('--glow', glow);
   H.slots.forEach((s, i) => {
     const id = prof.equipped[i]; const a = id && byId[id];
-    if (s.dataset.id !== (id || '')) { s.dataset.id = id || ''; s.querySelector('div').innerHTML = a ? glyph(a) : ''; s.style.color = a?.vfx?.color || ''; }
-    const cd = a ? (p.cooldowns[a.id] || 0) / Math.max(0.3, a.cooldown || 1) : 0; s.querySelector('.cd').style.transform = `scaleY(${cd})`;
+    if (s.dataset.id !== (id || '')) { s.dataset.id = id || ''; s.querySelector('.ic').innerHTML = a ? glyph(a) : ''; s.style.setProperty('--sk', a?.vfx?.color || '#7fd0ff'); s.title = a ? a.name : ''; s.classList.toggle('empty', !a); }
+    const cd = a ? (p.cooldowns[a.id] || 0) / Math.max(0.3, a.cooldown || 1) : 0;
+    s.querySelector('.cd circle').style.strokeDashoffset = String(113 * (1 - cd));
+    s.classList.toggle('cooling', cd > 0);
     const cost = a ? Math.min(a.cost?.amount || 0, p.maxRes * 0.6) : 0;
     s.classList.toggle('nores', !!a && (p.race === 'hollow' ? p.res < cost * 0.6 : p.res < cost));
+    s.classList.toggle('chanting', p.state === 'chant' && p.chantA && p.chantA.id === id);
+    s.querySelector('kbd').textContent = keyFor('w', i);
   });
-  const relBtn = document.querySelector('#touch [data-a=release]'); if (relBtn) relBtn.classList.toggle('ready', !!nextRel);
+  H.sk.classList.toggle('wheel', !!p.wheelOpen);
+  if (!H.sp.dataset.set) { H.sp.dataset.set = 1; H.sp.querySelector('.ic').innerHTML = glyph({ gameplay: { type: 'transform' } }); }
+  H.sp.querySelector('kbd').textContent = keyFor('special');
+  H.rl.querySelector('kbd').textContent = keyFor('release');
+  H.rl.querySelector('.orb div').style.transform = `scaleY(${Math.min(1, p.awaken / 100)})`;
+  H.rl.classList.toggle('ready', relReady || (p.release && p.awaken >= 35));
+  H.rl.querySelector('span').textContent = p.release ? 'ULT' : '';
+  H.as.forEach((a, i) => { const ally = G.allies && G.allies[i]; a.style.display = ally ? '' : 'none'; if (!ally) return; a.querySelector('b').textContent = ally.short[0]; a.querySelector('.cd circle').style.strokeDashoffset = String(113 * (1 - p.assistCd[i] / 12)); a.classList.toggle('cooling', p.assistCd[i] > 0); });
+  // touch extras (kept from the touch layout)
+  const relBtn = document.querySelector('#touch [data-a=release]'); if (relBtn) relBtn.classList.toggle('ready', relReady || (p.release && p.awaken >= 35));
   if (document.body.classList.contains('touch')) document.querySelectorAll('#touch .tb.skill').forEach((b, i) => {
     const id = prof.equipped[i], a = id && byId[id];
     if (b.dataset.id !== (id || '')) { b.dataset.id = id || ''; b.querySelector('i').innerHTML = a ? glyph(a) : ''; b.style.setProperty('--sk', a?.vfx?.color || '#7fd0ff'); }
     b.classList.toggle('cd', !!a && (p.cooldowns[a.id] || 0) > 0);
   });
   const asb = document.querySelector('#touch .as'); if (asb && G.allies) { const i = p.assistCd[0] <= 0 ? 0 : 1; const al = G.allies[i]; const t = al ? al.short : ''; if (asb.textContent !== t) asb.textContent = t; asb.classList.toggle('cd', p.assistCd[i] > 0); }
-  H.assists.forEach((a, i) => { const ally = G.allies[i]; a.firstChild.textContent = ally ? ally.short[0] : ''; a.querySelector('.cd').style.transform = `scaleY(${p.assistCd[i] / 12})`; a.style.opacity = ally ? 1 : 0.35; });
-  H.xp.style.width = (prof.xp / xpForLevel(prof.level)) * 100 + '%';
-  // lock reticle
-  if (G.lock && !G.lock.dead) { const s = toScreen(G.lock.center(new THREE.Vector3())); if (s) { H.lock.classList.add('on'); H.lock.style.left = s.x + 'px'; H.lock.style.top = s.y + 'px'; } else H.lock.classList.remove('on'); } else H.lock.classList.remove('on');
-  // portrait (every ~0.25s)
+  // world markers
+  const lk = G.lock && !G.lock.dead ? G.lock : null;
+  const ls = lk ? toScreen(lk.center(_v)) : null;
+  H.lock.classList.toggle('on', !!ls); if (ls) { H.lock.style.transform = `translate(${ls.x}px, ${ls.y}px)`; }
+  const fe = G.finishable && !G.finishable.dead ? G.finishable : null;
+  const fs = fe ? toScreen(fe.center(_v).setY(fe.pos.y + fe.height + 0.4)) : null;
+  H.fin.classList.toggle('on', !!fs); if (fs) { H.fin.style.transform = `translate(${fs.x}px, ${fs.y}px)`; H.fin.querySelector('span').innerHTML = kc('heavy'); }
+  dangerT -= dt;
+  if (dangerT > 0 && dangerE && !dangerE.dead) { const ds = toScreen(dangerE.center(_v).setY(dangerE.pos.y + dangerE.height + 0.6)); if (ds) { H.marks.dataset.d = 1; H.marks.style.setProperty('--dx', ds.x + 'px'); H.marks.style.setProperty('--dy', ds.y + 'px'); } } else H.marks.dataset.d = '';
+  updateHints(p, dt);
+  drawMinimap(p);
+  // portrait (every ~0.3 s)
   portraitT -= dt;
-  if (portraitT <= 0) { portraitT = 0.25; const c = headCam(p); snapshot(p, c.pos, c.look, H.pcan, 26); }
+  if (portraitT <= 0 && p.char.root.visible) { portraitT = 0.3; const c = headCam(p, 0.85, 0.22); snapshot(p, c.pos, c.look, H.pcan, 26); }
 }
 // language-free technique glyphs, by gameplay type
 const GLYPH = {
@@ -174,10 +348,8 @@ const GLYPH = {
   movement: '<path d="M4 5 L11 12 L4 19 M12 5 L19 12 L12 19" stroke-width="2.6"/>',
 };
 export function glyph(a) { const g = GLYPH[a?.gameplay?.type] || GLYPH.aoe; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">${g}</svg>`; }
-function shortName(n) { const s = String(n).replace(/^(Hadō|Bakudō|Hadou|Bakudou) #?\d+:\s*/, ''); return s.length > 16 ? s.slice(0, 15) + '…' : s; }
-function Input_key(a) { return a === 'release' ? 'PRESS [V] / L3+R3' : ''; }
 
-// ---------- manga cut-in (release / ultimate / assist) ----------
+// ---------- manga cut-in (assists; releases now use the cinematic camera + releaseCard) ----------
 export function cutIn({ title, sub, color = '#ffffff', player, ms = 1400, assist = false, quote }) {
   const c = el('div', 'cutin' + (assist ? ' assistcut' : ''));
   const panels = assist ? ['p1'] : ['p1', 'p2', 'p3'];
@@ -192,6 +364,89 @@ export function cutIn({ title, sub, color = '#ffffff', player, ms = 1400, assist
   }
   setTimeout(() => c.remove(), ms);
   return c;
+}
+
+// ---------- settings application ----------
+export function applySettings() {
+  try { setVolume(Settings.volume ?? 0.8); } catch {}
+  if (RN.setQuality) { try { RN.setQuality(Settings.quality); } catch {} }
+  else if (R.renderer) R.renderer.setPixelRatio(Math.min(devicePixelRatio, Settings.quality === 'low' ? 0.75 : Settings.quality === 'med' ? 1 : 2));
+  document.body.classList.toggle('nohints', Settings.hints === false);
+}
+
+// ---------- pause menu (with settings) ----------
+// main.js calls togglePauseMenu({ onRestart, onTitle }) when 'pause' is pressed.
+let pauseEl = null;
+export function isPauseOpen() { return !!pauseEl; }
+export function togglePauseMenu(opts = {}) { if (pauseEl) closePause(); else openPause(opts); }
+export function closePause() {
+  if (!pauseEl) return; const p = pauseEl; pauseEl = null;
+  p.classList.add('out'); setTimeout(() => p.remove(), 260);
+  closeOverlay(); G.paused = false;
+  if (Input.wantLock && !Input.touchOn) { try { R.canvas.requestPointerLock?.(); } catch {} }
+}
+export function openPause(opts = {}) {
+  if (pauseEl) return; G.paused = true; if (document.pointerLockElement) { Input.locked = false; document.exitPointerLock(); }
+  const items = [['resume', 'Resume'], ['skills', 'Techniques'], ['settings', 'Settings'], ['controls', 'Controls'], ...(opts.onRestart ? [['restart', 'Restart area']] : []), ['title', 'Save & quit']];
+  const p = el('div', 'pausemenu', `<div class="pbg"></div><div class="pl"><div class="ph"><b>休</b><span>PAUSED</span></div><nav>${items.map(([k, l], i) => `<button data-a="${k}" style="--i:${i}"><span>${l}</span></button>`).join('')}</nav></div><div class="pr"></div>`);
+  p.id = 'pause'; ui.appendChild(p); pauseEl = p;
+  const panel = p.querySelector('.pr');
+  const act = (a) => {
+    sfxPlay('ui');
+    p.querySelectorAll('nav button').forEach((b) => b.classList.toggle('sel', b.dataset.a === a));
+    if (a === 'resume') return closePause();
+    if (a === 'skills') { skillsOverlay(() => {}); return; }
+    if (a === 'settings') return settingsPanel(panel);
+    if (a === 'controls') return controlsPanel(panel);
+    if (a === 'restart') { closePause(); opts.onRestart && opts.onRestart(); return; }
+    if (a === 'title') { if (opts.onTitle) opts.onTitle(); else { writeSave(G.profile); location.search = ''; location.reload(); } }
+  };
+  p.querySelectorAll('nav button').forEach((b) => (b.onclick = () => act(b.dataset.a)));
+  settingsPanel(panel); p.querySelector('[data-a=settings]').classList.add('sel');
+  // gamepad / keyboard navigation of the menu (edge-detected on Input.held / Input.move)
+  let idx = 0, prev = {}, lastMove = 0;
+  const focus = () => { const bs = [...p.querySelectorAll('nav button')]; idx = (idx + bs.length) % bs.length; bs.forEach((b, i) => b.classList.toggle('focus', i === idx)); };
+  const loop = () => {
+    if (pauseEl !== p) return;
+    const now = performance.now(), my = Input.move.y;
+    if (Math.abs(my) > 0.6 && now - lastMove > 220) { idx += my > 0 ? -1 : 1; lastMove = now; focus(); sfxPlay('ui'); }
+    const jump = Input.held.jump || Input.held.confirm, back = Input.held.special || Input.held.back;
+    if (jump && !prev.jump && Input.mode === 'pad') act([...p.querySelectorAll('nav button')][idx].dataset.a);
+    if (back && !prev.back && Input.mode === 'pad') closePause();
+    prev = { jump, back }; requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function settingsPanel(panel) {
+  const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(Settings[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const rng = (k, min, max, step, fmt = (v) => v) => `<div class="rng"><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${Settings[k]}"><output>${fmt(Settings[k])}</output></div>`;
+  panel.innerHTML = `<h3>Settings</h3>
+  <div class="grp"><h4>Graphics</h4><label><span>Quality</span>${seg('quality', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']])}</label>
+  <label><span>Field of view</span>${rng('fov', 50, 80, 1, (v) => v + '°')}</label>
+  <label><span>Camera shake</span>${rng('shake', 0, 1.5, 0.1, (v) => Math.round(v * 100) + '%')}</label></div>
+  <div class="grp"><h4>Controls</h4><label><span>Mouse sensitivity</span>${rng('sens', 0.2, 3, 0.05, (v) => (+v).toFixed(2))}</label>
+  <label><span>Stick sensitivity</span>${rng('padSens', 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}</label>
+  <label><span>Invert Y</span>${seg('invertY', [[false, 'Off'], [true, 'On']])}</label>
+  <label><span>Soft lock-on</span>${seg('autoLock', [[true, 'On'], [false, 'Off']])}</label></div>
+  <div class="grp"><h4>Audio &amp; HUD</h4><label><span>Master volume</span>${rng('volume', 0, 1, 0.05, (v) => Math.round(v * 100) + '%')}</label>
+  <label><span>Control hints</span>${seg('hints', [[true, 'On'], [false, 'Off']])}</label>
+  <label><span>Damage numbers</span>${seg('dmgNumbers', [[true, 'On'], [false, 'Off']])}</label></div>`;
+  panel.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => {
+    const k = b.parentElement.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false;
+    setSetting(k, v); b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); sfxPlay('ui'); applySettings();
+  }));
+  panel.querySelectorAll('input[type=range]').forEach((r) => (r.oninput = () => {
+    const k = r.dataset.k; setSetting(k, +r.value); const fmt = { fov: (v) => v + '°', shake: (v) => Math.round(v * 100) + '%', volume: (v) => Math.round(v * 100) + '%' }[k] || ((v) => (+v).toFixed(2));
+    r.nextElementSibling.textContent = fmt(+r.value); if (k === 'volume') applySettings();
+  }));
+  panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
+}
+function controlsPanel(panel) {
+  const rows = [['Move', 'WASD', 'L stick'], ['Camera', 'Mouse', 'R stick'], ['Light attack', 'J / LMB', 'X · □'], ['Heavy / Launcher (back+heavy)', 'K / RMB', 'Y · △'], ['Special', 'L', 'B · ○'], ['Jump · air jump · reishi stand', 'Space', 'A · ✕'],
+    ['Flash step (hold: sprint)', 'Shift', 'RT · R2'], ['Guard (tap on impact: Just Guard)', 'Q', 'LT · L2'], ['Lock-on / switch', 'Tab / MMB', 'R3'], ['Techniques (hold kidō to chant)', '1–4', 'LB + face'],
+    ['Release / Ultimate', 'V', 'L3'], ['Assist', 'T / G', 'RB · d-pad'], ['Finisher (on a broken enemy)', 'K', 'Y · △'], ['Counter (after Just Guard / Perfect Dodge)', 'J', 'X · □'], ['Pause', 'Esc', 'Start']];
+  panel.innerHTML = `<h3>Controls</h3><table class="ctl"><tr><th></th><th>Keyboard &amp; mouse</th><th>Gamepad</th></tr>${rows.map(([a, k, g]) => `<tr><td>${a}</td><td><kbd class="k-kb">${k}</kbd></td><td><kbd class="k-pad">${g}</kbd></td></tr>`).join('')}</table>`;
+  panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
 }
 
 // ---------- overlays ----------
@@ -242,18 +497,8 @@ export function skillsOverlay(onClose) {
 }
 
 export function helpOverlay(onClose) {
-  const o = overlay(`<div class="top"><h2>Controls</h2><button class="brushbtn small" id="ovClose"><span>Back</span></button></div>
-  <div class="help">
-  <p><b>Move</b> WASD / left stick · <b>Camera</b> mouse / right stick · <b>Jump</b> Space / A — jump again in the air, a third time to stand on reishi</p>
-  <p><b>Light</b> J / LMB / X · <b>Heavy</b> K / RMB / Y · <b>Special</b> L / B (changes with your release)</p>
-  <p><b>Step</b> Shift / RT — Shunpo, Hirenkyaku or Sonído; cancels attack recovery. Dodge just as a blow lands for a <b>Perfect Dodge</b>.</p>
-  <p><b>Guard</b> Q / LT — tap it as the hit lands for a <b>Just Block</b> (counter window, reflect projectiles).</p>
-  <p><b>Lock-on</b> Tab / RB · with lock: <b>Fwd+Light</b> = Stinger, <b>Back+Heavy</b> = Launcher (hold Heavy to follow), <b>Heavy in air</b> = Helm Splitter. Pause between light hits for the alternate finishers.</p>
-  <p><b>Abilities</b> 1–4, or hold R / LB and press a face button. <b>Form switch</b> Z / C · <b>Assists</b> T / G · <b>Taunt</b> X</p>
-  <p><b>Release</b> V / L3+R3 with a full Awakening gauge: Shikai → Bankai · Letzt Stil → Vollständig · Resurrección → Segunda Etapa. Press again while released for your ultimate.</p>
-  <p><b>Flight</b> E (hold jump/guard to rise/fall) · <b>Garganta / Senkaimon</b> B to change realm when the objective allows · <b>Skills</b> O · <b>Pause</b> Esc</p>
-  <p>Style rank rises with varied, airborne, multi-target combos and drops when you repeat yourself or get hit. Higher ranks boost damage, reach and regeneration.</p>
-  </div>`);
+  const o = overlay(`<div class="top"><h2>Controls</h2><button class="brushbtn small" id="ovClose"><span>Back</span></button></div><div class="pr help2"></div>`);
+  controlsPanel(o.querySelector('.pr'));
   o.querySelector('#ovClose').onclick = () => { closeOverlay(); onClose && onClose(); };
 }
 
@@ -264,3 +509,4 @@ export function resultScreen({ title, rows, button = 'Continue', onDone }) {
   return r;
 }
 export function hudVisible(v) { if (hud) hud.style.display = v ? '' : 'none'; }
+if (typeof window !== 'undefined') window.__H = { togglePauseMenu, openPause, closePause, setObjective, addMarker, toast };
