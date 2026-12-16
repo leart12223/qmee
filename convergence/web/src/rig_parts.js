@@ -167,7 +167,7 @@ export function buildWeaponMesh(id, J, ch, opts = {}) {
     const L = id === 'wpn_nodachi' ? 1.3 : 1.0;
     const sg = new THREE.CylinderGeometry(0.019, 0.023, L, 8); sg.scale(1, 1, 0.62); sg.translate(0, -L / 2, 0);
     sheath = rigidMesh(sg, id === 'wpn_sode_white' ? ch('white') : ch('sheath'));
-    sheath.position.set(0.13, 0.02, 0.07); sheath.rotation.set(-1.95, 0.25, 0.35); sheath.userData.sheath = true; J.hips.add(sheath);
+    sheath.position.set(0.125, 0.0, 0.09); sheath.rotation.set(1.15, 0, 0.3); // mouth at the front of the left hip, tip back and down sheath.userData.sheath = true; J.hips.add(sheath);
     sheath.add(rigidMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.04, 8).scale(1, 1, 0.62).translate(0, -0.08, 0), accent));
   }
   return { group: g, offGroup: g2, tipLen, ranged: id === 'wpn_quincy_bow', fists: id === 'wpn_gauntlets' || id === 'wpn_arrancar_claws', dual: id === 'wpn_dual_blades', id, sheath };
@@ -226,7 +226,7 @@ export function buildAccessory(id, B, hs, ch, rig) {
       g.add(rigidMesh(new THREE.BoxGeometry(0.018, 0.002, 0.002).translate(0, 0.094, 0.097), fr, { line: false })); for (const s of [-1, 1]) g.add(rigidMesh(new THREE.BoxGeometry(0.002, 0.002, 0.09).translate(0.06 * s, 0.093, 0.05), fr, { line: false })); break; }
     case 'acc_badge': { const b = rigidMesh(new THREE.BoxGeometry(0.09, 0.075, 0.008), ch('white')); b.add(rigidMesh(new THREE.BoxGeometry(0.03, 0.03, 0.01), ch('cloth_accent'), { line: false })); placeOnLimb(b, B['upper_arm.L'], 0.1, 0.06, rig, 'L'); break; }
     case 'acc_pendant': { const c = ch('accentflat'); const g = new THREE.Group(); g.add(rigidMesh(new THREE.BoxGeometry(0.008, 0.05, 0.004), c, { line: false }), rigidMesh(new THREE.BoxGeometry(0.035, 0.008, 0.004).translate(0, 0.008, 0), c, { line: false })); g.position.set(0, 0.14, 0.13); B.chest.add(g); break; }
-    case 'acc_hole': { const h = new THREE.Mesh(new THREE.CircleGeometry(0.04, 16), ch('void')); h.position.set(0, 0.12, 0.122); h.userData.noOutline = true; B.chest.add(h);
+    case 'acc_hole': { const h = new THREE.Mesh(new THREE.CircleGeometry(0.04, 16), ch('void')); h.position.set(0, 0.06, 0.112); h.userData.noOutline = true; B.chest.add(h);
       const rim = rigidMesh(new THREE.TorusGeometry(0.041, 0.005, 4, 16), ch('skin'), { line: false }); rim.position.copy(h.position); B.chest.add(rim); break; }
     case 'acc_headband': { const g = headG(); const b = new THREE.CylinderGeometry(0.103, 0.103, 0.022, 20, 1, true); b.scale(1, 1, 1.12); b.translate(0, 0.125, -0.004); g.add(rigidMesh(b, ch('accent_ds')));
       for (const s of [-1, 1]) { const t = rigidMesh(new THREE.PlaneGeometry(0.022, 0.2).translate(0, -0.1, 0), ch('accent_ds'), { line: false }); t.position.set(0.02 * s, 0.125, -0.115); t.rotation.set(0.3, 0, 0.2 * s); t.userData.dangle = 1; g.add(t); } break; }

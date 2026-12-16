@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { R, toonMat } from './render.js';
 import { World } from './world.js';
-import { buildCharacter, applyPose, POSES, lerpPose, OPTIONS, defaultCustom, DEFAULT_COLORS, setFace } from './character.js';
+import { buildCharacter, applyPose, POSES, lerpPose, OPTIONS, defaultCustom, DEFAULT_COLORS, setFace, charactersReady, VRM_MODELS, vrmIdFor } from './character.js';
 import { RACE_INFO } from './data.js';
 import { sfxPlay } from './audio.js';
+const VRM_LABEL = { vrm_m_short: 'Short Cut', vrm_m_spiky: 'Flame Spikes', vrm_m_wild: 'Wild Spikes', vrm_m_swept: 'Swept', vrm_f_braid: 'Braid', vrm_f_twin: 'Twin Tails', vrm_f_curly: 'Curls', vrm_f_bob: 'Bob' };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
@@ -174,8 +175,8 @@ export function openCreator(onDone, preset) {
     const kind = STEPS[step].cam; const fov = 30; const tn = Math.tan((fov * Math.PI) / 360);
     const visH = mob ? 0.4 : 1, visW = mob ? 1 : (W - Math.min(440, W * 0.42)) / W;
     let fitH = 2.3 * h, cy = 1.02 * h;
-    if (kind === 'upper') { fitH = 1.15 * h; cy = 1.48 * h; }
-    if (kind === 'face') { fitH = 0.82 * h; cy = 1.72 * h * (0.94 + 0.06 * (C.shape?.legs || 1)); }
+    if (kind === 'upper') { fitH = 1.15 * h; cy = 1.4 * h; }
+    if (kind === 'face') { fitH = 0.7 * h; cy = 1.58 * h * (0.94 + 0.06 * (C.shape?.legs || 1)); }
     if (reveal > 0 && STEPS[step].id === 'spirit') { fitH = 2.6 * h; cy = 1.15 * h; }
     const d = Math.max(fitH / visH / (2 * tn), (fitH * 0.7) / visW / (2 * tn * (W / H)));
     return { pos: new THREE.Vector3(0, cy + (kind === 'face' ? 0.02 : 0.08), d), look: new THREE.Vector3(0, cy, 0), fov, mob, W, H };
@@ -221,7 +222,9 @@ export function openCreator(onDone, preset) {
       h = `<div class="races">${Object.entries(RACE_INFO).map(([k, ri]) => `<button class="race ${k === r ? 'sel' : ''}" data-race="${k}" style="--rc:${ri.color}"><b>${ri.name}</b><small>${RACE_COPY[k][0]}</small></button>`).join('')}</div>
         <p class="lead">${RACE_COPY[r][1]}</p>`;
     } else if (S.id === 'body') {
+      const curV = vrmIdFor(C);
       h = sec('Build', `<div class="cards two">${card('body', 'm', 'Masculine', '', C.body === 'm')}${card('body', 'f', 'Feminine', '', C.body === 'f')}</div>`) +
+        (VRM_MODELS.length ? sec('Base model', `<div class="cards">${VRM_MODELS.filter((m) => m.body === (C.body === 'f' ? 'f' : 'm')).map((m) => card('vrm', m.id, VRM_LABEL[m.id] || m.id, '', curV === m.id)).join('')}</div>`) : '') +
         sec('Proportions', slider('height', 'Height', 0.85, 1.15, 0.01, C.height, (v) => Math.round(v * 175) + ' cm') + slider('build', 'Build', 0, 1, 0.01, C.build, (v) => v < 0.33 ? 'Lean' : v < 0.66 ? 'Athletic' : 'Heavy') +
           slider('shoulders', 'Shoulders', 0.85, 1.2, 0.01, C.shape.shoulders) + slider('legs', 'Legs', 0.9, 1.12, 0.01, C.shape.legs) + slider('head', 'Head size', 0.88, 1.12, 0.01, C.shape.head)) +
         sec('Skin', swatches('skin', SW.skin));
@@ -290,6 +293,7 @@ export function openCreator(onDone, preset) {
       else if (g === 'vow') { C.vows = C.vows || []; const i = C.vows.indexOf(v); if (i >= 0) C.vows.splice(i, 1); else C.vows.push(v); }
       else if (g.startsWith('f_')) C.face[g.slice(2)] = v;
       else C[g] = v;
+      if (g === 'body' || g === 'hair') delete C.vrm;
       if (g === 'weapon') setPose('guard');
       if (g !== 'vow') rebuild(); draw(0); content.querySelector('.pane')?.classList.remove('fromR', 'fromL');
     }));
@@ -346,6 +350,7 @@ export function openCreator(onDone, preset) {
     C.power = generatePower(r, pick(Object.keys(ELEMENTS))); C.colors.glow = C.power.color; C.name = randName(r); reveal = 0;
   };
   setPose('taunt'); rebuild(); draw(1);
+  charactersReady().then(() => { rebuild(); draw(0); }); // VRM bodies finish loading asynchronously
   slash(null, true);
   return { tick, alive: () => true };
 }

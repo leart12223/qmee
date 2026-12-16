@@ -47,60 +47,7 @@
    "recommended_root_scale": 0.95
   }
  ],
- "faces": [
-  {
-   "id": "face_m_sharp",
-   "file": "face_m_sharp.glb",
-   "slot": "face",
-   "fits": "base_body_m",
-   "tris": 44,
-   "bytes": 35612,
-   "materials": [
-    "eye",
-    "hair"
-   ],
-   "style": "m_sharp"
-  },
-  {
-   "id": "face_m_soft",
-   "file": "face_m_soft.glb",
-   "slot": "face",
-   "fits": "base_body_m",
-   "tris": 44,
-   "bytes": 36784,
-   "materials": [
-    "eye",
-    "hair"
-   ],
-   "style": "m_soft"
-  },
-  {
-   "id": "face_f_soft",
-   "file": "face_f_soft.glb",
-   "slot": "face",
-   "fits": "base_body_f",
-   "tris": 40,
-   "bytes": 35964,
-   "materials": [
-    "eye",
-    "hair"
-   ],
-   "style": "f_soft"
-  },
-  {
-   "id": "face_f_sharp",
-   "file": "face_f_sharp.glb",
-   "slot": "face",
-   "fits": "base_body_f",
-   "tris": 40,
-   "bytes": 37180,
-   "materials": [
-    "eye",
-    "hair"
-   ],
-   "style": "f_sharp"
-  }
- ],
+ "faces": [],
  "parts": [
   {
    "id": "hair_spiky",
@@ -217,5 +164,55 @@
   }
  ],
  "enemies": [],
- "presets": []
+ "presets": [],
+ "vrm": [
+  {
+   "id": "vrm_m_short",
+   "file": "vrm/m_short.vrm",
+   "body": "m",
+   "source": "VIPE Hero #2046 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_m_spiky",
+   "file": "vrm/m_spiky.vrm",
+   "body": "m",
+   "source": "VIPE Hero #2422 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_m_wild",
+   "file": "vrm/m_wild.vrm",
+   "body": "m",
+   "source": "VIPE Hero #2952 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_m_swept",
+   "file": "vrm/m_swept.vrm",
+   "body": "m",
+   "source": "VIPE Hero #732 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_f_braid",
+   "file": "vrm/f_braid.vrm",
+   "body": "f",
+   "source": "VIPE Hero #2668 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_f_twin",
+   "file": "vrm/f_twin.vrm",
+   "body": "f",
+   "source": "VIPE Hero #382 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_f_curly",
+   "file": "vrm/f_curly.vrm",
+   "body": "f",
+   "source": "VIPE Hero #2146 (Polygonal Mind / VIPE, CC BY)"
+  },
+  {
+   "id": "vrm_f_bob",
+   "file": "vrm/f_bob.vrm",
+   "body": "f",
+   "source": "VIPE Hero #1595 (Polygonal Mind / VIPE, CC BY)"
+  }
+ ]
 }

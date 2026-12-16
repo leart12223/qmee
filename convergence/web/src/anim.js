@@ -366,8 +366,10 @@ export function sampleTrackPose(track, fr) {
 // One per character: wraps an AnimationMixer, crossfades between clips, scrubs move clips
 // to game frames, and blends in raw poses (for legacy callers) on top.
 export class Animator {
-  constructor(root, bones) {
-    this.root = root; this.bones = bones; this.mixer = new THREE.AnimationMixer(root);
+  // root: the object the game moves (ground speed is measured from it); mixerRoot: where the
+  // kit bones live (a detached proxy skeleton for VRM characters)
+  constructor(root, bones, mixerRoot = root) {
+    this.root = root; this.bones = bones; this.mixer = new THREE.AnimationMixer(mixerRoot);
     this.actions = new Map(); this.cur = null; this.curName = ''; this.scrub = false;
     this.raw = null; this.rawW = 0; this.rawTarget = 0; this.rawSol = { q: {}, p: new THREE.Vector3() };
     this.lastPos = new THREE.Vector3(); this.speed = 0; this.hasPos = false;

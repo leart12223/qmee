@@ -30,6 +30,11 @@ class RadMap {
     for (let ti = 0; ti < tb; ti++) for (let it = 0; it < 3; it++) for (let ai = 0; ai < ab; ai++) { const k = ti * ab + ai; if (!this.R[k]) { const l = this.R[ti * ab + (ai + ab - 1) % ab], r = this.R[ti * ab + (ai + 1) % ab]; this.R[k] = Math.max(l, r) * 0.98; } }
     for (let ai = 0; ai < ab; ai++) for (let ti = 1; ti < tb; ti++) { const k = ti * ab + ai; if (!this.R[k]) this.R[k] = this.R[(ti - 1) * ab + ai]; }
     for (let ai = 0; ai < ab; ai++) for (let ti = tb - 2; ti >= 0; ti--) { const k = ti * ab + ai; if (!this.R[k]) this.R[k] = this.R[(ti + 1) * ab + ai]; }
+    // stray points (an arm or hand vertex tagged as torso) would make spikes: clamp each ring to its median
+    for (let ti = 0; ti < tb; ti++) {
+      const row = Array.from(this.R.subarray(ti * ab, ti * ab + ab)).sort((x, y) => x - y), cap = row[ab >> 1] * 1.6;
+      for (let ai = 0; ai < ab; ai++) { const k = ti * ab + ai; if (this.R[k] > cap) this.R[k] = cap; }
+    }
   }
   r(t, ang) {
     const ft = Math.max(0, Math.min(this.tb - 1.001, ((t - this.t0) / (this.t1 - this.t0)) * this.tb - 0.5));
@@ -81,7 +86,32 @@ export function buildOutfit(id, rig, c) {
   const vNeck = (depth = 1.3, width = 0.45) => (x, y, z) => z > 0.02 && y > depth && Math.abs(x) < (y - depth) * width;
   let regions = { torso: M.prim, neck: M.skin, head: M.skin, hands: M.skin, upper_arms: M.prim, forearms: M.prim, thighs: M.prim, shins: M.prim, feet: M.sec };
   const parts = [];
-  const add = (b, mat, o = {}) => { rig.addGeo(b, mat, o); parts.push(b); };
+  // make torso-wrapped pieces face away from (or, for linings, toward) the body axis
+  const orientTorso = (b, inward) => {
+    const P = b.P, I = b.I;
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i] * 3, c1 = I[i + 1] * 3, c2 = I[i + 2] * 3;
+      const ux = P[c1] - P[a], uy = P[c1 + 1] - P[a + 1], uz = P[c1 + 2] - P[a + 2], vx = P[c2] - P[a], vy = P[c2 + 1] - P[a + 1], vz = P[c2 + 2] - P[a + 2];
+      const nx = uy * vz - uz * vy, nz = ux * vy - uy * vx;
+      const cx = (P[a] + P[c1] + P[c2]) / 3, cz = (P[a + 2] + P[c1 + 2] + P[c2 + 2]) / 3;
+      const out = nx * cx + nz * (cz - 0.0) > 0;
+      if (out === !!inward) { const t = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = t; }
+    }
+  };
+  // pieces wrapped around a limb: face away from (toward) the segment a-b
+  const orientSeg = (b, inward, A, B) => {
+    const P = b.P, I = b.I, ab = B.clone().sub(A), L2 = ab.lengthSq() || 1, c = new THREE.Vector3(), q = new THREE.Vector3();
+    for (let i = 0; i < I.length; i += 3) {
+      const a = I[i] * 3, c1 = I[i + 1] * 3, c2 = I[i + 2] * 3;
+      const ux = P[c1] - P[a], uy = P[c1 + 1] - P[a + 1], uz = P[c1 + 2] - P[a + 2], vx = P[c2] - P[a], vy = P[c2 + 1] - P[a + 1], vz = P[c2 + 2] - P[a + 2];
+      const n = new THREE.Vector3(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+      c.set((P[a] + P[c1] + P[c2]) / 3, (P[a + 1] + P[c1 + 1] + P[c2 + 1]) / 3, (P[a + 2] + P[c1 + 2] + P[c2 + 2]) / 3);
+      const t = Math.max(0, Math.min(1, q.copy(c).sub(A).dot(ab) / L2)); q.copy(A).addScaledVector(ab, t);
+      const out = n.dot(c.sub(q)) > 0;
+      if (out === !!inward) { const tt = I[i + 1]; I[i + 1] = I[i + 2]; I[i + 2] = tt; }
+    }
+  };
+  const add = (b, mat, o = {}) => { if (o.orient) orientTorso(b, o.orient === 'in'); if (o.seg) orientSeg(b, o.segIn, o.seg[0], o.seg[1]); rig.addGeo(b, mat, o); parts.push(b); };
 
   // ---------- pieces ----------
   // hakama: two pleated, flared legs + waist band. colour = cloth key
@@ -113,7 +143,7 @@ export function buildOutfit(id, rig, c) {
     const ids = [];
     for (const [k, y] of [[0, y0], [1, y0 + h]]) { const row = []; for (let i = 0; i < seg; i++) { const a = (i / seg) * Math.PI * 2; const p = torso.at(tOf(y), a, off + 0.006 * (1 - k)); row.push(b.vert(arr(p), W.torso(arr(p)))); } ids.push(row); }
     for (let i = 0; i < seg; i++) { const i2 = (i + 1) % seg; b.quad(ids[0][i], ids[0][i2], ids[1][i2], ids[1][i]); }
-    add(b, mat);
+    add(b, mat, { orient: 'out' });
   };
   // torso shell (open-front coats etc): from yTop to yBot, angles excluding the front gap
   const shell = (mat, yTop, yBot, { off = 0.012, gap = 0, flare = 0, rows = 10, seg = 28, wFn = null, belowHips = null, outline = 1 } = {}) => {
@@ -193,10 +223,11 @@ export function buildOutfit(id, rig, c) {
       rings.push({ c: arr(c.clone().addScaledVector(down, dr * 0.5)), rx: rr, rz: rr + dr * 0.55, u: arr(side), v: arr(down), w });
     }
     const b = loft(rings, { seg: 16, flip: s === 'R' });
-    add(b, mat);
+    const segAB = [sp.clone(), sp.clone().addScaledVector(dirU, total)];
+    add(b, mat, { seg: segAB });
     // inner lining (other side) so the open cuff isn't see-through
     const bi = loft(rings.slice(-3).map((r) => ({ ...r, rx: r.rx * 0.95, rz: r.rz * 0.95 })), { seg: 16, flip: s !== 'R' });
-    add(bi, mat, { noOutline: true });
+    add(bi, mat, { noOutline: true, seg: segAB, segIn: true });
   };
   // kimono lapels: band from the back of the neck over the shoulder to the crossing point
   const lapel = (mat, { width = 0.04, off = 0.008, cross = 1.17, under = false, depthMul = 1 } = {}) => {
@@ -219,7 +250,7 @@ export function buildOutfit(id, rig, c) {
         rows.push(row);
       }
       for (let i = 0; i < N; i++) b.quad(rows[i][0], rows[i + 1][0], rows[i + 1][1], rows[i][1]);
-      add(b, mat, { outlineScale: 0.7 });
+      add(b, mat, { outlineScale: 0.7, orient: 'out' });
     }
   };
   // standing collar ring around the neck
@@ -232,19 +263,19 @@ export function buildOutfit(id, rig, c) {
       ids.push(row);
     }
     for (let i = 0; i < seg; i++) b.quad(ids[0][i], ids[0][i + 1], ids[1][i + 1], ids[1][i]);
-    add(b, mat);
+    add(b, mat, { orient: 'out' });
     // inside face
     const bi = new GeoBuilder(); const ii = [];
     for (const k of [0, 1]) { const y = neckY - 0.02 + h * k; const row = []; for (let i = 0; i <= seg; i++) { const a = THREE.MathUtils.lerp(a0, a1, i / seg); const p = torso.at(tOf(Math.min(y, J('head').y - 0.01)), a, off + flare * k - 0.004); p.y = y; row.push(bi.vert(arr(p), { neck: 0.3 + 0.5 * k, chest: 0.7 - 0.5 * k })); } ii.push(row); }
     for (let i = 0; i < seg; i++) bi.quad(ii[0][i], ii[1][i], ii[1][i + 1], ii[0][i + 1]);
-    add(bi, mat, { noOutline: true });
+    add(bi, mat, { noOutline: true, orient: 'in' });
   };
   // long coat / haori: shoulders -> hem, open front, tails on spring chains; optional lining
   const coat = (mat, { hem = 0.45, gap = 0.22, flare = 0.55, lining = null, off = 0.02, prefix = 'coat' } = {}) => {
     const wf = chainSet(prefix, hipsY - 0.02, hem, ['B', 'L', 'R'], 3);
     const top = neckY - 0.03;
-    add(shell(mat, top, hem, { off, gap, flare, rows: 14, seg: 30, wFn: wf }), mat);
-    add(shellInv(lining || mat, top - 0.01, hem, off - 0.006, gap + 0.01, flare, wf), lining || mat, { noOutline: true });
+    add(shell(mat, top, hem, { off, gap, flare, rows: 14, seg: 30, wFn: wf }), mat, { orient: 'out' });
+    add(shellInv(lining || mat, top - 0.01, hem, off - 0.006, gap + 0.01, flare, wf), lining || mat, { noOutline: true, orient: 'in' });
   };
   const shellInv = (mat, top, hem, off, gap, flare, wf) => { const b = shell(mat, top, hem, { off, gap, flare, rows: 14, seg: 30, wFn: wf, outline: 0 }); for (let i = 0; i < b.I.length; i += 3) { const t = b.I[i + 1]; b.I[i + 1] = b.I[i + 2]; b.I[i + 2] = t; } return b; };
   // short cape over the shoulders and back
@@ -254,9 +285,9 @@ export function buildOutfit(id, rig, c) {
     const b = shell(mat, neckY - 0.01, hem, { off: 0.045, gap: 1.0, flare: 0.25, rows: 12, seg: 22, wFn: wfa });
     // widen the cape outward below the shoulders
     for (let i = 0; i < b.count; i++) { const y = b.P[i * 3 + 1]; const k = ss(neckY, chestY, y); b.P[i * 3] *= 1 + 0.35 * k; b.P[i * 3 + 2] -= 0.03 * k; }
-    add(b, mat);
+    add(b, mat, { orient: 'out' });
     const bi = shellInv(mat, neckY - 0.012, hem, 0.04, 1.0, 0.25, wfa); for (let i = 0; i < bi.count; i++) { const y = bi.P[i * 3 + 1]; const k = ss(neckY, chestY, y); bi.P[i * 3] *= 1 + 0.35 * k; bi.P[i * 3 + 2] -= 0.03 * k; }
-    add(bi, mat, { noOutline: true });
+    add(bi, mat, { noOutline: true, orient: 'in' });
   };
   // flat cross decal (rigid on the chest)
   const crossDecal = (mat, x, y, size = 0.06) => {
@@ -264,17 +295,18 @@ export function buildOutfit(id, rig, c) {
     const p0 = torso.at(tOf(y), Math.atan2(1, x / 0.12) , 0.014);
     const add2 = (w, h, dx, dy) => { const c = [p0.x + dx, p0.y + dy, p0.z]; const i0 = b.vert([c[0] - w, c[1] - h, c[2]], W.torso(c)), i1 = b.vert([c[0] + w, c[1] - h, c[2]], W.torso(c)), i2 = b.vert([c[0] + w, c[1] + h, c[2]], W.torso(c)), i3 = b.vert([c[0] - w, c[1] + h, c[2]], W.torso(c)); b.quad(i0, i1, i2, i3); };
     add2(size * 0.14, size * 0.5, 0, 0); add2(size * 0.4, size * 0.13, 0, size * 0.14);
-    add(b, mat, { noOutline: true });
+    add(b, mat, { noOutline: true, orient: 'out' });
   };
 
   // ---------- outfits ----------
   const R = { m: M };
   switch (id) {
+    case 'outfit_none': break; // VRM casual: the model's own clothes
     case 'outfit_casual': {
       regions = { ...regions, torso: (x, y, z) => (vNeck(1.36, 0.35)(x, y, z) ? M.skin : 'shirt'), upper_arms: 'shirt', forearms: M.skin, thighs: 'trousers', shins: 'trousers', feet: 'shoes' };
       collar('shirt', { h: 0.035, open: 0.45, flare: 0.015 });
       const tie = new GeoBuilder(); { const top = torso.at(tOf(neckY - 0.04), Math.PI / 2, 0.016), bot = torso.at(tOf(chestY - 0.06), Math.PI / 2, 0.018); const w0 = 0.016, w1 = 0.03; const ids = [tie.vert([top.x - w0, top.y, top.z], W.torso(arr(top))), tie.vert([top.x + w0, top.y, top.z], W.torso(arr(top))), tie.vert([bot.x + w1, bot.y, bot.z], W.torso(arr(bot))), tie.vert([bot.x, bot.y - 0.04, bot.z], W.torso(arr(bot))), tie.vert([bot.x - w1, bot.y, bot.z], W.torso(arr(bot)))]; tie.quad(ids[0], ids[4], ids[2], ids[1]); tie.tri(ids[4], ids[3], ids[2]); }
-      add(tie, 'tie', { noOutline: true });
+      add(tie, 'tie', { noOutline: true, orient: 'out' });
       obi('trousers', hipsY - 0.02, 0.05, 0.008);
       break;
     }
@@ -283,15 +315,15 @@ export function buildOutfit(id, rig, c) {
       regions = { ...regions, torso: M.prim, upper_arms: M.prim, forearms: M.prim, thighs: M.prim, shins: (x, y, z) => (y < J('shin.L').y - 0.12 ? 'boots' : M.prim), feet: 'boots' };
       collar(M.prim, { h: 0.085, open: 0.32, flare: 0.03 });
       if (st) coat(M.prim, { hem: 0.2, gap: 0.28, flare: 0.6, off: 0.022, prefix: 'coat' });
-      else add(shell(M.prim, hipsY + 0.02, J('shin.L').y + 0.05, { off: 0.03, gap: 0.3, flare: 0.5, rows: 10, seg: 28, wFn: chainSet('coat', hipsY, J('shin.L').y + 0.05, ['B', 'L', 'R'], 2) }), M.prim);
+      else add(shell(M.prim, hipsY + 0.02, J('shin.L').y + 0.05, { off: 0.03, gap: 0.3, flare: 0.5, rows: 10, seg: 28, wFn: chainSet('coat', hipsY, J('shin.L').y + 0.05, ['B', 'L', 'R'], 2) }), M.prim, { orient: 'out' });
       cape(M.prim, { hem: st ? 0.55 : hipsY - 0.05 });
       obi('quincy_belt', hipsY + 0.02, 0.04, 0.014);
       // accent stripe down the front and crosses
       const strip = new GeoBuilder(); { const ids = []; for (let i = 0; i <= 8; i++) { const y = THREE.MathUtils.lerp(neckY - 0.03, hipsY + 0.03, i / 8); const p = torso.at(tOf(y), Math.PI / 2 - 0.12, 0.014), q = torso.at(tOf(y), Math.PI / 2 - 0.2, 0.014); ids.push([strip.vert(arr(p), W.torso(arr(p))), strip.vert(arr(q), W.torso(arr(q)))]); } for (let i = 0; i < 8; i++) strip.quad(ids[i][0], ids[i + 1][0], ids[i + 1][1], ids[i][1]); }
-      add(strip, 'accentflat', { noOutline: true });
+      add(strip, 'accentflat', { noOutline: true, orient: 'out' });
       crossDecal('accentflat', 0.07, chestY + 0.12, 0.07);
       if (st) { // hood folded at the back of the neck
-        const hood = new GeoBuilder(); const rows = []; for (let r = 0; r <= 4; r++) { const row = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i / 10 - 0.5) * 2.2; const p = torso.at(tOf(neckY + 0.02 - r * 0.035), a, 0.06 + 0.02 * Math.sin(r / 4 * Math.PI)); row.push(hood.vert(arr(p), { neck: 0.4, chest: 0.6 })); } rows.push(row); } for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) hood.quad(rows[r][i], rows[r + 1][i], rows[r + 1][i + 1], rows[r][i + 1]); add(hood, M.prim);
+        const hood = new GeoBuilder(); const rows = []; for (let r = 0; r <= 4; r++) { const row = []; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (i / 10 - 0.5) * 2.2; const p = torso.at(tOf(neckY + 0.02 - r * 0.035), a, 0.06 + 0.02 * Math.sin(r / 4 * Math.PI)); row.push(hood.vert(arr(p), { neck: 0.4, chest: 0.6 })); } rows.push(row); } for (let r = 0; r < 4; r++) for (let i = 0; i < 10; i++) hood.quad(rows[r][i], rows[r + 1][i], rows[r + 1][i + 1], rows[r][i + 1]); add(hood, M.prim, { orient: 'out' });
       }
       break;
     }
@@ -303,10 +335,10 @@ export function buildOutfit(id, rig, c) {
       collar(M.prim, { h: open ? 0.06 : 0.075, open: open ? 0.62 : 0.45, flare: 0.04 });
       if (open) { // lapel edges (black lining) along the open front
         const ed = new GeoBuilder(); for (const s of [-1, 1]) { const ids = []; for (let i = 0; i <= 10; i++) { const y = THREE.MathUtils.lerp(neckY - 0.01, hipsY + 0.08, i / 10); const xw = 0.03 + (y - hipsY - 0.08) * 0.55; const a = Math.PI / 2 - s * Math.asin(Math.min(0.95, xw / 0.14)); const p = torso.at(tOf(y), a, 0.012), q = torso.at(tOf(y), a - s * 0.12, 0.012); ids.push([ed.vert(arr(p), W.torso(arr(p))), ed.vert(arr(q), W.torso(arr(q)))]); } for (let i = 0; i < 10; i++) { if (s > 0) ed.quad(ids[i][0], ids[i + 1][0], ids[i + 1][1], ids[i][1]); else ed.quad(ids[i][0], ids[i][1], ids[i + 1][1], ids[i + 1][0]); } }
-        add(ed, M.sec, { noOutline: true });
+        add(ed, M.sec, { noOutline: true, orient: 'out' });
       }
       // jacket skirt to mid-thigh over the hakama
-      add(shell(M.prim, hipsY + 0.05, hipsY - 0.24, { off: 0.04, gap: open ? 0.35 : 0.06, flare: 0.4, rows: 4, seg: 28 }), M.prim);
+      add(shell(M.prim, hipsY + 0.05, hipsY - 0.24, { off: 0.04, gap: open ? 0.35 : 0.06, flare: 0.4, rows: 4, seg: 28 }), M.prim, { orient: 'out' });
       sleeve('L', M.prim, { r0: 1.2, r1: 1.6, droop: 0.03, len: 0.95 }); sleeve('R', M.prim, { r0: 1.2, r1: 1.6, droop: 0.03, len: 0.95 });
       // sash tails hanging on the left hip
       rig.addBone('sash_0', 'hips', [0.14, hipsY + 0.02, 0.06], [0.15, hipsY - 0.2, 0.07]); rig.addBone('sash_1', 'sash_0', [0.15, hipsY - 0.2, 0.07], [0.16, hipsY - 0.44, 0.08]);

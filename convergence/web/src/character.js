@@ -7,12 +7,18 @@
 import * as THREE from 'three';
 import { Rig } from './rig.js';
 import { hasKit } from './rig_glb.js';
-import { Animator, POSES as APOSES, lerpPose as aLerp, trackClip, sampleTrackPose, getClip, hasClip, gripSocket, REST, san } from './anim.js';
-import { charMat } from './rig_toon.js';
+import { Animator, POSES as APOSES, lerpPose as aLerp, trackClip, sampleTrackPose, getClip, hasClip, gripSocket, REST, san, BONE_NAMES } from './anim.js';
+import { charMat, lineColorFor } from './rig_toon.js';
 import { faceDecalGeometry, faceTexture, setExpression } from './rig_face.js';
 import { buildOutfit } from './rig_garments.js';
 import { buildWeaponMesh, buildMask as maskMesh, buildAccessory as accMesh } from './rig_parts.js';
 import { Springs } from './rig_spring.js';
+import { VRMRig, vrmIsReady, vrmIdFor, vrmReady, vrmHas, vrmWhen, VRM_MODELS } from './rig_vrm.js';
+
+// VRM characters load asynchronously once at startup; await this before building characters
+// (until it resolves buildCharacter falls back to the procedural kit body).
+export const charactersReady = vrmReady;
+export { VRM_MODELS, vrmIdFor };
 
 export const DEFAULT_COLORS = {
   soul_reaper: { skin: '#f2cdb0', hair: '#1c1a22', eye: '#5a3a22', cloth_primary: '#2c2b3c', cloth_secondary: '#f4f0e6', cloth_accent: '#f4f0e6', glow: '#7fd0ff', mask_bone: '#f1ecdf', metal: '#c9ccd6' },
@@ -130,6 +136,15 @@ export function buildCharacter(custom, opts = {}) {
   const c = { ...defaultCustom(custom.race || 'soul_reaper'), ...custom };
   c.colors = { ...DEFAULT_COLORS[c.race || 'soul_reaper'], ...(custom.colors || {}) };
   c.face = { ...defaultCustom(c.race).face, ...(custom.face || {}) };
+  const vid = opts.kit ? null : vrmIdFor(c);
+  if (vid && vrmHas(vid)) {
+    try { return buildVRMCharacter(c, vid, opts); } catch (e) { console.warn('VRM character failed, using the kit body', e); }
+  } else if (vid && !vrmIsReady() && typeof window !== 'undefined') {
+    // built before its VRM finished loading: kit body now, swapped in place for the VRM once ready
+    const ch = buildCharacter(custom, { ...opts, kit: true });
+    vrmWhen(vid).then((ok) => { if (ok) upgradeInPlace(ch); });
+    return ch;
+  }
   const fem = c.body === 'f';
   const rig = new Rig(c);
   const { mats, ch } = materialFactory(c);
@@ -178,7 +193,7 @@ export function buildCharacter(custom, opts = {}) {
     const gs = gripSocket(s); sock.position.copy(gs.pos); sock.quaternion.copy(gs.rot);
     rig.bones['hand.' + s].add(sock); joints[s === 'R' ? 'weapon' : 'offhand'] = sock;
   }
-  Object.defineProperty(joints, '_ch', { value: ch, enumerable: false });
+  Object.defineProperty(joints, '_ch', { value: ch, enumerable: false, configurable: true });
   Object.defineProperty(joints, '_race', { value: c.race, enumerable: false, writable: true });
   Object.defineProperty(joints, '_release', { value: 0, enumerable: false, writable: true });
   Object.defineProperty(joints, '_power', { value: c.power, enumerable: false, writable: true });
@@ -196,6 +211,105 @@ export function buildCharacter(custom, opts = {}) {
   anim.play(opts.clip || 'idle', { fade: 0 });
   anim.update(Math.random() * 2); springs.update(1 / 60, root);
   return char;
+}
+
+// ---------------------------------------------------------------- VRM characters
+// detached kit skeleton the AnimationMixer animates; rig_vrm retargets it onto the VRM bones
+function kitProxySkeleton() {
+  const bones = {};
+  for (const b of BONE_NAMES) {
+    const bone = new THREE.Bone(); bone.name = san(b);
+    bone.position.copy(REST.pos[b]); bone.quaternion.copy(REST.local[b]);
+    const p = REST.parent[b]; if (p) bones[p].add(bone);
+    bones[b] = bone;
+  }
+  const holder = new THREE.Group(); holder.add(bones.root);
+  return { bones, holder };
+}
+// emissive on a multi-material mesh (enemies.js flashes material.emissive of every mesh)
+function multiEmissive(arr) {
+  const proxy = { setScalar(v) { for (const m of arr) m.emissive && m.emissive.setScalar(v); return proxy; }, set(v) { for (const m of arr) m.emissive && m.emissive.set(v); return proxy; }, setHex(v) { for (const m of arr) m.emissive && m.emissive.setHex(v); return proxy; }, copy(c) { for (const m of arr) m.emissive && m.emissive.copy(c); return proxy; } };
+  Object.defineProperty(arr, 'emissive', { value: proxy, enumerable: false });
+}
+
+function buildVRMCharacter(c, id, opts) {
+  const rig = new VRMRig(c, id);
+  const T = rig.T;
+  const { mats, ch } = materialFactory(c);
+  mats.skin_tex = charMat(c.colors.skin, { kind: 'skin', map: T.atlas });
+  mats.hair_tex = charMat(c.colors.hair, { kind: 'hair', map: T.atlas, sheen: 0.07 });
+  mats.eye_tex = charMat(c.colors.eye, { kind: 'face', map: T.atlas, lit: 0.6 });
+  mats.skin_tex.userData.line = lineColorFor(c.colors.skin, 'skin');
+  mats.hair_tex.userData.line = lineColorFor(c.colors.hair, 'hair');
+  const casual = c.outfit === 'outfit_casual';
+  if (casual && T.clothesMap) mats.vrm_clothes = charMat('#ffffff', { kind: 'cloth', map: T.clothesMap, shade: '#a9a6c4' });
+  let regionPlan;
+  try { regionPlan = buildOutfit(casual ? 'outfit_none' : c.outfit, rig, c); } catch (e) { console.warn('outfit', e); regionPlan = () => 'skin'; }
+  rig.build((k) => ch(k), regionPlan, { casual: casual && !!T.clothesMap, bald: c.hair === 'hair_bald' });
+  const root = new THREE.Group(); root.name = 'character'; root.add(rig.container);
+  // joints: kit-frame proxies on the VRM bones + weapon sockets
+  const joints = {};
+  for (const [n, p] of Object.entries(rig.proxies)) joints[n] = p;
+  for (const s of ['R', 'L']) {
+    const sock = new THREE.Group(); sock.name = s === 'R' ? 'weapon' : 'offhand';
+    const gs = gripSocket(s); sock.position.copy(gs.pos); sock.quaternion.copy(gs.rot);
+    joints['hand.' + s].add(sock); joints[s === 'R' ? 'weapon' : 'offhand'] = sock;
+  }
+  Object.defineProperty(joints, '_ch', { value: ch, enumerable: false, configurable: true });
+  Object.defineProperty(joints, '_race', { value: c.race, enumerable: false, writable: true });
+  Object.defineProperty(joints, '_release', { value: 0, enumerable: false, writable: true });
+  Object.defineProperty(joints, '_power', { value: c.power, enumerable: false, writable: true });
+  const hs = rig.hs;
+  maskMesh(c.mask, joints.head, hs, ch, c.colors.cloth_accent);
+  for (const a of c.accessories || []) accMesh(a, joints, hs, ch, rig);
+  const weapon = buildWeapon(c.weapon, joints, ch, ch('black'));
+  root.scale.setScalar(c.height || 1);
+  ch('glow'); ch('black'); ch('mask_bone');
+  if (Array.isArray(rig.body.material)) multiEmissive(rig.body.material);
+  const kitSk = kitProxySkeleton();
+  const anim = new Animator(root, kitSk.bones, kitSk.holder);
+  const springs = new Springs(rig.springs, rig.springBones);
+  const char = { root, joints, mats, weapon, custom: c, face: 'neutral', rig, anim, springs, vrm: id, kitBones: kitSk.bones,
+    hipsBase: rig.J('hips').y * 1.1, blinkT: 2 + Math.random() * 3, _hitAlt: 0, expW: {}, _sc: { scale: { x: 1 } } };
+  root.userData.character = char;
+  anim.play(opts.clip || 'idle', { fade: 0 });
+  anim.update(Math.random() * 2);
+  rig.retarget(kitSk.bones);
+  root.updateMatrixWorld(true);
+  return char;
+}
+
+// replace a kit character's contents with the VRM version, keeping every object the game holds
+// (char, char.root, char.joints, char.mats)
+function upgradeInPlace(char) {
+  const id = vrmIdFor(char.custom); if (!id) return;
+  let nv; try { nv = buildVRMCharacter(char.custom, id, {}); } catch (e) { console.warn('VRM upgrade failed', e); return; }
+  const root = char.root;
+  for (const o of [...root.children]) root.remove(o);
+  for (const o of [...nv.root.children]) root.add(o);
+  const J = char.joints, rel = J._release || 0, pow = J._power;
+  for (const k of Object.keys(J)) delete J[k];
+  Object.assign(J, nv.joints);
+  J._release = rel; J._power = pow; // _ch / _race are non-writable on the old dict: re-point _ch
+  Object.defineProperty(J, '_ch', { value: nv.joints._ch, enumerable: false, configurable: true });
+  const M = char.mats; for (const k of Object.keys(M)) delete M[k]; Object.assign(M, nv.mats);
+  const wid = char.weapon && char.weapon.id;
+  Object.assign(char, { weapon: nv.weapon, rig: nv.rig, anim: new Animator(root, nv.kitBones, nv.anim.mixer.getRoot()), springs: nv.springs, vrm: nv.vrm, kitBones: nv.kitBones,
+    hipsBase: nv.hipsBase, expW: {}, _sc: nv._sc, faceTex: null, blinkT: nv.blinkT });
+  if (wid && rel) char.weapon = buildWeapon(wid, J, nv.joints._ch, M.black);
+  char.anim.play('idle', { fade: 0 });
+}
+
+// expression weights per face state (VRM presets)
+const VRM_FACE = { neutral: {}, angry: { angry: 1 }, shout: { angry: 0.9, aa: 0.8 }, release: { angry: 1, aa: 0.55 }, hurt: { sad: 0.9, blink: 0.45 }, shock: { oh: 0.9 }, talk: {}, blink: { blink: 1 } };
+function updateVRMFace(char, dt) {
+  const t = { ...(VRM_FACE[char.face] || {}) };
+  char.blinkT -= dt;
+  if (char.blinkT < 0) { if (!t.blink) t.blink = 1; if (char.blinkT < -0.12) char.blinkT = 2 + Math.random() * 3.5; }
+  if (char.talking || char.face === 'talk') { const ph = performance.now() * 0.001; t.aa = 0.25 + 0.45 * Math.max(0, Math.sin(ph * 13)); t.oh = 0.3 * Math.max(0, Math.sin(ph * 7 + 1)); }
+  const W = char.expW, k = Math.min(1, dt * 22);
+  for (const n of new Set([...Object.keys(W), ...Object.keys(t)])) W[n] = (W[n] || 0) + ((t[n] || 0) - (W[n] || 0)) * (n === 'blink' ? Math.min(1, dt * 40) : k);
+  char.rig.setExpressions(W);
 }
 
 // unshaped kit head geometry (for the face decal cut)
@@ -230,6 +344,7 @@ export function buildWeapon(id, J, ch, black) {
 
 // ---------------------------------------------------------------- animation API
 const STEP = 1 / 60;
+const _ws = new THREE.Vector3();
 const LOCO = [['walk', 2.0, 0], ['run', 6.8, 3.4], ['sprint', 13, 10.5]];
 // windup seconds of the clip each charge->X cast lerp is scrubbed through
 const CAST_CLIP = { cast: ['cast', 0.12], kido: ['cast', 0.12], release: ['cast_cero', 0.5], bowLoose: ['bow_draw', 0.36], bowDraw: ['bow_draw', 0.36], s4b: ['light4', 0.16], charge: ['charge', 0.18] };
@@ -291,6 +406,16 @@ function resolve(char, pose) {
 
 export function updateCharacter(char, dt = STEP) {
   if (!char.anim) return;
+  if (char.vrm) {
+    char.anim.update(dt);
+    char.rig.retarget(char.kitBones);
+    char.root.updateMatrixWorld(true);
+    char.rig.sbm.update(Math.min(dt, 1 / 30));
+    char._sc.scale.x = char.rig.container.getWorldScale(_ws).x;
+    char.springs.update(dt, char._sc);
+    updateVRMFace(char, dt);
+    return;
+  }
   char.anim.update(dt);
   char.root.updateMatrixWorld(true);
   char.springs.update(dt, char.root);
@@ -341,7 +466,7 @@ export function setRim(char, color, strength) {
 
 export function recolor(char, key, value) {
   char.custom.colors[key] = value;
-  const m = char.mats[key]; if (m) { m.color.set(value); if (key === 'glow') m.emissive?.set(value); }
+  for (const k of [key, key + '_tex']) { const m = char.mats[k]; if (m) { m.color.set(value); if (key === 'glow') m.emissive?.set(value); } }
 }
 
 // Freeze the current skinned pose into static meshes (for afterimages / ghosts).
