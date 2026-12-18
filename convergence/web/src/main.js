@@ -14,6 +14,12 @@ import { loadSave, writeSave, newProfile, RACE_INFO, DB } from './data.js';
 import { initHud, updateHud, setObjective, toast, cutIn, realmCard, wipe, letterbox, skillsOverlay, helpOverlay, overlay, closeOverlay, resultScreen, hudVisible, setMapSource, togglePauseMenu } from './hud.js';
 import { openCreator, slash } from './creator.js';
 import { prologue, bridge, hint, updateHints, updateScene, inScene } from './story.js';
+import { fanCredits } from './rig_fan.js';
+import * as TITLE from './title.js';
+import { addNextStory, startStoryHere } from './openworld.js';
+import { initDirector, syncAllies, jumpTo, NODES } from './story/director.js';
+import { saga } from './story/state.js';
+import { ensure as ensureProgression, openTree, initProgression } from './progression.js';
 
 const Q = new URLSearchParams(location.search);
 initRenderer(document.getElementById('gl'));
@@ -30,7 +36,7 @@ const ALLY_DEFS = {
     { short: 'RENJI', name: 'Abarai Renji', quote: 'Hihiō Zabimaru!', custom: { race: 'soul_reaper', hair: 'hair_ponytail', weapon: 'wpn_nodachi', colors: { hair: '#c8202a', glow: '#ff5a3a' } }, ability: { id: 'ast_zabimaru', name: 'Hikotsu Taihō', kanji: '狒骨大砲', gameplay: { type: 'beam', damage: 300, range: 40, radius: 2, element: 'fire' }, vfx: { color: '#ff5a3a', color2: '#ffd0a0', shape: 'beam' } } },
   ],
   quincy: [
-    { short: 'URYŪ', name: 'Ishida Uryū', quote: 'Licht Regen!', custom: { race: 'quincy', hair: 'hair_short', accessories: ['acc_glasses', 'acc_pendant'], colors: { hair: '#1a1d2a', glow: '#8fe3ff' } }, ability: { id: 'ast_licht', name: 'Licht Regen', kanji: '光の雨', gameplay: { type: 'aoe', damage: 280, hits: 8, radius: 8, range: 20 }, vfx: { color: '#8fe3ff', shape: 'arrows' } } },
+    { short: 'URYŪ', name: 'Ishida Uryū', quote: 'Licht Regen!', custom: { race: 'quincy', fan: 'fan_uryu', hair: 'hair_short', accessories: ['acc_glasses', 'acc_pendant'], colors: { hair: '#1a1d2a', glow: '#8fe3ff' } }, ability: { id: 'ast_licht', name: 'Licht Regen', kanji: '光の雨', gameplay: { type: 'aoe', damage: 280, hits: 8, radius: 8, range: 20 }, vfx: { color: '#8fe3ff', shape: 'arrows' } } },
     { short: 'ORIHIME', name: 'Inoue Orihime', quote: 'Sōten Kisshun — I reject!', custom: { race: 'quincy', body: 'f', hair: 'hair_long_straight', outfit: 'outfit_casual', weapon: 'wpn_gauntlets', colors: { hair: '#ff8a3a', glow: '#ffd24a' } }, ability: { id: 'ast_soten', name: 'Sōten Kisshun', kanji: '双天帰盾', gameplay: { type: 'heal', damage: 400, duration: 3 }, vfx: { color: '#ffd24a', shape: 'dome' } }, heal: true },
   ],
   hollow: [
@@ -47,7 +53,7 @@ on('assist', (i) => {
   const ch = buildCharacter(allyCustom(d));
   const side = new THREE.Vector3(Math.cos(p.yaw), 0, -Math.sin(p.yaw)).multiplyScalar(i ? -1.6 : 1.6);
   const pos = p.pos.clone().add(side); ch.root.position.copy(pos); ch.root.rotation.y = p.yaw; R.scene.add(ch.root);
-  applyPose(ch, POSES.cast); afterimage(ch, d.custom.colors.glow, 0.3); sfxPlay('step');
+  applyPose(ch, ch.fan && d.custom.race === 'quincy' && !d.heal ? POSES.bowDraw : POSES.cast); afterimage(ch, d.custom.colors.glow, 0.3); sfxPlay('step');
   cutIn({ assist: true, player: { char: ch, yaw: p.yaw }, quote: d.quote, ms: 900 });
   const caster = { pos, yaw: p.yaw, char: ch, center: (o = new THREE.Vector3()) => o.copy(pos).setY(pos.y + 1), dmgMult: () => p.dmgMult(), profile: p.profile, buffs: {}, vel: new THREE.Vector3(), style: p.style, comboHits: 0, awaken: 0, maxHp: p.maxHp, hp: p.hp };
   setTimeout(() => {
@@ -74,32 +80,18 @@ function travelMenu() {
     <button class="brushbtn small" data-r=""><span>Stay</span></button></div>`);
   o.querySelectorAll('[data-r]').forEach((b) => (b.onclick = () => { sfxPlay('ui'); closeOverlay(); G.paused = false; if (b.dataset.r) travel(b.dataset.r); }));
 }
-const BRIDGES = {
-  k3: { caps: ['The Menos fell. But the tear above Karakura kept widening.'], ally: {
-    soul_reaper: ['RUKIA', 'The trail leads through the Garganta, into Hueco Mundo. Go — I will report to the Thirteenth.'],
-    quincy: ['URYŪ', 'It leads into Hueco Mundo. Urahara can open a way. Don\'t make me regret vouching for you.'],
-    hollow: ['GRIMMJOW', 'The stink leads home. Hueco Mundo. Tear us a Garganta — you know how.'] } },
-  h2: { caps: ['Beneath the white sand, black chains rose out of the dark.', 'The Gates of Hell were opening — on their own.'], self: 'If Hell is breaking open... then that is where the Hollows are being pulled.' },
-};
-function storyBeat(m) {
-  const b = BRIDGES[m.id]; if (!b) return;
-  const p = G.player, n = (p.custom.name || 'Nameless').toUpperCase(); const lines = [], colors = {};
-  if (b.ally) { const [who, text] = b.ally[p.race]; lines.push([who, text]); colors[who] = G.allies[0].custom.colors.glow; }
-  if (b.self) lines.push([n, b.self]);
-  setTimeout(() => { if (G.mode === 'play') bridge(lines, b.caps, () => {}, { colors }); }, 1800);
+// story: node graph + cutscenes live in story/director.js; openworld places the markers
+initOpenWorld({ travelMenu, touch: () => Input.touchOn });
+initProgression();
+function storyEnd(ending) {
+  const st = G.stats; G.profile.tutDone = true; writeSave(G.profile);
+  if (!ending) return;
+  G.mode = 'cutscene';
+  resultScreen({ title: 'STORY COMPLETE', rows: [['Ending', ending.toUpperCase()], ['Endings seen', `${saga().endings.length} / 4`], ['Enemies purified', st.kills], ['Level', G.profile.level]], button: 'Keep exploring', onDone: () => { G.mode = 'play'; } });
 }
-function victory() {
-  const st = G.stats; grantXP(500);
-  G.profile.tutDone = true; writeSave(G.profile);
-  bridge(null, ['The Togabito fell, and the chains fell silent — for now.', 'But a breach means someone opened it. Somewhere, the Abyss is still converging.'], () => {
-    G.mode = 'cutscene';
-    resultScreen({ title: 'PROLOGUE COMPLETE', rows: [['Enemies purified', st.kills], ['Max combo', st.maxCombo], ['Damage dealt', Math.round(st.dmg)], ['Level', G.profile.level]], button: 'Keep exploring', onDone: () => { G.mode = 'play'; } });
-  });
-}
-initOpenWorld({ onStory: storyBeat, onFinale: victory, travelMenu, touch: () => Input.touchOn });
 on('kill', (e) => { G.profile.kills++; grantXP(e.T ? e.T.xp : 20); G.player.style.rank > G.profile.bestRank && (G.profile.bestRank = G.player.style.rank); });
 on('defeat', () => {
-  if (G.mode === 'over') return; G.mode = 'over'; FX.monoTarget = 1; slowmo(0.3, 1.5);
+  if (G.mode === 'over' || G.checkpoint) return; // checkpoint.js (combat2) owns retry when present G.mode = 'over'; FX.monoTarget = 1; slowmo(0.3, 1.5);
   setTimeout(() => resultScreen({ title: 'DEFEATED', rows: [['Enemies purified', G.stats.kills], ['Max combo', G.stats.maxCombo]], button: 'Rise again', onDone: () => { FX.monoTarget = 0; G.player.dead = false; respawn(); } }), 1200);
 });
 
@@ -111,25 +103,43 @@ function startGame(profile) {
   if (G.player) R.scene.remove(G.player.char.root);
   G.player = new Player(profile);
   G.allies = ALLY_DEFS[profile.custom.race];
+  saga(profile); ensureProgression(profile); if (profile.bonusHp) { G.player.maxHp += profile.bonusHp; G.player.hp = G.player.maxHp; }
+  initDirector({ onNewNode: () => addNextStory(), onStoryEnd: storyEnd });
+  if (Q.get('story') && NODES[Q.get('story')]) { const f = Q.get('faction'); if (f) { saga().faction = f; saga().allies = { gotei: ['rukia', 'renji'], quincy: ['uryu', 'orihime'], arrancar: ['grimmjow', 'nel'] }[f]; } jumpTo(Q.get('story')); }
+  syncAllies(); if (!G.allies || !G.allies.length) G.allies = ALLY_DEFS[profile.custom.race];
+  try { G.checkpoint && G.checkpoint.setSafePointHandler && G.checkpoint.setSafePointHandler(respawn); } catch (e) { /* optional */ }
   hudVisible(true); setMapSource(mapData); // HUD draws minimap + compass from the open-world data API
   Input.wantLock = !Input.touchOn;
   clearEnemies(); clearProjectiles(); clearFx(); G.mode = 'play';
   const realm = Q.get('realm') || (profile.world && profile.world.realm) || 'karakura';
-  if (!profile.seenIntro && (!Q.get('auto') || Q.get('prologue'))) {
-    enterRealm('karakura', { quiet: true, reuse: true });
-    prologue(profile.custom.race, G.allies[0], allyCustom, () => { profile.seenIntro = true; writeSave(profile); });
+  const sg = saga();
+  const nodeRealm = () => { const n = NODES[sg.node]; if (!n) return null; return typeof n.realm === 'function' ? n.realm({ faction: sg.faction, flags: sg.flags, race: profile.custom.race }) : n.realm; };
+  if (sg.node === 'a1_open' && !sg.done.a1_open && (!Q.get('auto') || Q.get('prologue'))) {
+    enterRealm('karakura', { quiet: true, reuse: true }); profile.seenIntro = true;
+    setTimeout(() => startStoryHere(), 50);
+  } else if (Q.get('story')) {
+    enterRealm(nodeRealm() || realm, { reuse: true });
+    if (Q.get('here')) setTimeout(() => startStoryHere(), 50);
   } else enterRealm(realm, { reuse: true });
 }
 
 // ---------------- title ----------------
 function showTitle() {
   screen = 'title'; hudVisible(false);
+  if (TITLE.runTitle && !Q.get('oldtitle')) {
+    try {
+      const save = loadSave();
+      const newGame = () => { screen = 'creator'; creator = openCreator((custom) => { creator = null; startGame(newProfile(custom)); }); };
+      TITLE.runTitle({ renderer: R.renderer, scene: R.scene, save, onNew: () => { initAudio(); newGame(); }, onContinue: () => { initAudio(); startGame(save); }, onHelp: () => { initAudio(); helpOverlay(); } });
+      return;
+    } catch (e) { console.error('runTitle failed, using fallback title', e); }
+  }
   buildKarakura({});
   const save = loadSave();
   const t = document.createElement('div'); t.id = 'title'; t.className = 'screen';
   t.innerHTML = `<div class="logo">BLEACH<small>CONVERGENCE OF THE ABYSS</small></div>
   <div class="menu">${save ? `<button class="brushbtn" id="tCont"><span>Continue — ${save.custom.name} · LV ${save.level}</span></button>` : ''}
-  <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>`;
+  <button class="brushbtn" id="tNew"><span>New Soul</span></button><button class="brushbtn small" id="tHelp"><span>Controls</span></button></div>${fanCredits().length ? `<div class="fancredit" style="position:absolute;left:16px;bottom:12px;font-size:11px;opacity:.7;letter-spacing:.04em;max-width:60vw">${fanCredits().join(' · ')} — private fan build, not for redistribution</div>` : ''}`;
   ui.appendChild(t);
   const go = (fn) => () => { initAudio(); sfxPlay('uiOk'); t.classList.add('leaving'); slash(() => { t.remove(); if (titleStage) { R.scene.remove(titleStage.root); titleStage = null; } fn(); }); };
   t.querySelector('#tNew').onclick = go(() => { screen = 'creator'; creator = openCreator((custom) => { creator = null; startGame(newProfile(custom)); }); });
@@ -153,7 +163,7 @@ function frame(now) {
   pollInput();
   if (screen === 'game') {
     if (consume('pause')) togglePause();
-    if (consume('skills')) { if (document.getElementById('overlay')) { closeOverlay(); G.paused = false; } else { G.paused = true; skillsOverlay(() => { G.paused = false; }); } }
+    if (consume('skills')) { if (frame.tree || document.getElementById('overlay')) { frame.tree && frame.tree.close && frame.tree.close(); frame.tree = null; closeOverlay(); G.paused = false; } else if (!document.getElementById('scene')) { G.paused = true; frame.tree = openTree(() => { frame.tree = null; G.paused = false; }) || null; } }
     if (Input._down.k_KeyH && !frame.h) { frame.h = true; if (!document.getElementById('overlay')) { G.paused = true; helpOverlay(() => (G.paused = false)); } } if (!Input._down.k_KeyH) frame.h = false;
     stepGame(dt);
     if (G.player && G.player.awaken >= 100 && !G.player.release && !hintFlags.rel && !G.paused) { hintFlags.rel = 1; hint(Input.touchOn ? 'Your gauge is full — tap <b>RELEASE</b>' : 'Gauge full — press <b>V</b> to release', 6); }
@@ -179,4 +189,5 @@ if (Q.get('auto') && !FXTEST) {
   startGame(prof);
 }
 if (!FXTEST) requestAnimationFrame(frame);
+window.__story2 = { jumpTo, saga: () => saga(), start: () => startStoryHere(), next: () => addNextStory() };
 window.__G = G; window.__R = R; window.__OW = OW; window.__W = World; window.__travel = travel;

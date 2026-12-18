@@ -143,11 +143,11 @@ function togabitoBody() {
 
 // ---------------- Enemy class ----------------
 const TYPES = {
-  grunt: { hp: 260, def: 20, speed: 5.2, radius: 0.9, height: 1.8, xp: 25, dmg: 55, reach: 2.3, color: '#16141c', poise: 0 },
+  grunt: { hp: 230, def: 20, speed: 5.2, radius: 0.9, height: 1.8, xp: 25, dmg: 60, reach: 2.3, color: '#16141c', poise: 0 },
   adjuchas: { hp: 420, def: 30, speed: 6.5, radius: 0.8, height: 2.0, xp: 45, dmg: 50, reach: 2.4, ranged: true, color: '#2a1a2a', poise: 0 },
   arrancar: { hp: 800, def: 45, speed: 8, radius: 0.45, height: 1.8, xp: 120, dmg: 80, reach: 2.4, humanoid: true, poise: 60, clash: true },
   brute: { hp: 1600, def: 35, speed: 4.2, radius: 1.8, height: 4.2, xp: 110, dmg: 95, reach: 4.6, mass: 4, poise: 120, color: '#1a1220' },
-  espada: { hp: 7000, def: 55, speed: 9.5, radius: 0.5, height: 1.85, xp: 1200, dmg: 105, reach: 2.6, humanoid: true, poise: 220, clash: true, bossBar: true, mass: 3 },
+  espada: { hp: 6200, def: 55, speed: 9.5, radius: 0.5, height: 1.85, xp: 1200, dmg: 105, reach: 2.6, humanoid: true, poise: 220, clash: true, bossBar: true, mass: 3 },
   menos: { hp: 3200, def: 60, speed: 2.2, radius: 2.6, height: 15, xp: 300, dmg: 120, reach: 4, ranged: true, mass: 10, poise: 200, immovable: true },
   togabito: { hp: 9000, def: 55, speed: 6.5, radius: 1.3, height: 5, xp: 1500, dmg: 140, reach: 5.5, mass: 8, poise: 260, boss: true, clash: true },
 };
@@ -178,7 +178,7 @@ export class Enemy extends Actor {
   center(out = new THREE.Vector3()) { return out.copy(this.pos).setY(this.pos.y + this.height * (this.type === 'menos' ? 0.85 : 0.55)); }
   // -------- AI --------
   update(dt) {
-    const p = G.player; this.t += dt; this.animT += dt;
+    const p = G.player; this.t += dt; this.animT += dt; this._adt = dt; // dt shrinks during Reiraku slow motion
     for (const [k, v] of Object.entries(this.status)) { this.status[k] = v - dt; if (this.status[k] <= 0) delete this.status[k]; }
     if (this.status.burn && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) damageEnemy(this, this.maxHp * 0.012, { stun: 0, color: '#ff6a2a' });
     if (this.status.poison && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) damageEnemy(this, this.maxHp * 0.01, { stun: 0, color: '#9aff5a' });
@@ -188,7 +188,7 @@ export class Enemy extends Actor {
     const frozen = this.status.freeze || this.status.bind || this.status.stun;
     const slow = this.status.slow ? 0.5 : 1;
     if (this.hitstun > 0) {
-      this.hitstun -= 1; this.releaseToken(); this.atk = null; this.attacking = false; this.attackActive = false;
+      this.hitstun -= dt * 60; this.releaseToken(); this.atk = null; this.attacking = false; this.attackActive = false;
       if (this.staggered && this.hitstun <= 0) this.staggered = false;
       this.physics(dt, this.launched && !this.onGround ? 0.55 : 1);
       this.poseHurt();
@@ -440,20 +440,20 @@ export class Enemy extends Actor {
   restoreEmissive() { const m = this.vis.mats; if (m.red) m.red.emissive.set('#ff2a3a'); if (m.ember) m.ember.emissive.set('#ff4a1a'); if (this.char) { const g = this.char.mats.glow; if (g) g.emissive.set(this.char.custom.colors.glow); } }
   // -------- poses --------
   poseIdle(dt) {
-    if (this.char) { applyPose(this.char, lerpPose(POSES.idle, POSES.guard, 0.4 + 0.1 * Math.sin(this.animT * 3))); return; }
+    if (this.char) { applyPose(this.char, lerpPose(POSES.idle, POSES.guard, 0.4 + 0.1 * Math.sin(this.animT * 3)), this._adt || 1 / 60); return; }
     const J = this.vis.J; if (J.head) J.head.rotation.x = Math.sin(this.animT * 2) * 0.08;
     if (J.legs) J.legs.forEach((l, i) => (l.rotation.x = 0));
     if (J.arms) J.arms.forEach((a, i) => (a.rotation.x = Math.sin(this.animT * 2 + i) * 0.1));
   }
   poseMove(dt, speed) {
-    if (this.char) { const ph = this.animT * 10; applyPose(this.char, speed > 1 ? lerpPose(POSES.run1, POSES.run2, (Math.sin(ph) + 1) / 2) : lerpPose(POSES.idle, POSES.guard, 0.5)); return; }
+    if (this.char) { const ph = this.animT * 10; applyPose(this.char, speed > 1 ? lerpPose(POSES.run1, POSES.run2, (Math.sin(ph) + 1) / 2) : lerpPose(POSES.idle, POSES.guard, 0.5), this._adt || 1 / 60); return; }
     const J = this.vis.J; const ph = this.animT * speed * 1.6;
     if (J.legs) J.legs.forEach((l, i) => (l.rotation.x = Math.sin(ph + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI / 2 : 0)) * 0.6));
     if (J.head) J.head.rotation.x = Math.sin(ph * 2) * 0.05;
     if (this.type === 'menos') this.vis.root.position.y = this.pos.y + Math.abs(Math.sin(ph)) * 0.3;
   }
   poseWind(k, a) {
-    if (this.char) { applyPose(this.char, a.ranged ? POSES.cast : lerpPose(POSES.guard, POSES.heavyA, Math.min(1, k * 2))); setFace(this.char, 'angry'); return; }
+    if (this.char) { applyPose(this.char, a.ranged ? POSES.cast : lerpPose(POSES.guard, POSES.heavyA, Math.min(1, k * 2)), this._adt || 1 / 60); setFace(this.char, 'angry'); return; }
     const J = this.vis.J;
     if (J.arms) J.arms.forEach((ar) => (ar.rotation.x = -2.2 * Math.min(1, k * 1.5)));
     if (J.head && !J.arms) J.head.rotation.x = -0.4 * k;
@@ -461,13 +461,13 @@ export class Enemy extends Actor {
     if (this.type === 'menos' && J.head) J.head.rotation.x = -0.1 * k;
   }
   poseStrike(a) {
-    if (this.char) { applyPose(this.char, a.ranged ? POSES.release : POSES.heavyB); return; }
+    if (this.char) { applyPose(this.char, a.ranged ? POSES.release : POSES.heavyB, this._adt || 1 / 60); return; }
     const J = this.vis.J;
     if (J.arms) J.arms.forEach((ar) => (ar.rotation.x = a.slam ? 0.3 : 1.2));
     if (J.head && !J.arms) J.head.rotation.x = 0.4;
   }
   poseHurt() {
-    if (this.char) { applyPose(this.char, this.onGround ? POSES.hit : POSES.fall); setFace(this.char, 'hurt'); return; }
+    if (this.char) { applyPose(this.char, this.onGround ? POSES.hit : POSES.fall, this._adt || 1 / 60); setFace(this.char, 'hurt'); return; }
     const J = this.vis.J; if (J.head) J.head.rotation.x = -0.4; if (J.torso) J.torso.rotation.z = Math.sin(this.t * 40) * 0.05;
   }
   destroy() { this.releaseToken(); if (this.relAura) this.relAura.dead = true; R.scene.remove(this.vis.root); }
@@ -525,6 +525,7 @@ export function randomArrancar() {
 // spawnEnemy(type, pos, opts): opts may include name, title, kanji, hp, def, dmg, poise, bossBar, custom, intro:false
 export function spawnEnemy(type, pos, o) {
   const e = new Enemy(type, pos, o); G.enemies.push(e);
+  e.spawn = { pos: pos.clone(), o: o ? { ...o } : undefined }; // checkpoint retry respawns from this
   const bossy = e.T.boss || e.bossBar || type === 'menos' || type === 'espada';
   e.needsIntro = bossy && !(o && o.intro === false);
   if (o && o.kanji) e.kanji = o.kanji;

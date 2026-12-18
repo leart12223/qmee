@@ -24,7 +24,7 @@ export const ease = {
 // camera state that is not part of G.cam (G.cam keeps yaw/pitch/dist/pos/look for compatibility)
 export const CAM = {
   pivot: V3(), look: V3(), lastManual: 99, lockW: 0, softW: 0, dist: 6, collDist: 99, fov: 62, fovKick: 0, roll: 0,
-  cine: null, blend: null, t: 0, shoulder: 0.42, firstFrame: true, sprint: 0, clashA: 0,
+  cine: null, blend: null, t: 0, shoulder: 0.4, firstFrame: true, sprint: 0, clashA: 0, fightW: 0,
 };
 
 // ------------------------------------------------------------------ collision
@@ -151,10 +151,10 @@ export function updateCamera(dt) {
   c.yaw += dyaw; c.pitch = Math.max(-0.5, Math.min(1.15, c.pitch + dpitch));
   const manual = Math.abs(dyaw) + Math.abs(dpitch) > 0.0008;
   CAM.lastManual = manual ? 0 : CAM.lastManual + dt;
-  if (Input._wheel) { c.dist = Math.max(3.2, Math.min(11, c.dist + Input._wheel * 0.5)); Input._wheel = 0; }
+  if (Input._wheel) { c.dist = Math.max(2.4, Math.min(9, c.dist + Input._wheel * 0.4)); Input._wheel = 0; }
 
   // ---- pivot (spring follow: snappy horizontally, softer vertically so jumps don't yank the frame)
-  const ph = (p.height || 1.8) * 0.83;
+  const ph = (p.height || 1.8) * (0.86 - 0.05 * CAM.fightW); // head-height pivot while exploring
   tmpA.set(p.pos.x, p.pos.y + ph, p.pos.z);
   if (CAM.firstFrame || CAM.pivot.distanceTo(tmpA) > 14) { CAM.pivot.copy(tmpA); CAM.firstFrame = false; }
   const kh = damp(G.mode === 'clash' ? 6 : 16, dt), kv = damp(p.onGround ? 10 : 5, dt);
@@ -164,20 +164,27 @@ export function updateCamera(dt) {
   if (G.clash && G.clash.e) return clashCam(dt, p, G.clash.e);
   CAM.clashA = 0;
 
-  // ---- lock framing
+  // ---- fight detection + group framing
+  let nn = 0, gx = 0, gz = 0, spread = 0, closest = 99;
+  for (const e of G.enemies) { if (e.dead) continue; const d = e.pos.distanceTo(p.pos); if (d < 18) { nn++; gx += e.pos.x; gz += e.pos.z; closest = Math.min(closest, d); } }
+  if (nn) { gx /= nn; gz /= nn; for (const e of G.enemies) if (!e.dead && e.pos.distanceTo(p.pos) < 18) spread = Math.max(spread, Math.hypot(e.pos.x - gx, e.pos.z - gz)); }
+  const fight = nn > 0 && (G.combatT > 0 || closest < 12);
+  CAM.fightW += ((fight ? 1 : 0) - CAM.fightW) * damp(fight ? 2.5 : 1.1, dt);
   const hard = G.lock && !G.lock.dead ? G.lock : null;
-  const soft = !hard && Settings.autoLock !== false && G.combatT > 0 && G.soft && !G.soft.dead ? G.soft : null;
+  const soft = !hard && Settings.autoLock !== false && fight && G.soft && !G.soft.dead ? G.soft : null;
   const tgt = hard || soft;
   CAM.lockW += ((hard ? 1 : 0) - CAM.lockW) * damp(5, dt);
-  CAM.softW += ((soft ? 1 : 0) - CAM.softW) * damp(2, dt);
+  CAM.softW += ((soft ? 1 : 0) - CAM.softW) * damp(2.2, dt);
   const look = tmpB.copy(CAM.pivot);
   let extra = 0;
   if (tgt) {
     const tc = tgt.center(V3());
     const sep = Math.hypot(tc.x - p.pos.x, tc.z - p.pos.z);
     const tall = Math.max(0, (tgt.height || 2) - 2.5);
-    // camera sits behind the player, rotated slightly so the player stands left of centre and the target right
-    const desired = Math.atan2(p.pos.x - tc.x, p.pos.z - tc.z) + (hard ? 0.28 : 0.18);
+    // focus = the target, pulled toward the pack's centre when several enemies are around
+    const fx = nn > 1 ? tc.x * 0.65 + gx * 0.35 : tc.x, fz = nn > 1 ? tc.z * 0.65 + gz * 0.35 : tc.z;
+    // camera sits behind the player, rotated so the player stands left of centre and the action right
+    const desired = Math.atan2(p.pos.x - fx, p.pos.z - fz) + (hard ? 0.28 : 0.22);
     if (hard) {
       const rate = CAM.lastManual < 0.4 ? 1.2 : 6;
       c.yaw += ad(desired, c.yaw) * damp(rate, dt) * CAM.lockW;
@@ -185,24 +192,36 @@ export function updateCamera(dt) {
       if (CAM.lastManual > 0.8) c.pitch += (wantPitch - c.pitch) * damp(2, dt);
       look.lerp(tc, Math.min(0.45, 0.25 + sep * 0.01) * CAM.lockW);
       look.y = Math.max(look.y, CAM.pivot.y - 0.2) + Math.min(tall * 0.25, 4) * CAM.lockW;
-      extra = Math.min(7, 0.6 + (tgt.radius || 0.5) * 0.7 + Math.max(0, sep - 3) * 0.38 + tall * 0.35) * CAM.lockW;
-    } else if (CAM.lastManual > 1.0 && sep < 14) {
-      // soft lock: gently keep the current threat in frame (only drifts when it is drifting out of view)
-      const off = ad(desired, c.yaw);
-      if (Math.abs(off) > 0.55) c.yaw += (off - Math.sign(off) * 0.55) * damp(1.6, dt) * CAM.softW;
-      look.lerp(tc, 0.12 * CAM.softW);
-      extra = Math.min(2.5, tall * 0.3) * CAM.softW;
+      extra = Math.min(7, 0.6 + (tgt.radius || 0.5) * 0.7 + Math.max(0, sep - 3) * 0.38 + tall * 0.35 + spread * 0.15) * CAM.lockW;
+    } else {
+      // soft lock auto-frame: the mouse always wins; after ~0.5 s without mouse input the camera eases
+      // back toward framing (with a dead zone, so it never swings on every small step)
+      const w = CAM.lastManual < 0.5 ? 0 : Math.min(1, (CAM.lastManual - 0.5) / 0.8);
+      const off = ad(desired, c.yaw), dz = 0.32;
+      if (Math.abs(off) > dz) c.yaw += (off - Math.sign(off) * dz) * damp(2.6, dt) * CAM.softW * w;
+      const wantPitch = 0.2 + Math.min(0.18, spread * 0.015) + Math.min(0.3, tall * 0.02) - Math.min(0.12, Math.max(0, tc.y - p.pos.y - 1.5) * 0.04);
+      if (CAM.lastManual > 0.9) c.pitch += (wantPitch - c.pitch) * damp(1.6, dt) * CAM.softW;
+      look.lerp(tc, Math.min(0.32, 0.14 + sep * 0.012) * CAM.softW);
+      look.y = Math.max(look.y, CAM.pivot.y - 0.35);
+      extra = Math.min(6, Math.max(0, sep - 3) * 0.32 + spread * 0.28 + tall * 0.35 + (tgt.radius || 0.5) * 0.4) * CAM.softW;
     }
-  }
+  } else if (nn && CAM.fightW > 0.01) extra = Math.min(4, spread * 0.28) * CAM.fightW;
 
-  // ---- distance + dynamic FOV
+  // ---- distance: CLOSE over-the-shoulder while exploring, pulled back a little in fights
   const sprint = p.sprinting ? 1 : 0; CAM.sprint += (sprint - CAM.sprint) * damp(4, dt);
-  const baseDist = c.dist * 0.82 * (p.release === 2 ? 1.12 : 1) * (G.bossActive ? 1.12 : 1) * (cam.aspect < 1 ? 1.3 : 1);
-  const dist = baseDist + extra + CAM.sprint * 0.8 + (p.flying ? 1.2 : 0);
-  // shoulder offset (camera right) fades out while hard-locked: the two-shot is centred by the yaw offset instead
+  const fw = CAM.fightW;
+  const zoom = c.dist; // mouse wheel zoom (exploring distance)
+  const baseDist = (zoom + fw * 1.7) * (p.release === 2 ? 1.08 : 1) * (G.bossActive ? 1.12 : 1) * (cam.aspect < 1 ? 1.3 : 1);
+  const dist = baseDist + extra + CAM.sprint * 0.7 + (p.flying ? 1.2 : 0);
+  // shoulder offset (camera right): wide while exploring so the character sits left-of-centre and large,
+  // narrower in fights, fading while hard-locked (the two-shot is centred by the yaw offset instead)
   right.set(Math.cos(c.yaw), 0, -Math.sin(c.yaw));
-  const sh = CAM.shoulder * (1 - CAM.lockW * 0.6);
+  const sh = (CAM.shoulder + (1 - fw) * 0.22) * (1 - CAM.lockW * 0.6);
   look.addScaledVector(right, sh);
+  // pad players get a gentle chase camera while running and exploring (mouse players steer it themselves)
+  if (Input.mode === 'pad' && fw < 0.3 && CAM.lastManual > 1.2 && Math.hypot(p.vel.x, p.vel.z) > 4 && !tgt) {
+    const behind = Math.atan2(-p.vel.x, -p.vel.z); c.yaw += ad(behind, c.yaw) * damp(0.9, dt) * (1 - fw);
+  }
   want.set(look.x + Math.sin(c.yaw) * Math.cos(c.pitch) * dist, look.y + Math.sin(c.pitch) * dist, look.z + Math.cos(c.yaw) * Math.cos(c.pitch) * dist);
   // ---- collision: pull in instantly, ease back out
   const from = tmpA.copy(CAM.pivot);
@@ -216,7 +235,7 @@ export function updateCamera(dt) {
   cam.position.copy(c.pos); cam.lookAt(c.look);
   // ---- FOV: flash-step / sprint widen, heavy impacts punch in
   CAM.fovKick += (0 - CAM.fovKick) * damp(6, dt);
-  const base = Settings.fov || 62;
+  const base = (Settings.fov || 62) - 5 * (1 - CAM.fightW); // a touch tighter (more cinematic) while exploring
   const fovT = base + (FX.speed || 0) * 14 + CAM.sprint * 8 + (p.release ? 2 : 0) + CAM.fovKick + (FX.impactT > 0 ? -4 : 0) + (G.timeScale < 0.6 ? -5 : 0);
   cam.fov += (fovT - cam.fov) * damp(10, dt); cam.updateProjectionMatrix();
   blendFromCine(cam, dt);

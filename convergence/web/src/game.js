@@ -3,9 +3,9 @@
 // clash minigame, camera, and the fixed 60 Hz simulation loop.
 import * as THREE from 'three';
 import { R, FX, impactFrame, shake, toonMat } from './render.js';
-import { buildCharacter, applyPose, sampleTrack, POSES, lerpPose, setFace, setRim, buildWeapon } from './character.js';
+import { buildCharacter, applyPose, sampleTrack, POSES, lerpPose, setFace, setRim, buildWeapon, updateCharacter } from './character.js';
 import { Input, consume } from './input.js';
-import { MOVESETS, weaponClass, InputBuffer, StyleRank, computeDamage, hitstun, inArc, yawTo, angleDiff, BUFFER } from './combat.js';
+import { MOVESETS, weaponClass, InputBuffer, StyleRank, computeDamage, hitstun, inArc, yawTo, angleDiff, BUFFER, releaseMoveset, RELEASE_DESC } from './combat.js';
 import { Trail, hitSpark, ring, burst, afterimage, aura, crater, dome, beam, pillar, crescentMesh, addFx, chains, mist } from './vfx.js';
 import { sfxPlay, setMusic, heartbeat } from './audio.js';
 import { collide, groundAt, World, followShadow } from './world.js';
@@ -14,6 +14,7 @@ import { castAbility, updateProjectiles, projectiles, spawnProjectile } from './
 import { updateEnemies } from './enemies.js';
 import { cine, orbitShot, fovPunch, CAM, cineActive, skipCine, snapCamera } from './camera.js';
 import { Settings } from './settings.js';
+import { initCheckpoints, tickCheckpoints } from './checkpoint.js';
 export { updateCamera, cine, orbitShot, cineActive, skipCine, snapCamera } from './camera.js';
 
 import { Actor } from './actor.js';
@@ -22,13 +23,28 @@ const GRAV = 30, JUMP_V = 11.5;
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 
 export const G = {
-  frame: 0, time: 0, hitstop: 0, timeScale: 1, slowT: 0, mode: 'play', player: null, enemies: [], allies: [],
-  cam: { yaw: Math.PI, pitch: 0.28, dist: 6.5, pos: new THREE.Vector3(), look: new THREE.Vector3(), shakeOff: new THREE.Vector3() },
+  frame: 0, time: 0, hitstop: 0, timeScale: 1, slowT: 0, witchT: 0, mode: 'play', player: null, enemies: [], allies: [],
+  cam: { yaw: Math.PI, pitch: 0.16, dist: 3.3, pos: new THREE.Vector3(), look: new THREE.Vector3(), shakeOff: new THREE.Vector3() },
   lock: null, listeners: {}, profile: null, clash: null, combatT: 0, paused: false, stats: { maxCombo: 0, dmg: 0, kills: 0 },
 };
 export function on(ev, fn) { (G.listeners[ev] ||= []).push(fn); }
 export function emit(ev, d) { for (const f of G.listeners[ev] || []) f(d); }
 export function slowmo(scale, seconds) { G.timeScale = scale; G.slowT = seconds; }
+// ---- Reiraku (霊絡): the perfect-dodge slow motion. Like Bayonetta's Witch Time, only the WORLD slows
+// (enemies, their projectiles, their animation); the player keeps full speed. Pale spirit-ribbon grade.
+export const WITCH = { scale: 0.22, perfect: 2.0, justBlock: 0.75 };
+export function witchTime(sec) {
+  const was = G.witchT > 0;
+  G.witchT = Math.max(G.witchT, sec);
+  if (!was) { G._wg = { t: FX.gradeTarget, c: FX.grade.clone(), m: FX.monoTarget }; emit('witchStart', { dur: sec }); }
+  FX.monoTarget = 0.5; FX.grade.set('#b9dcff'); FX.gradeTarget = 0.5; FX.chroma = Math.max(FX.chroma || 0, 2.5);
+}
+export function endWitch() {
+  if (G.witchT <= 0 && !G._wg) return;
+  G.witchT = 0;
+  if (G._wg) { FX.gradeTarget = G._wg.t; FX.grade.copy(G._wg.c); FX.monoTarget = G.mode === 'over' ? FX.monoTarget : 0; G._wg = null; }
+  emit('witchEnd');
+}
 
 // ------------------------------------------------------------------
 // ------------------------------------------------------------------
@@ -64,7 +80,7 @@ export class Player extends Actor {
     const ch = (k) => mats[k] || (mats[k] = toonMat(this.custom.colors[k] || '#ccc', { unique: true }));
     this.char.weapon = buildWeapon(f.weapon, J, ch, mats.black);
     this.wclass = weaponClass(f.weapon);
-    this.moves = MOVESETS[this.wclass];
+    this.moves = releaseMoveset(MOVESETS[this.wclass], this.race, this.release, this.wclass);
     if (this.release > 0) this.styleWeaponForRelease();
     if (announce) { this.style.freshForm = true; }
   }
@@ -139,9 +155,10 @@ export class Player extends Actor {
       this.awaken -= (this.release === 2 ? 3 : 1.4) / 60;
       if (this.awaken <= 0) this.endRelease();
     }
-    this.comboT -= 1 / 60; if (this.comboT <= 0 && this.comboHits > 0) { G.stats.maxCombo = Math.max(G.stats.maxCombo, this.comboHits); this.comboHits = 0; }
+    this.comboT -= 1 / 60; if (this.comboT <= 0 && this.comboHits > 0) this.dropCombo();
     this.syncVisual();
   }
+  dropCombo() { G.stats.maxCombo = Math.max(G.stats.maxCombo, this.comboHits); const hits = this.comboHits; this.comboHits = 0; this.comboT = 0; if (hits > 0) emit('comboDrop', { hits }); }
   // soft lock: the most relevant nearby enemy (distance, in front of the stick / camera, currently attacking)
   pickSoft() {
     const mv = this.moveWorld(tmpV2); const has = mv.lengthSq() > 0.1;
@@ -155,7 +172,9 @@ export class Player extends Actor {
     }
     G.soft = best;
   }
-  aimTarget() { return G.lock && !G.lock.dead ? G.lock : G.soft && !G.soft.dead && G.soft.pos.distanceTo(this.pos) < 7 ? G.soft : null; }
+  // skill-tree gates (progression.js fills profile.moves; missing = everything allowed)
+  can(k) { const m = this.profile.moves; return !Array.isArray(m) || m.includes(k); }
+  aimTarget() { return G.lock && !G.lock.dead ? G.lock : G.soft && !G.soft.dead && G.soft.pos.distanceTo(this.pos) < 9 ? G.soft : null; }
   canFly() { return this.race === 'quincy' || this.release === 2 || this.race === 'hollow' || this.profile.level >= 2; }
   regen() {
     const b = this.style.buff();
@@ -200,7 +219,7 @@ export class Player extends Actor {
     this.sprinting = this.sprintOK && Input.held.dash && ml > 0.3 && !this.flying && this.stamina > 1;
     if (!Input.held.dash || ml < 0.3) this.sprintOK = false;
     if (this.sprinting) { this.stamina -= 9 / 60; if (G.frame % 9 === 0 && this.onGround) afterimage(this.char, this.custom.colors.glow, 0.14); }
-    const speed = (this.flying ? 16 : this.sprinting ? 17 : 9) * (this.release === 2 ? 1.2 : 1) * (this.status.slow ? 0.6 : 1) * (this.status.freeze || this.status.bind ? 0 : 1);
+    const speed = (this.flying ? 16 : this.sprinting ? 17 : 9) * (this.release === 2 ? 1.2 : this.release === 1 ? 1.1 : 1) * (this.status.slow ? 0.6 : 1) * (this.status.freeze || this.status.bind ? 0 : 1);
     if (ml > 0.1) {
       const ty = Math.atan2(mv.x, mv.z);
       if (G.lock && !G.lock.dead) this.yaw = yawTo(this.pos, G.lock.pos);
@@ -221,7 +240,7 @@ export class Player extends Actor {
       this.animate(ml > 0.1 ? 'run' : 'idle');
       return;
     }
-    this.physics(1);
+    this.physics(this.moves.hover && !this.onGround && this.vel.y < 0 && Input.held.jump ? 0.12 : 1);
     this.animate(!this.onGround ? (this.vel.y > 0 ? 'air' : 'fall') : ml > 0.1 ? (this.sprinting ? 'sprint' : 'run') : 'idle');
     FX.speedTarget = this.sprinting ? 0.22 : FX.speedTarget > 0.3 ? FX.speedTarget : 0;
   }
@@ -255,7 +274,7 @@ export class Player extends Actor {
     if (e && this.onGround) { const v = this.style.bonus('taunt', G.time); if (v) { this.awaken = Math.min(100, this.awaken + 5); emit('style'); } this.startMove({ id: 'taunt', name: 'Taunt', track: [[0, 'taunt'], [40, 'taunt']], s: 1, a: 0, r: 40, cancelA: 30, cancelS: 10, dmg: 0, taunt: true }); setFace(this.char, 'shout'); return true; }
     return false;
   }
-  jump(k = 1) { this.vel.y = JUMP_V * k; this.onGround = false; this.reishiStand = false; this.state = 'neutral'; sfxPlay('jump'); }
+  jump(k = 1) { this.jumpF = G.frame; this.vel.y = JUMP_V * k; this.onGround = false; this.reishiStand = false; this.state = 'neutral'; sfxPlay('jump'); }
   toggleLock() {
     const alive = G.enemies.filter((e) => !e.dead && e.pos.distanceTo(this.pos) < 45).sort((a, b) => a.pos.distanceTo(this.pos) - b.pos.distanceTo(this.pos));
     if (!alive.length) { G.lock = null; return; }
@@ -271,11 +290,11 @@ export class Player extends Actor {
     if (!this.onGround && this.airDash <= 0 && !this.flying) return;
     if (this.stamina >= cost) this.stamina -= cost; else if (this.res >= 8) this.res -= 8; else return;
     if (!this.onGround) this.airDash--;
-    this.steps.push(F);
+    this.steps.push(F); this.lastDashF = F;
     const mv = this.moveWorld(tmpV2);
     if (mv.lengthSq() < 0.05) mv.set(-Math.sin(this.yaw), 0, -Math.cos(this.yaw)); // backstep
     this.dashDir.copy(mv.normalize());
-    const dist = this.race === 'quincy' ? 9 : this.race === 'hollow' ? 6.5 : 7.5;
+    const dist = (this.race === 'quincy' ? 9 : this.race === 'hollow' ? 6.5 : 7.5) * (1 + 0.15 * this.release);
     this.dashSpeed = dist / (6 / 60);
     // generous i-frames (~150 ms) so the perfect-dodge window is readable at 60 Hz
     this.state = 'dash'; this.mf = 0; this.invuln = 9; this.reishiStand = false; this.sprintOK = false;
@@ -288,7 +307,39 @@ export class Player extends Actor {
     else { ring(this.pos.clone().setY(this.pos.y + 0.05), col, 1.3, 0.3, true, 0.08); } // hirenkyaku: reishi platform
     sfxPlay(this.race === 'hollow' ? 'sonido' : 'step');
     FX.speedTarget = 0.55; FX.focus = null; FX.radial = 0.7;
-    this.move = null; emit('flashstep', { race: this.race });
+    this.move = null; this.dashHit = new Set(); emit('flashstep', { race: this.race });
+    // perfect dodge: dodging INTO an attack that is about to land (or already active) triggers Reiraku
+    const threat = this.can('perfect_dodge') && this.threatNow(); if (threat) this.perfectDodge(threat);
+  }
+  // an enemy attack that would hit within ~0.22 s (melee in reach and facing us, a cero aimed at us,
+  // or an enemy projectile closing in)
+  threatNow() {
+    const p = this;
+    for (const e of G.enemies) {
+      const a = e.atk; if (e.dead || !a) continue;
+      const soon = (a.phase === 'wind' && a.wind - a.t < 0.24) || a.phase === 'active';
+      if (!soon) continue;
+      const d = e.pos.distanceTo(p.pos) - p.radius;
+      if (a.ranged === 'cero') { if (d < 32 && Math.abs(angleDiff(yawTo(e.pos, p.pos), e.yaw)) < 0.5) return e; continue; }
+      if (a.ranged) continue;
+      const reach = (a.reach || 2.5) + (a.lunge ? Math.min(a.lunge * 0.25, 4) : 0) + 1.2;
+      if (d < reach && (a.arc >= 360 || Math.abs(angleDiff(yawTo(e.pos, p.pos), e.yaw)) < (a.arc || 120) * Math.PI / 360 + 0.5)) return e;
+    }
+    for (const pr of projectiles) {
+      if (!pr.enemy) continue; const to = tmpV.subVectors(this.center(tmpV2), pr.mesh.position);
+      if (to.length() < 4.5 && to.normalize().dot(pr.dir) > 0.6) return pr.owner || G.enemies[0];
+    }
+    return null;
+  }
+  perfectDodge(src) {
+    if (this._pdT && G.time - this._pdT < 0.9) return;
+    this._pdT = G.time;
+    this.style.bonus('perfectDodge'); emit('style');
+    witchTime(WITCH.perfect);
+    this.counterUntil = G.frame + Math.round(WITCH.perfect * 60); this.counterSrc = src; this.invuln = Math.max(this.invuln, 16);
+    emit('perfectDodge', { src }); emit('styleEvent', { kind: 'perfectDodge', move: 'dodge', variety: 1, label: 'REIRAKU' });
+    sfxPlay('justBlock'); fovPunch(3);
+    afterimage(this.char, '#cfe8ff', 0.6); ring(this.pos.clone().setY(this.pos.y + 0.1), '#e6f4ff', 3.2, 0.45, false, 0.06);
   }
   tickDash() {
     this.mf++;
@@ -297,6 +348,10 @@ export class Player extends Actor {
     this.physics(this.race === 'quincy' ? 0 : this.onGround ? 1 : 0);
     if (this.mf <= 6) this.yaw = Math.atan2(this.dashDir.x, this.dashDir.z);
     applyPose(this.char, POSES.dash);
+    if (this.moves.dashCut && this.mf <= 7) for (const e of G.enemies) {
+      if (e.dead || this.dashHit.has(e) || e.pos.distanceTo(this.pos) > e.radius + 1.6) continue;
+      this.dashHit.add(e); this.applyHit(e, { id: 'DC', name: 'Senbon Cut', dmg: 55, hitstop: 2, style: 9, push: 0.6, kind: 'special' }, 0);
+    }
     // shunpo / sonído: the body is simply gone mid-step; hirenkyaku glides visibly over reishi
     const hide = this.race !== 'quincy' && this.mf >= 2 && this.mf <= 5;
     this.char.root.visible = !hide;
@@ -317,11 +372,8 @@ export class Player extends Actor {
   receiveHit(src, dmg, o = {}) {
     if (this.dead || G.mode === 'cutscene') return true;
     const F = G.frame;
-    if (this.invuln > 0) { // perfect dodge
-      if (!this._pdT || G.time - this._pdT > 0.5) {
-        this._pdT = G.time; this.style.bonus('perfectDodge'); emit('style'); slowmo(0.3, 0.7);
-        this.counterUntil = G.frame + 30; this.counterSrc = src; emit('perfectDodge', { src }); FX.monoTarget = 0.25; setTimeout(() => { if (G.mode === 'play') FX.monoTarget = 0; }, 450);
-      }
+    if (this.invuln > 0) { // perfect dodge (hit landed inside the dodge's i-frames)
+      if ((this.state === 'dash' || G.frame - (this.lastDashF || -99) < 14) && this.can('perfect_dodge')) this.perfectDodge(src);
       return true;
     }
     const facing = Math.abs(angleDiff(yawTo(this.pos, src.pos), this.yaw)) < Math.PI * 0.6;
@@ -332,8 +384,8 @@ export class Player extends Actor {
         this.counterUntil = F + 12 + 6; G.hitstop = Math.max(G.hitstop, 6);
         hitSpark(this.center(new THREE.Vector3()).add(new THREE.Vector3(Math.sin(this.yaw) * 0.6, 0.3, Math.cos(this.yaw) * 0.6)), '#ffffff', 1.6, true);
         ring(this.center(new THREE.Vector3()), '#ffffff', 2.2, 0.3, false, 0.08);
-        sfxPlay('justBlock'); emit('justBlock'); src.hitstun = Math.max(src.hitstun || 0, 24); this.counterSrc = src;
-        slowmo(0.4, 0.35); fovPunch(3); FX.chroma = Math.max(FX.chroma || 0, 2);
+        sfxPlay('justBlock'); emit('justBlock'); emit('styleEvent', { kind: 'justBlock', move: 'guard', variety: 1, label: 'JUST GUARD' }); src.hitstun = Math.max(src.hitstun || 0, 24); this.counterSrc = src;
+        witchTime(WITCH.justBlock); fovPunch(3); FX.chroma = Math.max(FX.chroma || 0, 2);
         if (this.reflect === undefined) this.reflect = 0; this.reflect = Math.min(3, this.reflect + 1);
         return true;
       }
@@ -344,7 +396,7 @@ export class Player extends Actor {
     let d = dmg * (this.buffs.blut_vene ? 0.55 : 1) * (this.buffs.hierro ? 0.65 : 1) * (this.race === 'hollow' ? 0.9 : 1) * (this.release ? 0.8 : 1);
     if ((this.profile.vows || []).includes('glass_soul')) d *= 1.25;
     this.takeRaw(d);
-    this.style.tookHit(); emit('style');
+    this.style.tookHit(); emit('style'); if (this.comboHits > 0) this.dropCombo();
     this.awaken = Math.min(100, this.awaken + (d / this.maxHp) * 50);
     if (this.state === 'cast' && this.castAbility) this.cooldowns[this.castAbility.id] = 1;
     this.state = 'neutral'; this.move = null;
@@ -361,53 +413,72 @@ export class Player extends Actor {
   startLight(dir) {
     const F = G.frame, mv = this.moves;
     if (!this.onGround && !this.flying && !this.reishiStand) {
-      const i = Math.min(this.combo, mv.air.length - 1);
+      const i = this.can('air_combo') ? Math.min(this.combo, mv.air.length - 1) : 0;
       this.startMove(mv.air[i]); this.combo = i + 1 >= mv.air.length ? 0 : i + 1; this.lastLightF = F; return;
     }
     if (dir === 'fwd' && G.lock && this.wclass !== 'bow') { this.startMove(mv.stinger); this.combo = 0; this.lastLightF = F; return; }
     const gap = F - this.lastLightF;
-    if (gap > 45) this.combo = 0;
-    if (this.combo === 2 && gap >= 20 && gap <= 45 && mv.pauseA) { this.startMove(mv.pauseA); this.combo = 3; this.lastLightF = F; return; }
-    if (this.combo === 3 && gap >= 20 && gap <= 45 && mv.pauseB) { this.startMove(mv.pauseB); this.combo = 0; this.lastLightF = F; return; }
+    if (gap > 50) this.combo = 0;
+    if (this.combo === 2 && gap >= 24 && gap <= 50 && mv.pauseA) { this.startMove(mv.pauseA); this.combo = 3; this.lastLightF = F; return; }
+    if (this.combo === 3 && gap >= 24 && gap <= 50 && mv.pauseB) { this.startMove(mv.pauseB); this.combo = 0; this.lastLightF = F; return; }
     const m = mv.light[this.combo % mv.light.length];
     this.combo = (this.combo + 1) % mv.light.length; this.lastLightF = F;
     this.startMove(m);
   }
+  // heavy: tap = heavy cleave; HOLD = launcher (the cleave converts at frame 8 if the button is still
+  // held, and the player follows the enemy up while it stays held); jump -> heavy right after take-off
+  // = rising launcher; heavy in the air = helm splitter; back + heavy while locked = launcher.
   startHeavy(dir) {
     const mv = this.moves;
-    if (!this.onGround && !this.flying) { if (mv.helm) this.startMove(mv.helm); return; }
-    if (dir === 'back' && G.lock) { this.startMove(mv.launcher); return; }
+    if (!this.onGround && !this.flying) {
+      if (mv.launcher && this.can('launcher') && !mv.heavy.arrows && this.vel.y > 2 && G.frame - (this.jumpF ?? -99) < 16) { this.startMove({ ...mv.launcher, rising: true }); return; }
+      if (mv.helm) this.startMove(mv.helm); return;
+    }
+    if (dir === 'back' && G.lock && !mv.heavy.arrows && this.can('launcher')) { this.startMove(mv.launcher); return; }
     this.startMove(mv.heavy); this.combo = 0;
   }
   startMove(m) {
-    this.state = 'attack'; this.move = m; this.mf = 0; this.hitSet = new Map(); this.hitLanded = false; this.reishiStand = this.reishiStand && !m.helm;
+    this.state = 'attack'; this.move = m; this.mf = 0; this.followed = false; this.hitSet = new Map(); this.hitLanded = false; this.reishiStand = this.reishiStand && !m.helm;
     this.magnet = 0;
     const at = m.taunt ? null : this.aimTarget();
     if (at) {
       this.yaw = yawTo(this.pos, at.pos);
       // close small gaps during startup so strings connect (arena-fighter "homing" on the first frames)
-      const gap = Math.hypot(at.pos.x - this.pos.x, at.pos.z - this.pos.z) - at.radius - 1.4;
-      if (gap > 0.2 && gap < 5 && !m.arrows && !m.helm && m.s > 0) this.magnet = Math.min(gap, 4.5) / (m.s / 60);
+      const gap = Math.hypot(at.pos.x - this.pos.x, at.pos.z - this.pos.z) - at.radius - 1.3;
+      if (gap > 0.2 && gap < 7 && !m.arrows && !m.helm && m.s > 0) this.magnet = Math.min(gap, 6) / (Math.max(m.s, 4) / 60);
+      // air strings home vertically onto a juggled target
+      if (m.air && !this.onGround && !at.onGround) this.vel.y = THREE.MathUtils.clamp((at.pos.y + 0.1 - this.pos.y) * 5, -5, 5);
     } else { const mv = this.moveWorld(tmpV2); if (mv.lengthSq() > 0.1) this.yaw = Math.atan2(mv.x, mv.z); }
     if (m.dmg > 0) sfxPlay(m.heavy ? 'swingHeavy' : 'swing');
     if (m.helm) { this.vel.set(0, -4, 0); }
-    if (m.air && this.vel.y < 0) this.vel.y = 0;
+    if (m.air && this.vel.y < 0) this.vel.y = Math.max(this.vel.y, 0);
+    if (m.rising) { this.vel.y = Math.max(this.vel.y, JUMP_V * 0.85); }
     setFace(this.char, m.heavy ? 'shout' : 'angry'); this.faceT = 0.5;
   }
   tickAttack() {
     const m = this.move; const F = G.frame; this.mf++;
     const f = this.mf;
     // pose
-    const pose = sampleTrack(m.track, f, true);
-    applyPose(this.char, pose);
+    if (m.clip && this.char.anim) {
+      // authored clip, scrubbed so its strike key lands on the move's first active frame
+      const cs = (m.clipStrike || m.s) / 60;
+      const t = f <= m.s ? (f / Math.max(1, m.s)) * cs : cs + (f - m.s) / 60;
+      this.char.anim.play(m.clip, { time: t, fade: 0.07, restart: f === 1 && this.char.anim.curName === m.clip });
+      updateCharacter(this.char);
+    } else applyPose(this.char, sampleTrack(m.track, f, true));
     // motion
     if (this.magnet && f < m.s) { this.vel.x = Math.sin(this.yaw) * this.magnet; this.vel.z = Math.cos(this.yaw) * this.magnet; }
     else if (m.travel && f >= m.s && f < m.s + m.a) { const sp = m.travel / (m.a / 60); this.vel.x = Math.sin(this.yaw) * sp; this.vel.z = Math.cos(this.yaw) * sp; }
     else { const k = this.onGround ? 0.75 : 0.9; this.vel.x *= k; this.vel.z *= k; }
     if (m.helm) { this.vel.y = Math.min(this.vel.y, -30); }
+    // air strings keep homing vertically onto a juggled target until the swing lands
+    if (m.air && !this.onGround && f <= m.s) { const at = this.aimTarget(); if (at && !at.onGround) this.vel.y = THREE.MathUtils.clamp((at.pos.y + 0.1 - this.pos.y) * 8, -7, 7); }
     const gscale = m.air ? (f >= m.s && f < m.s + m.a ? 0.15 : 0.4) : 1;
     this.physics(this.reishiStand || this.flying ? 0 : gscale);
-    if (m.launcher && f === m.s + 1 && Input.held.heavy) { this.vel.y = JUMP_V * 1.05; this.onGround = false; } // follow the launched enemy
+    if (m.launcher && f === m.s + 1 && (Input.held.heavy || m.rising) && !this.followed) { this.followed = true; this.vel.y = Math.max(JUMP_V, Math.sqrt(2 * GRAV * (m.lift || 4)) * 0.97); this.onGround = false; this.airJumps = 1; this.airDash = 1; } // follow the launched enemy
+    // hold heavy: the cleave turns into the launcher
+    if (m === this.moves.heavy && !m.arrows && f === 8 && Input.held.heavy && this.onGround && this.moves.launcher && this.can('launcher')) { this.startMove(this.moves.launcher); this.mf = 3; return; }
+    if (f === m.s) this.releaseExtras(m);
     // active
     const active = f >= m.s && f < m.s + m.a;
     this.trail.update(active && m.dmg > 0 && !m.arrows);
@@ -417,11 +488,13 @@ export class Player extends Actor {
     if (active && m.dmg > 0 && !m.arrows) this.resolveHits(m, f);
     if (m.helm && this.onGround) { this.helmImpact(m); return; }
     // cancels
-    const stepOK = f >= m.cancelS || (active && f >= m.s + m.a - 2);
+    // dodge offset: flash step out of anything once the swing has started (Bayonetta-style responsiveness)
+    const stepOK = f >= Math.min(m.cancelS, m.s + 2);
+    const cancelA = this.hitLanded ? m.cancelA - 2 : m.cancelA;
     if (stepOK && this.buf.peek(['dash'], F, BUFFER.move)) { this.buf.take(['dash'], F, BUFFER.move); this.trail.update(false); this.startDash(); return; }
-    if (this.hitLanded && f >= m.cancelA && this.buf.peek(['jump'], F, BUFFER.move)) { this.buf.take(['jump'], F); this.jump(); this.airJumps = 1; this.airDash = 1; this.state = 'neutral'; return; }
-    if (f >= m.cancelA) {
-      if (this.buf.peek(['formL', 'formR'], F)) { const e = this.buf.take(['formL', 'formR'], F); this.formIdx = (this.formIdx + (e.action === 'formR' ? 1 : this.forms.length - 1)) % this.forms.length; this.applyForm(); this.moves = MOVESETS[this.wclass]; }
+    if (this.hitLanded && f >= cancelA && this.buf.peek(['jump'], F, BUFFER.move)) { this.buf.take(['jump'], F); this.jump(); this.airJumps = 1; this.airDash = 1; this.state = 'neutral'; return; }
+    if (f >= cancelA) {
+      if (this.buf.peek(['formL', 'formR'], F)) { const e = this.buf.take(['formL', 'formR'], F); this.formIdx = (this.formIdx + (e.action === 'formR' ? 1 : this.forms.length - 1)) % this.forms.length; this.applyForm(); }
       if (this.buf.peek(['light', 'heavy', 'special', 'w0', 'w1', 'w2', 'w3', 'taunt'], F)) { if (this.tryActions(false)) return; }
       if (Input.held.guard && f >= m.cancelS + 4) { this.state = 'guard'; return; }
     }
@@ -460,19 +533,39 @@ export class Player extends Actor {
     const { dmg, crit } = computeDamage(m.dmg, { stat, form: 1, style: this.dmgMult(), def: e.def, crit: 0.08 });
     const airT = !e.onGround, airS = !this.onGround;
     const fresh = this.style.hit(m.id, m.style || 6, { airTarget: airT, airSelf: airS, extra });
-    damageEnemy(e, dmg, { crit, heavy: m.heavy, launch: m.lift, push: m.push, spike: m.spike, wallbounce: m.wallbounce, dir: this.yaw, poise: m.poise || (m.heavy ? 25 : 8), from: this, stun: m.heavy ? 34 : 22 });
+    const kind = m.kind || (m.id === 'CT' ? 'counter' : m.finisher ? 'finisher' : m.launcher ? 'launcher' : m.air || airS ? 'air' : m.heavy ? 'heavy' : 'light');
+    damageEnemy(e, dmg, { crit, heavy: m.heavy, launch: m.lift, push: m.push, spike: m.spike, wallbounce: m.wallbounce, dir: this.yaw, poise: m.poise || (m.heavy ? 25 : 8), from: this, stun: m.heavy ? 34 : 22, kind });
     this.hitLanded = true;
+    // impact, tuned to the "between subtle and strong" setting: light ~50 ms, heavy ~100 ms, finisher ~117 ms
+    // of hitstop; small shake; manga impact frames only on finishers (and big specials in abilities.js)
     const hs = (m.hitstop || 3) + (this.style.buff().hitstop || 0);
     G.hitstop = Math.max(G.hitstop, hs);
-    if (m.heavy || crit) { impactFrame(m.heavy ? 3 : 2); shake(0.35); fovPunch(m.heavy ? 4 : 2); }
-    else shake(0.08);
+    if (m.finisher) { impactFrame(3); shake(0.42); fovPunch(4); }
+    else if (m.heavy || m.launcher) { shake(0.26); fovPunch(2); }
+    else shake(0.12);
     e.hitShake = hs;
+    if (m.lifesteal) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * m.lifesteal * 0.5); emit('hp'); }
+    if (m.launcher && !e.onGround) emit('styleEvent', { kind: 'launch', move: m.id, variety: fresh, label: 'LAUNCH' });
     if (m.launcher && Input.held.heavy) { /* follow handled in tickAttack */ }
     if (this.race === 'hollow') this.res = Math.min(this.maxRes, this.res + 2);
     this.awaken = Math.min(100, this.awaken + dmg / 150);
     if (this.release > 0) this.awaken = Math.min(100, this.awaken + 0.6);
     this.comboHits++; this.comboT = 2.2; emit('combo', this.comboHits);
+    emit('hit', { target: e, pos: e.center(new THREE.Vector3()), dmg, kind, heavy: !!m.heavy, finisher: !!m.finisher, launcher: !!m.launcher, air: airT, combo: this.comboHits });
+    emit('styleEvent', { kind: 'hit', move: m.id, variety: fresh, label: m.name });
     emit('style');
+  }
+  // release-moveset properties fired on the first active frame (see releaseMoveset in combat.js)
+  releaseExtras(m) {
+    const col = this.custom.colors.glow, fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+    const origin = this.center(new THREE.Vector3()).addScaledVector(fwd, 0.8);
+    const aim = () => { const t = this.aimTarget(); return t ? t.center(new THREE.Vector3()).sub(origin).normalize() : fwd.clone(); };
+    const k = this.dmgMult();
+    if (m.slashProj) spawnProjectile({ owner: this, pos: origin.clone(), dir: aim(), speed: 42, range: 13, radius: 1.1, dmg: m.dmg * 0.55 * k, color: col, color2: '#ffffff', shape: 'crescent', size: 0.45, moveId: 'RS', style: 4, pierce: true, flat: true });
+    if (m.bala) { spawnProjectile({ owner: this, pos: origin.clone(), dir: aim(), speed: 60, range: 28, radius: 0.7, dmg: 90 * k, color: col, color2: '#ffffff', shape: 'orb', size: 0.6, moveId: 'BA', style: 8 }); sfxPlay('fire'); }
+    if (m.ceroMini) castAbility(this, { id: 'cero_mini', name: 'Cero', silent: true, gameplay: { type: 'beam', damage: 150, range: 24, radius: 1.1, duration: 0.35, hits: 2 }, vfx: { color: col, color2: '#ffffff', shape: 'beam' } });
+    if (m.arrowsBurst) { for (let i = 0; i < m.arrowsBurst; i++) spawnProjectile({ owner: this, pos: origin.clone(), dir: aim().applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (m.arrowsBurst - 1) / 2) * 0.12), speed: 75, range: 40, radius: 0.5, dmg: 34 * k, color: col, color2: '#ffffff', shape: 'arrows', size: 1, moveId: 'AB', style: 5, homing: 3 }); sfxPlay('arrow'); }
+    if (m.rain) castAbility(this, { id: 'licht_regen_mini', name: 'Licht Regen', silent: true, gameplay: { type: 'aoe', damage: 160, hits: 6, radius: 5, range: 20 }, vfx: { color: col, shape: 'arrows' } });
   }
   fireArrows(m) {
     const n = (m.arrows || 1) * (this.release === 2 ? 3 : this.release === 1 ? 2 : 1);
@@ -482,13 +575,13 @@ export class Player extends Actor {
       let dir;
       if (G.lock && !G.lock.dead) dir = G.lock.center(new THREE.Vector3()).sub(origin).normalize(); else dir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
       dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), spread);
-      spawnProjectile({ owner: this, pos: origin.clone(), dir, speed: m.big ? 60 : 75, range: 50, radius: m.big ? 1.2 : 0.5, dmg: m.dmg, color: this.custom.colors.glow, color2: '#ffffff', shape: 'arrows', size: m.big ? 2 : 1, moveId: m.id, style: m.style, homing: G.lock && !m.big ? 4 : 0, pierce: !!m.big, launch: m.big ? 2 : 0 });
+      spawnProjectile({ owner: this, pos: origin.clone(), dir, speed: m.big ? 60 : 75, range: 50, radius: m.big ? 1.2 : 0.5, dmg: m.dmg, color: this.custom.colors.glow, color2: '#ffffff', shape: 'arrows', size: m.big ? 2 : 1, moveId: m.id, style: m.style, homing: (G.lock || m.homing) && !m.big ? 4 : 0, pierce: !!m.big, launch: m.big ? 2 : 0 });
     }
     sfxPlay('arrow');
   }
   groundWave(m) {
     const origin = this.pos.clone().add(new THREE.Vector3(Math.sin(this.yaw) * 1.2, 0.8, Math.cos(this.yaw) * 1.2));
-    spawnProjectile({ owner: this, pos: origin, dir: new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), speed: 26, range: 14, radius: 1.8, dmg: m.dmg, color: this.custom.colors.glow, color2: '#ffffff', shape: 'crescent', size: 0.8, moveId: m.id, style: m.style, pierce: true, flat: true });
+    const ws = m.waveSize || 1; spawnProjectile({ owner: this, pos: origin, dir: new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)), speed: 28, range: 14 + 6 * (ws - 1), radius: 1.8 * ws, dmg: m.dmg * (this.release ? 0.8 * this.dmgMult() : 1), color: this.custom.colors.glow, color2: '#ffffff', shape: 'crescent', size: 0.8 * ws, moveId: m.id + 'W', style: m.style, pierce: true, flat: true });
     sfxPlay('getsuga');
   }
   helmImpact(m) {
@@ -505,17 +598,17 @@ export class Player extends Actor {
     if (this.race === 'soul_reaper') {
       if (rel === 2) return this.castInline(bankaiSpecial(p, this));
       if (rel === 1) return this.castInline(shikaiSpecial(p, this));
-      return this.castInline({ id: 'sr_reiatsu_slash', name: 'Reiatsu Slash', cost: 12, cd: 0.8, type: 'projectile', dmg: 70, color: this.custom.colors.glow, shape: 'crescent', speed: 30, range: 22, radius: 1.2, size: 0.5, pose: 's4b' });
+      return this.castInline({ id: 'sr_crescent_wave', name: 'Crescent Wave', kanji: '月牙', cost: 14, cd: 0.9, type: 'projectile', dmg: 110, color: this.custom.colors.glow, shape: 'crescent', speed: 34, range: 26, radius: 1.6, size: 0.75, hits: 2, pose: 's4b' });
     }
     if (this.race === 'quincy') {
-      if (rel === 2) return this.castInline({ id: 'q_licht_regen', name: 'Licht Regen', kanji: '光の雨', cost: 25, cd: 4, type: 'aoe', dmg: 60, hits: 10, radius: 7, range: 25, color: this.custom.colors.glow, shape: 'arrows', pose: 'bowLoose' });
-      if (rel === 1) return this.castInline({ id: 'q_sprenger', name: 'Heilig Pfeil: Volley', cost: 18, cd: 1.5, type: 'projectile', dmg: 70, count: 7, color: this.custom.colors.glow, shape: 'arrows', speed: 80, range: 50, pose: 'bowLoose' });
-      return this.castInline({ id: 'q_heilig_charged', name: 'Heilig Pfeil (Charged)', cost: 10, cd: 0.6, type: 'projectile', dmg: 90, count: 3, color: this.custom.colors.glow, shape: 'arrows', speed: 80, range: 50, pose: 'bowLoose' });
+      if (rel === 2) return this.castInline({ id: 'q_licht_regen', name: 'Licht Regen', kanji: '光の雨', cost: 25, cd: 3, type: 'aoe', dmg: 320, hits: 10, radius: 9, range: 25, color: this.custom.colors.glow, shape: 'arrows', pose: 'bowLoose' });
+      if (rel === 1) return this.castInline({ id: 'q_arrow_rain', name: 'Heilig Pfeil: Regen', kanji: '神聖滅矢', cost: 18, cd: 1.6, type: 'aoe', dmg: 220, hits: 8, radius: 6.5, range: 22, color: this.custom.colors.glow, shape: 'arrows', pose: 'bowLoose' });
+      return this.castInline({ id: 'q_arrow_storm', name: 'Heilig Pfeil: Sturm', kanji: '神聖滅矢', cost: 12, cd: 0.8, type: 'projectile', dmg: 170, count: 7, color: this.custom.colors.glow, shape: 'arrows', speed: 85, range: 50, pose: 'bowLoose' });
     }
     // hollow
     if (rel === 2) return this.castInline({ id: 'h_lanza', name: 'Lanza del Relámpago', kanji: '雷霆の槍', cost: 30, cd: 3, type: 'projectile', dmg: 420, color: this.custom.colors.glow, shape: 'bolt', speed: 70, range: 60, radius: 1.6, size: 2.2, explode: 6, pose: 'launchB' });
-    if (rel === 1) return this.castInline({ id: 'h_gran_rey', name: 'Gran Rey Cero', kanji: '王虚の閃光', cost: 30, cd: 3, type: 'beam', dmg: 380, color: this.custom.colors.glow, color2: '#ffffff', range: 45, radius: 2.4, pose: 'cast' });
-    if (this.res >= 25) return this.castInline({ id: 'h_cero', name: 'Cero', kanji: '虚閃', cost: 18, cd: 1.6, type: 'beam', dmg: 170, color: this.custom.colors.glow, color2: '#ffffff', range: 38, radius: 1.3, pose: 'cast' });
+    if (rel === 1) return this.castInline({ id: 'h_gran_rey', name: 'Gran Rey Cero', kanji: '王虚の閃光', cost: 30, cd: 3, type: 'beam', dmg: 380, color: this.custom.colors.glow, color2: '#ffffff', range: 45, radius: 2.4, pose: 'release', castTime: 0.3 });
+    if (this.res >= 25) return this.castInline({ id: 'h_cero', name: 'Cero', kanji: '虚閃', cost: 18, cd: 1.4, type: 'beam', dmg: 190, color: this.custom.colors.glow, color2: '#ffffff', range: 38, radius: 1.4, pose: 'release', castTime: 0.28 });
     return this.castInline({ id: 'h_bala', name: 'Bala', kanji: '虚弾', cost: 0, cd: 0.3, type: 'projectile', dmg: 40, color: this.custom.colors.glow, shape: 'orb', speed: 60, range: 30, radius: 0.6, size: 0.6, pose: 'punchB' });
   }
   castSlot(i) {
@@ -552,6 +645,7 @@ export class Player extends Actor {
     applyPose(this.char, this.mf < this.castFrames ? lerpPose(POSES.charge, POSES[pose], Math.min(1, this.mf / this.castFrames)) : POSES[pose]);
     this.vel.x *= 0.8; this.vel.z *= 0.8; this.physics(this.onGround ? 1 : 0.2);
     if (!this.castFired && this.mf >= this.castFrames) { this.castFired = true; castAbility(this, a); }
+    if (this.castFired && this.mf >= this.castFrames + 3 && this.buf.peek(['dash'], G.frame, BUFFER.move)) { this.buf.take(['dash'], G.frame, BUFFER.move); this.startDash(); return; }
     if (this.castFired && this.mf >= this.castFrames + 8 && this.tryActions(false)) return;
     if (this.mf >= this.castFrames + 22) this.state = 'neutral';
   }
@@ -585,8 +679,8 @@ export class Player extends Actor {
       sfxPlay(this.race === 'hollow' ? 'sonido' : 'step');
     }
     this.startMove(this.moves.counter); this.invuln = 20;
-    this.style.bonus('counter'); emit('style'); emit('toast', { text: 'COUNTER', small: true });
-    slowmo(0.45, 0.4);
+    this.style.bonus('counter'); emit('style'); emit('styleEvent', { kind: 'counter', move: 'CT', variety: 1, label: 'COUNTER' });
+    if (G.witchT <= 0) slowmo(0.45, 0.4);
   }
   finisher(e) {
     G.finishable = null; G.finishing = e;
@@ -630,7 +724,8 @@ export class Player extends Actor {
     }
     if (this.awaken < 100 || G.mode !== 'play') { return; }
     const lvl = this.profile.level;
-    const tier = lvl >= RELEASE_LEVEL[1] ? 2 : lvl >= RELEASE_LEVEL[0] ? 1 : 0;
+    const cap = this.profile.releaseMax ?? 2; // progression.js gates release stages through the skill tree
+    const tier = Math.min(cap, lvl >= RELEASE_LEVEL[1] ? 2 : lvl >= RELEASE_LEVEL[0] ? 1 : 0);
     this.releaseCine(tier);
   }
   // Release presentation: a skippable cinematic cut-in, <= 2.2 s total. The transformation itself
@@ -638,7 +733,7 @@ export class Player extends Actor {
   releaseCine(tier) {
     const p = this, pw = this.custom.power || {}, info = RACE_INFO[this.race], col = this.custom.colors.glow;
     const card = releaseCard(this, tier);
-    G.mode = 'cutscene'; this.state = 'release'; this.move = null; this.vel.set(0, 0, 0);
+    G.mode = 'cutscene'; this.state = 'release'; this.move = null; this.vel.set(0, 0, 0); endWitch();
     emit('releaseStart', { tier, player: this, ...card });
     const c = () => this.pos;
     const fwd = () => new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -668,7 +763,9 @@ export class Player extends Actor {
     ];
     cine(shots, { onDone: () => {
       G.mode = 'play'; this.state = 'neutral'; letterboxFX(false); FX.monoTarget = 0; setMusic({ release: false });
-      emit('releaseEnd', { tier });
+      const moveset = (RELEASE_DESC[this.race] || [])[tier] || [];
+      emit('releaseEnd', { tier, moveset });
+      if (moveset.length) emit('toast', { text: moveset.join(' · '), small: true });
     } });
   }
   beginRelease(tier) {
@@ -826,6 +923,7 @@ export function damageEnemy(e, dmg, o = {}) {
   hitSpark(c, o.color || '#ffffff', o.heavy ? 1.4 : 1, !!o.heavy);
   sfxPlay(o.heavy ? 'hitHeavy' : 'hit');
   emit('damage', { pos: c.clone(), dmg, crit: o.crit });
+  if (!o.kind && o.stun !== 0) emit('hit', { target: e, pos: c.clone(), dmg, kind: 'special', heavy: !!o.heavy, finisher: !!o.finisher, launcher: false, air: !e.onGround, combo: G.player ? G.player.comboHits : 0 });
   if (e.maxPoise > 0) { e.poise -= o.poise || 8; if (e.poise <= 0 && !e.staggered) { e.staggered = true; e.hitstun = 90; e.poise = e.maxPoise; impactFrame(4); } }
   const armored = e.maxPoise > 0 && !e.staggered && e.hitstun <= 0 && !o.heavy;
   if (!armored && !e.immovable) {
@@ -850,7 +948,7 @@ export function damageEnemy(e, dmg, o = {}) {
 export function killEnemy(e, o = {}) {
   e.dead = true; e.hp = 0; G.stats.kills++;
   const p = G.player;
-  if (p) { p.style.bonus(e.onGround ? 'kill' : 'airKill'); emit('style'); p.awaken = Math.min(100, p.awaken + 6); if (p.race === 'hollow') { p.res = Math.min(p.maxRes, p.res + 15); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); emit('hp'); } }
+  if (p) { p.style.bonus(e.onGround ? 'kill' : 'airKill'); emit('style'); emit('styleEvent', { kind: e.onGround ? 'kill' : 'airKill', move: 'kill', variety: 1, label: e.onGround ? 'PURIFIED' : 'AIR KILL' }); p.awaken = Math.min(100, p.awaken + 6); if (p.race === 'hollow') { p.res = Math.min(p.maxRes, p.res + 15); p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.03); emit('hp'); } }
   hitSpark(e.center(new THREE.Vector3()), '#ffffff', 1.6, true);
   if (G.lock === e) G.lock = null;
   if (G.soft === e) G.soft = null;
@@ -917,7 +1015,10 @@ export function stepGame(dt) {
   if (G.paused) return;
   G.time += dt;
   if (G.slowT > 0) { G.slowT -= dt; if (G.slowT <= 0) G.timeScale = 1; }
+  if (G.witchT > 0 && G.mode === 'play') { G.witchT -= dt; if (G.witchT <= 0) endWitch(); }
+  else if (G.witchT > 0 && G.mode !== 'play' && G.mode !== 'clash') endWitch();
   const p = G.player;
+  tickCheckpoints(dt);
   if (G.mode === 'clash') { tickClash(dt); return; }
   if (G.mode === 'cutscene') return;
   let sdt = dt * G.timeScale * (p && p.wheelOpen ? 0.2 : 1);
@@ -928,8 +1029,9 @@ export function stepGame(dt) {
     if (G.hitstop > 0) { G.hitstop--; if (p && !p.dead) p.readInputs(); hitJitter(); continue; }
     G.frame++;
     if (p && !p.dead) p.tick();
-    updateEnemies(1 / 60);
-    updateProjectiles(1 / 60);
+    const ws = G.witchT > 0 ? WITCH.scale : 1; // Reiraku: the world slows, the player does not
+    updateEnemies(ws / 60);
+    updateProjectiles(1 / 60, ws);
     if (G.combatT > 0) G.combatT -= 1 / 60;
     if (G.frame % 4 === 0) findFinishable();
     p && p.style.update(1 / 60);
@@ -1003,3 +1105,6 @@ export function bankaiSpecial(p, pl) {
   const s = shikaiSpecial(p, pl);
   return { ...s, id: s.id + '_bk', name: (p.bankaiName ? p.bankaiName + ': ' : 'Bankai: ') + s.name, dmg: Math.round(s.dmg * 2), radius: (s.radius || 2) * 1.6, size: (s.size || 1) * 1.6, cd: 1.2, cost: 22 };
 }
+
+// checkpoint retry (snapshot before fights, Retry / Return to safe point on defeat)
+initCheckpoints();

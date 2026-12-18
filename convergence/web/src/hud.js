@@ -8,9 +8,16 @@ import { R } from './render.js';
 import { G, on, emit } from './game.js';
 import { RANKS, RANK_WORDS } from './combat.js';
 import { byId, abilitiesFor, treesFor, isActive, RACE_INFO, xpForLevel, writeSave } from './data.js';
-import { sfxPlay, setVolume } from './audio.js';
-import { Input } from './input.js';
+import { sfxPlay } from './audio.js';
+import { Input, KEY_LABELS } from './input.js';
 import { Settings, setSetting } from './settings.js';
+import { initInk, inkWipe, inkSplash, inkSlash } from './ui/ink.js';
+import { setUiSfx, defeatScreen, missionComplete, loadingScreen, chapterCard, creditsScreen, say, menuKeys } from './ui/screens.js';
+import { showChoices, choicesOpen } from './ui/dialogue.js';
+import { openSkillTree } from './ui/skilltree.js';
+import { applySettings, settingsPanel, settingsScreen } from './ui/settings_ui.js';
+// reusable ink UI components (story / progression / main call these through hud.js)
+export { showChoices, choicesOpen, openSkillTree, defeatScreen, missionComplete, loadingScreen, chapterCard, creditsScreen, say, inkWipe, inkSplash, applySettings, settingsScreen };
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -18,14 +25,14 @@ let ui, hud, fx, H = {};
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 // ---------- input glyphs (keyboard / Xbox / PlayStation) ----------
-const KB = { light: 'J', heavy: 'K', special: 'L', jump: 'Space', dash: 'Shift', guard: 'Q', lock: 'Tab', release: 'V', w: ['1', '2', '3', '4'], assist: 'T', pause: 'Esc', wheel: 'R' };
+const KB = { light: 'LMB', heavy: 'RMB', launcher: 'Hold RMB', special: 'Q', jump: 'Space', dash: 'Shift', guard: 'C', lock: 'Tab', release: 'V', w: ['E', 'R', 'F', 'G'], assist: 'T', pause: 'Esc', wheel: 'LB', taunt: 'X', skills: 'O', ...(KEY_LABELS || {}) };
 const XB = { light: 'X', heavy: 'Y', special: 'B', jump: 'A', dash: 'RT', guard: 'LT', lock: 'R3', release: 'L3', w: ['LB+X', 'LB+Y', 'LB+B', 'LB+A'], assist: 'RB', pause: '☰', wheel: 'LB' };
 const PS = { light: '□', heavy: '△', special: '○', jump: '✕', dash: 'R2', guard: 'L2', lock: 'R3', release: 'L3', w: ['L1+□', 'L1+△', 'L1+○', 'L1+✕'], assist: 'R1', pause: 'OPT', wheel: 'L1' };
 export function keyFor(a, i) { const m = Input.mode === 'pad' ? (Input.padKind === 'ps' ? PS : XB) : KB; return a === 'w' ? m.w[i] : m[a] || a; }
 const kc = (a, i) => `<kbd class="k-${Input.mode === 'pad' ? 'pad' : 'kb'}">${esc(keyFor(a, i))}</kbd>`;
 
 export function initHud() {
-  ui = $('#ui'); fx = $('#fx');
+  ui = $('#ui'); fx = $('#fx'); initInk(); setUiSfx((n) => { try { sfxPlay(n); } catch {} });
   hud = el('div'); hud.id = 'hud'; hud.className = 'passthru';
   hud.innerHTML = `
   <div class="vit">
@@ -41,7 +48,7 @@ export function initHud() {
   <div class="nav"><canvas class="mm" width="300" height="300"></canvas><div class="cmp"></div><div class="nl"></div></div>
   <div class="strip"><div class="in"></div><i></i><div class="sd"></div></div>
   <div class="obj"><small>OBJECTIVE</small><span></span></div>
-  <div class="cmb"><div class="n"></div><div class="hl">HITS</div><div class="rk"><b></b><span></span><i><u></u></i></div></div>
+  <div class="cmb"><div class="rk"><div class="ltr"><b></b><em></em></div><div class="wd"><i></i><span></span></div><div class="gauge"><u></u></div></div><div class="hits"><div class="n"></div><div class="hl">HITS</div></div><div class="ev"></div></div>
   <div class="sk">
     <div class="sp" data-k="special"><div class="ic"></div><kbd></kbd></div>
     ${[0, 1, 2, 3].map((i) => `<div class="sl s${i}"><div class="ic"></div><svg class="cd" viewBox="0 0 40 40"><circle r="18" cx="20" cy="20"/></svg><kbd></kbd></div>`).join('')}
@@ -55,7 +62,7 @@ export function initHud() {
   H = {
     pf: $('.pf', hud), pcan: $('.pf canvas', hud), nm: $('.nm b', hud), lv: $('.nm .lv', hud), st: $('.nm .st', hud),
     hp: $('.hp', hud), hpF: $('.hp .fl', hud), hpG: $('.hp .gh', hud), hpN: $('.hp .num', hud), rs: $('.rs', hud), rsF: $('.rs .fl', hud), aw: $('.aw', hud), awF: $('.aw .fl', hud), awR: $('.aw .ready', hud),
-    boss: $('.boss', hud), cmb: $('.cmb', hud), cmbN: $('.cmb .n', hud), rkL: $('.cmb .rk b', hud), rkW: $('.cmb .rk span', hud), rkM: $('.cmb .rk u', hud),
+    boss: $('.boss', hud), cmb: $('.cmb', hud), cmbN: $('.cmb .n', hud), rkL: $('.cmb .ltr b', hud), rkK: $('.cmb .ltr em', hud), rkW: $('.cmb .wd span', hud), rkWK: $('.cmb .wd i', hud), rkM: $('.cmb .gauge u', hud), rkBox: $('.cmb .rk', hud), cmbEv: $('.cmb .ev', hud),
     sk: $('.sk', hud), slots: [...hud.querySelectorAll('.sk .sl')], sp: $('.sk .sp', hud), rl: $('.sk .rl', hud), as: [...hud.querySelectorAll('.sk .as .a')],
     hints: $('.hints', hud), lock: $('.marks .lock', hud), fin: $('.marks .fin', hud), marks: $('.marks', hud),
     obj: $('.obj', hud), objT: $('.obj span', hud), mm: $('.nav .mm', hud), cmp: $('.nav .cmp', hud), nav: $('.nav', hud), navL: $('.nav .nl', hud), strip: $('.strip', hud), stripD: $('.strip .sd', hud), chant: $('.chant', hud),
@@ -67,9 +74,14 @@ export function initHud() {
   on('toast', ({ text, small }) => toast(text, small));
   on('castName', ({ name, kanji, color, incantation }) => castName(name, kanji, color, incantation));
   on('hurt', () => { const r = el('div', 'redflash'); fx.appendChild(r); setTimeout(() => r.remove(), 420); bump(H.pf, 'hurt'); });
-  on('rank', (ev) => { if (ev.type === 'up') bump(H.cmb, 'rankup'); });
-  on('combo', (n) => { if (n > 1) { H.cmbN.textContent = n; bump(H.cmb, 'pop'); } });
-  on('damage', ({ pos, dmg, crit }) => { if (Settings.dmgNumbers !== false) dmgNumber(pos, dmg, crit); });
+  on('rank', (ev) => { if (ev && ev.type === 'up') rankUp(); });
+  on('combo', (n) => { if (n > 1) { H.cmbN.textContent = n; bump(H.cmbN, 'pop'); } });
+  // combat2 events: finisher / big-special impact ink, style flavour words, combo drop
+  on('hit', (h) => { if (!h) return; if (h.finisher || h.kind === 'finisher') impactInk(h.pos, true); else if (h.launcher || h.kind === 'launcher') impactInk(h.pos, false); });
+  on('styleEvent', (ev) => { if (ev && ev.kind && ev.kind !== 'hit') styleWord(ev); });
+  on('comboDrop', (ev) => { if (!ev || (ev.hits || 0) < 3) return; H.cmb.classList.remove('drop'); void H.cmb.offsetWidth; H.cmb.classList.add('drop'); H.dropT = 0.9; });
+  on('witchStart', () => { document.body.classList.add('witch'); techCard('REIRAKU', '霊絡 · PERFECT DODGE', '#bfe9ff', 'phase witchc'); });
+  on('witchEnd', () => document.body.classList.remove('witch'));
   on('clash', () => { H.clash.classList.add('on'); H.clash.querySelector('small').innerHTML = `${kc('light')} MASH &nbsp;·&nbsp; ${kc('special')} ON THE RING`; });
   on('clashEnd', () => H.clash.classList.remove('on'));
   on('clashTick', (c) => { H.clash.querySelector('.me').style.width = Math.round(Math.max(0, Math.min(1, c.bar)) * 100) + '%'; H.clash.querySelector('.ring').classList.toggle('hit', !!c.ringOn); H.clash.querySelector('.ring i').style.transform = `scale(${1.6 - ((c.t % 0.8) / 0.8) * 0.9})`; });
@@ -83,8 +95,8 @@ export function initHud() {
   on('releaseEnd', () => H.relEnd && H.relEnd());
   on('bossIntroEnd', () => H.bossEnd && H.bossEnd());
   on('chant', (d) => chantUi(d));
-  on('perfectDodge', () => { toast('PERFECT', true, '#bfe9ff'); flashHint('counter'); });
-  on('justBlock', () => { toast('JUST GUARD', true, '#ffffff'); flashHint('counter'); });
+  on('perfectDodge', () => { styleWord({ kind: 'perfectDodge' }); flashHint('counter'); });
+  on('justBlock', () => { styleWord({ kind: 'justBlock' }); flashHint('counter'); });
   // losing pointer lock (Esc in Chrome) while playing opens the pause menu
   Input.onLockLost = () => { if (document.body.classList.contains('ingame') && !G.paused && !document.getElementById('pause')) Input.pressed.pause = true; };
   // apply persisted settings that live outside the HUD
@@ -102,15 +114,30 @@ export function toast(text, small, color) {
 }
 const proj = new THREE.Vector3();
 function toScreen(pos) { proj.copy(pos).project(R.camera); if (proj.z > 1 || Math.abs(proj.x) > 1.2 || Math.abs(proj.y) > 1.2) return null; return { x: (proj.x * 0.5 + 0.5) * innerWidth, y: (-proj.y * 0.5 + 0.5) * innerHeight }; }
-let dmgN = 0;
-function dmgNumber(pos, dmg, crit) {
-  const s = toScreen(pos); if (!s) return;
-  if (hud.querySelectorAll('.dmg').length > 14) return;
-  const big = dmg >= 200;
-  const d = el('div', 'dmg' + (crit ? ' crit' : '') + (big ? ' big' : ''), Math.round(dmg));
-  dmgN++; const ox = ((dmgN * 37) % 60) - 30;
-  d.style.left = s.x + ox + 'px'; d.style.top = s.y - 30 - ((dmgN * 13) % 24) + 'px';
-  hud.appendChild(d); setTimeout(() => d.remove(), 800);
+// ---------- style rank (DMC-style D → SSS), drawn as brush kanji + letter ----------
+// flavour words per rank; kanji stamp beside the letter
+export const INK_RANKS = [
+  { l: 'D', w: 'Dull', k: '鈍' }, { l: 'C', w: 'Cutting', k: '斬' }, { l: 'B', w: 'Brutal', k: '烈' }, { l: 'A', w: 'Awakened', k: '覚' },
+  { l: 'S', w: 'Shunpo!', k: '瞬' }, { l: 'SS', w: 'Senkei!!', k: '閃' }, { l: 'SSS', w: 'SOUL KING!!!', k: '霊王' },
+];
+const EV_WORDS = { perfectDodge: ['PERFECT', '見切'], justBlock: ['JUST GUARD', '受'], counter: ['COUNTER', '返'], finisher: ['FINISH', '止'], airKill: ['SKY KILL', '空'], kill: ['', ''], launch: ['LAUNCH', '昇'], enemyStep: ['STEP', '踏'], taunt: ['TAUNT', '挑'], clash: ['CLASH WON', '鍔'], jbCounter: ['COUNTER', '返'] };
+function rankUp() {
+  bump(H.rkBox, 'up');
+  const r = H.rkBox.getBoundingClientRect(); if (r.width) inkSplash(r.left + r.width * 0.35, r.top + r.height * 0.4, { size: 190, ms: 520, cls: 'rk' });
+}
+function styleWord(ev) {
+  const w = EV_WORDS[ev.kind] || [ev.label || '', '']; const text = ev.label || w[0]; if (!text) return;
+  const e = el('div', 'evw', `<i>${esc(w[1])}</i><b>${esc(text)}</b>`); H.cmbEv.appendChild(e);
+  while (H.cmbEv.children.length > 3) H.cmbEv.firstChild.remove();
+  setTimeout(() => e.remove(), 1300);
+}
+let lastImpact = 0;
+function impactInk(pos, fin) {
+  const now = performance.now(); if (now - lastImpact < (fin ? 120 : 400)) return; lastImpact = now;
+  const s = pos && pos.isVector3 ? toScreen(pos) : pos && pos.x !== undefined ? toScreen(_v.set(pos.x, pos.y || 1, pos.z)) : null;
+  const x = s ? s.x : innerWidth / 2, y = s ? s.y : innerHeight / 2;
+  if (fin) { inkSlash(x, y, { size: Math.min(760, innerWidth * 0.6), angle: -14 - Math.random() * 16, ms: 360 }); inkSplash(x, y, { size: 260, ms: 420, cls: 'hitk' }); }
+  else inkSplash(x, y, { size: 150, ms: 300, cls: 'hitk' });
 }
 function castName(name, kanji, color, incantation) {
   hud.querySelectorAll('.castname').forEach((o) => o.remove());
@@ -272,20 +299,37 @@ export function headCam(p, dist = 0.9, side = 0.25) {
 // ---------- control hints (bottom-left, contextual) ----------
 let hintKey = '', hintFlash = null, hintFlashT = 0;
 function flashHint(kind) { hintFlash = kind; hintFlashT = 0.6; }
+// Hints are learned: each basic action's hint fades for good after the player has used it LEARN_N times.
+const LEARN_N = 3, hintPrev = {};
+const HELD_KEY = { w: 'w0' };
+function learn() {
+  const L = Settings.learned || (Settings.learned = {}); let changed = false;
+  for (const a of ['light', 'heavy', 'special', 'dash', 'guard', 'jump', 'lock', 'release', 'w0', 'w1', 'w2', 'w3']) {
+    const h = !!(Input.held[a] || Input.pressed[a]);
+    if (h && !hintPrev[a]) { const k = a[0] === 'w' ? 'w' : a; if ((L[k] || 0) < LEARN_N) { L[k] = (L[k] || 0) + 1; changed = true; } }
+    hintPrev[a] = h;
+  }
+  if (changed) { clearTimeout(learn.t); learn.t = setTimeout(() => setSetting('learned', { ...Settings.learned }), 800); }
+}
+const learned = (a) => ((Settings.learned || {})[a] || 0) >= LEARN_N;
 function updateHints(p, dt) {
   if (Settings.hints === false || Input.touchOn) { H.hints.innerHTML = ''; hintKey = ''; return; }
+  learn();
   hintFlashT -= dt; if (hintFlashT <= 0) hintFlash = null;
   const items = [];
+  // contextual prompts are always shown when they apply
   if (hintFlash === 'counter' || p.counterUntil > 0) items.push(['light', 'Counter', 'hot']);
   if (G.finishable && !G.finishable.dead) items.push(['heavy', 'Finish', 'hot']);
   if (p.awaken >= 100 && !p.release) items.push(['release', RACE_INFO[p.race].releases[p.profile.level >= 8 ? 1 : 0] || 'Release', 'gold']);
   else if (p.release && p.awaken >= 35) items.push(['release', 'Ultimate', 'gold']);
   if (p.state === 'chant') items.push(['w', 'Hold to chant', 'hot']);
-  items.push(['light', 'Attack'], ['heavy', 'Heavy'], ['special', 'Special'], ['dash', p.race === 'quincy' ? 'Hirenkyaku' : p.race === 'hollow' ? 'Sonído' : 'Shunpo'], ['guard', 'Guard'], ['jump', 'Jump'], ['lock', G.lock ? 'Switch lock' : 'Lock on']);
-  const seen = new Set(); const list = items.filter(([a, l]) => { const k2 = a + l; if (seen.has(a) && a !== 'w') return false; seen.add(a); return !seen.has(k2); }).slice(0, 8);
+  // basics until learned
+  const basics = [['light', 'Attack'], ['heavy', 'Heavy · hold to launch'], ['dash', p.race === 'quincy' ? 'Hirenkyaku' : p.race === 'hollow' ? 'Sonído' : 'Shunpo'], ['jump', 'Jump'], ['guard', 'Guard'], ['special', 'Signature'], ['w', 'Techniques'], ['lock', G.lock ? 'Switch lock' : 'Lock on']];
+  for (const [a, l] of basics) if (!learned(a)) items.push([a, l]);
+  const seen = new Set(); const list = items.filter(([a]) => { if (seen.has(a)) return false; seen.add(a); return true; }).slice(0, 6);
   const key = Input.mode + Input.padKind + list.map((x) => x.join()).join('|');
   if (key === hintKey) return; hintKey = key;
-  H.hints.innerHTML = list.map(([a, l, c]) => `<span class="${c || ''}">${a === 'w' ? kc('w', 0).replace(/>.*</, '>1–4<') : kc(a)}${esc(l)}</span>`).join('');
+  H.hints.innerHTML = list.map(([a, l, c]) => `<span class="${c || ''}">${a === 'w' ? `<kbd class="k-${Input.mode === 'pad' ? 'pad' : 'kb'}">${esc(Input.mode === 'pad' ? keyFor('wheel') : (KB.w || []).slice(0, 4).join(' '))}</kbd>` : kc(a)}${esc(l)}</span>`).join('');
 }
 
 // ---------- per-frame update ----------
@@ -310,12 +354,22 @@ export function updateHud(dt) {
   // combo + style rank
   const st = p.style;
   const showC = p.comboHits > 1;
-  H.cmb.classList.toggle('on', showC || st.rank >= 0);
+  H.dropT = Math.max(0, (H.dropT || 0) - dt);
+  H.cmb.classList.toggle('on', Settings.styleHud !== false && (showC || st.rank >= 0 || H.dropT > 0));
   H.cmb.classList.toggle('hasc', showC);
-  if (!showC) H.cmbN.textContent = '';
-  H.rkL.textContent = st.letter || ''; H.rkW.textContent = st.rank >= 0 ? RANK_WORDS[st.rank] : '';
-  H.rkM.style.transform = `scaleX(${Math.min(1, st.fill)})`;
+  if (showC) { const t = String(p.comboHits); if (H.cmbN.textContent !== t) H.cmbN.textContent = t; } else if (!(H.dropT > 0)) H.cmbN.textContent = '';
+  if (H.rank !== st.rank) {
+    const R0 = INK_RANKS[st.rank] || null; H.rank = st.rank;
+    H.rkL.textContent = R0 ? R0.l : ''; H.rkK.textContent = R0 ? R0.k : ''; H.rkW.textContent = R0 ? R0.w : '';
+    H.rkWK.textContent = ''; H.cmb.dataset.rank = R0 ? R0.l : '';
+    bump(H.rkBox, 'swap');
+  }
+  H.rkM.style.transform = `scaleX(${Math.max(0, Math.min(1, st.fill))})`;
   H.cmb.classList.toggle('sss', st.rank >= 5);
+  // exploring vs fighting: the HUD thins out to almost nothing outside combat
+  const fighting = G.enemies.some((e) => !e.dead && e.pos && e.pos.distanceTo(p.pos) < 32) || !!G.bossActive;
+  if (fighting) H.fightT = 4; else H.fightT = Math.max(0, (H.fightT || 0) - dt);
+  document.body.classList.toggle('incombat', H.fightT > 0);
   // boss
   const boss = G.enemies.find((e) => e.T && (e.T.boss || e.type === 'menos' || e.bossBar) && !e.dead);
   G.bossActive = !!boss;
@@ -411,14 +465,6 @@ export function cutIn({ title, sub, color = '#ffffff', player, ms = 1400, assist
   return c;
 }
 
-// ---------- settings application ----------
-export function applySettings() {
-  try { setVolume(Settings.volume ?? 0.8); } catch {}
-  if (RN.setQuality) { try { RN.setQuality(Settings.quality); } catch {} }
-  else if (R.renderer) R.renderer.setPixelRatio(Math.min(devicePixelRatio, Settings.quality === 'low' ? 0.75 : Settings.quality === 'med' ? 1 : 2));
-  document.body.classList.toggle('nohints', Settings.hints === false);
-}
-
 // ---------- pause menu (with settings) ----------
 // main.js calls togglePauseMenu({ onRestart, onTitle }) when 'pause' is pressed.
 let pauseEl = null;
@@ -432,15 +478,16 @@ export function closePause() {
 }
 export function openPause(opts = {}) {
   if (pauseEl) return; G.paused = true; if (document.pointerLockElement) { Input.locked = false; document.exitPointerLock(); }
-  const items = [['resume', 'Resume'], ['skills', 'Techniques'], ['settings', 'Settings'], ['controls', 'Controls'], ...(opts.onRestart ? [['restart', 'Restart area']] : []), ['title', 'Save & quit']];
-  const p = el('div', 'pausemenu', `<div class="pbg"></div><div class="pl"><div class="ph"><b>休</b><span>PAUSED</span></div><nav>${items.map(([k, l], i) => `<button data-a="${k}" style="--i:${i}"><span>${l}</span></button>`).join('')}</nav></div><div class="pr"></div>`);
+  const items = [['resume', 'Resume', '続'], ['skills', 'Skill tree', '技'], ['settings', 'Settings', '設'], ['controls', 'Controls', '操'], ...(opts.onRestart ? [['restart', 'Retry checkpoint', '再']] : []), ['title', 'Save & quit', '終']];
+  const loc = G.player ? [(G.player.custom.name || 'Nameless'), 'Lv ' + (G.profile?.level ?? 1)].join(' · ') : '';
+  const p = el('div', 'pausemenu', `<div class="pbg"></div><div class="pl"><div class="ph"><b>休</b><span>PAUSED</span><small>${esc(loc)}</small></div><nav>${items.map(([k, l, kj], i) => `<button data-a="${k}" style="--i:${i}"><i>${kj}</i><span>${l}</span></button>`).join('')}</nav></div><div class="pr"></div>`);
   p.id = 'pause'; ui.appendChild(p); pauseEl = p;
   const panel = p.querySelector('.pr');
   const act = (a) => {
     sfxPlay('ui');
     p.querySelectorAll('nav button').forEach((b) => b.classList.toggle('sel', b.dataset.a === a));
     if (a === 'resume') return closePause();
-    if (a === 'skills') { skillsOverlay(() => {}); return; }
+    if (a === 'skills') { if (opts.onSkills) opts.onSkills(); else skillsOverlay(() => {}); return; }
     if (a === 'settings') return settingsPanel(panel);
     if (a === 'controls') return controlsPanel(panel);
     if (a === 'restart') { closePause(); opts.onRestart && opts.onRestart(); return; }
@@ -462,35 +509,13 @@ export function openPause(opts = {}) {
   };
   requestAnimationFrame(loop);
 }
-function settingsPanel(panel) {
-  const seg = (k, opts) => `<div class="seg" data-k="${k}">${opts.map(([v, l]) => `<button data-v="${v}" class="${String(Settings[k]) === String(v) ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  const rng = (k, min, max, step, fmt = (v) => v) => `<div class="rng"><input type="range" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${Settings[k]}"><output>${fmt(Settings[k])}</output></div>`;
-  panel.innerHTML = `<h3>Settings</h3>
-  <div class="grp"><h4>Graphics</h4><label><span>Quality</span>${seg('quality', [['low', 'Low'], ['med', 'Medium'], ['high', 'High']])}</label>
-  <label><span>Field of view</span>${rng('fov', 50, 80, 1, (v) => v + '°')}</label>
-  <label><span>Camera shake</span>${rng('shake', 0, 1.5, 0.1, (v) => Math.round(v * 100) + '%')}</label></div>
-  <div class="grp"><h4>Controls</h4><label><span>Mouse sensitivity</span>${rng('sens', 0.2, 3, 0.05, (v) => (+v).toFixed(2))}</label>
-  <label><span>Stick sensitivity</span>${rng('padSens', 0.3, 2.5, 0.05, (v) => (+v).toFixed(2))}</label>
-  <label><span>Invert Y</span>${seg('invertY', [[false, 'Off'], [true, 'On']])}</label>
-  <label><span>Soft lock-on</span>${seg('autoLock', [[true, 'On'], [false, 'Off']])}</label></div>
-  <div class="grp"><h4>Audio &amp; HUD</h4><label><span>Master volume</span>${rng('volume', 0, 1, 0.05, (v) => Math.round(v * 100) + '%')}</label>
-  <label><span>Control hints</span>${seg('hints', [[true, 'On'], [false, 'Off']])}</label>
-  <label><span>Damage numbers</span>${seg('dmgNumbers', [[true, 'On'], [false, 'Off']])}</label></div>`;
-  panel.querySelectorAll('.seg button').forEach((b) => (b.onclick = () => {
-    const k = b.parentElement.dataset.k; let v = b.dataset.v; if (v === 'true') v = true; else if (v === 'false') v = false;
-    setSetting(k, v); b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); sfxPlay('ui'); applySettings();
-  }));
-  panel.querySelectorAll('input[type=range]').forEach((r) => (r.oninput = () => {
-    const k = r.dataset.k; setSetting(k, +r.value); const fmt = { fov: (v) => v + '°', shake: (v) => Math.round(v * 100) + '%', volume: (v) => Math.round(v * 100) + '%' }[k] || ((v) => (+v).toFixed(2));
-    r.nextElementSibling.textContent = fmt(+r.value); if (k === 'volume') applySettings();
-  }));
-  panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
-}
 function controlsPanel(panel) {
-  const rows = [['Move', 'WASD', 'L stick'], ['Camera', 'Mouse', 'R stick'], ['Light attack', 'J / LMB', 'X · □'], ['Heavy / Launcher (back+heavy)', 'K / RMB', 'Y · △'], ['Special', 'L', 'B · ○'], ['Jump · air jump · reishi stand', 'Space', 'A · ✕'],
-    ['Flash step (hold: sprint)', 'Shift', 'RT · R2'], ['Guard (tap on impact: Just Guard)', 'Q', 'LT · L2'], ['Lock-on / switch', 'Tab / MMB', 'R3'], ['Techniques (hold kidō to chant)', '1–4', 'LB + face'],
-    ['Release / Ultimate', 'V', 'L3'], ['Assist', 'T / G', 'RB · d-pad'], ['Finisher (on a broken enemy)', 'K', 'Y · △'], ['Counter (after Just Guard / Perfect Dodge)', 'J', 'X · □'], ['Pause', 'Esc', 'Start']];
-  panel.innerHTML = `<h3>Controls</h3><table class="ctl"><tr><th></th><th>Keyboard &amp; mouse</th><th>Gamepad</th></tr>${rows.map(([a, k, g]) => `<tr><td>${a}</td><td><kbd class="k-kb">${k}</kbd></td><td><kbd class="k-pad">${g}</kbd></td></tr>`).join('')}</table>`;
+  const K = KB;
+  const rows = [['Move', 'WASD', 'L stick'], ['Camera', 'Mouse', 'R stick'], ['Light attack (auto-flowing string)', K.light + ' / J', 'X · □'], ['Heavy — hold to launch', K.heavy + ' / K', 'Y · △'], ['Air combo', 'Space, then ' + K.light, 'A, then X'],
+    ['Signature (crescent wave · cero · arrow storm)', K.special, 'B · ○'], ['Jump · air jump', K.jump, 'A · ✕'], ['Flash step / dodge (hold: sprint)', K.dash, 'RT · R2'], ['Guard (tap on impact: Just Guard)', K.guard, 'LT · L2'],
+    ['Hard lock / switch', K.lock + ' / MMB', 'R3'], ['Techniques (hold kidō to chant)', (K.w || []).join(' '), 'LB + face'], ['Release / Ultimate', K.release, 'L3'], ['Assist', K.assist, 'RB'],
+    ['Taunt', K.taunt || 'X', '—'], ['Skill tree', K.skills || 'O', 'Back'], ['Pause', 'Esc', 'Start']];
+  panel.innerHTML = `<h3><i>操作</i>Controls</h3><table class="ctl"><tr><th></th><th>Keyboard &amp; mouse</th><th>Gamepad</th></tr>${rows.map(([a, k, g]) => `<tr><td>${a}</td><td><kbd class="k-kb">${k}</kbd></td><td><kbd class="k-pad">${g}</kbd></td></tr>`).join('')}</table>`;
   panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
 }
 
@@ -547,12 +572,12 @@ export function helpOverlay(onClose) {
   o.querySelector('#ovClose').onclick = () => { closeOverlay(); onClose && onClose(); };
 }
 
-export function resultScreen({ title, rows, button = 'Continue', onDone }) {
-  const r = el('div', 'result', `<div class="big">${esc(title)}</div><div class="card">${rows.map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div><button class="brushbtn"><span>${esc(button)}</span></button>`);
-  document.getElementById('ui').appendChild(r);
-  r.querySelector('button').onclick = () => { r.remove(); sfxPlay('uiOk'); onDone && onDone(); };
-  return r;
+export function resultScreen({ title, rows, button = 'Continue', onDone, rank, sub, rewards }) {
+  return missionComplete({ title, rows, button, onDone, rank: rank ?? (G.player && G.player.style && G.player.style.letter) ?? '', sub, rewards }).el;
 }
 export function hudVisible(v) { if (hud) hud.style.display = v ? '' : 'none'; }
 if (typeof window !== 'undefined') window.__H = { togglePauseMenu, openPause, closePause, setObjective, addMarker, toast };
 if (typeof window !== 'undefined') window.__H.setMapSource = setMapSource;
+export { runTitle } from './title.js';
+// debug handle for automated UI tests
+if (typeof window !== 'undefined') window.__UI = { emit, showChoices, openSkillTree, defeatScreen, missionComplete, loadingScreen, chapterCard, creditsScreen, say, inkWipe, inkSplash, openPause, closePause, settingsScreen, H: () => H };

@@ -15,7 +15,11 @@ import { writeSave } from './data.js';
 import { setObjective, toast, realmCard, wipe, letterbox } from './hud.js';
 import { hint } from './story.js';
 import { initCity, panic, City } from './npc.js';
-import { STORY, SIDE, GATES, REALM_INFO, KIND_COL, makeMarker, tickMarker, mapSnapshot } from './missions.js';
+import { SIDE, GATES, REALM_INFO, KIND_COL, makeMarker, tickMarker, mapSnapshot } from './missions.js';
+import { nodeMission, beginNode, completeNode } from './story/director.js';
+import { saga } from './story/state.js';
+import { castCustom } from './cast.js';
+import { addMerit } from './progression.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 export const OW = { pois: [], trackedId: null, objective: '', district: '', encounter: null, transition: null, dir: { t: 50 }, packs: [], hooks: {}, realm: null, busy: false, gateFx: [] };
@@ -24,8 +28,8 @@ const DISTRICT_NAME = { river: 'ONOSE RIVERBANK', arcade: 'HANAMICHI ARCADE', pa
 
 export function initOpenWorld(hooks = {}) { OW.hooks = hooks; }
 function prof() { const p = G.profile; p.world ||= { realm: 'karakura', story: 0, cd: {} }; p.world.cd ||= {}; return p.world; }
-export function storyIndex() { return prof().story; }
-export function currentStory() { return STORY[prof().story] || null; }
+export function currentStory() { return saga() ? nodeMission() : null; }
+const storyDone = (id) => !!(saga() && saga().done[id]);
 
 // ---------------- realm entry ----------------
 export function enterRealm(id, opts = {}) {
@@ -61,23 +65,19 @@ function addPOI(o) {
 function removePOI(poi) { poi.active = false; if (poi.marker) { World.group.remove(poi.marker); poi.marker = null; } OW.pois = OW.pois.filter((o) => o !== poi); }
 function buildPOIs() {
   const realm = OW.realm, w = prof();
-  // story
-  const s = STORY[w.story];
-  if (s && s.realm === realm) {
-    const poi = addPOI({ id: s.id, kind: s.gate ? 'gate' : 'story', label: s.title, pos: lm(s.at), mission: s, color: KIND_COL.story });
-    OW.trackedId = poi.id;
-    if (s.gate) { poi.gateTo = s.gate; poi.radius = 5; gateVisual(s.gate === 'hell' ? 'hell' : 'garganta', poi.pos); }
-  } else OW.trackedId = null;
+  // story (node graph in story/director.js)
+  const s = currentStory();
+  if (s && s.realm === realm && !s.auto) { const poi = addStoryPOI(s); OW.trackedId = poi.id; }
+  else OW.trackedId = null;
   // side activities
   const now = Date.now() / 1000;
   for (const sd of SIDE[realm] || []) {
-    if (sd.after && STORY.findIndex((m) => m.id === sd.after) >= w.story) continue;
+    if (sd.after && !storyDone(sd.after)) continue;
     if ((w.cd[sd.id] || 0) > now) continue;
     addPOI({ id: sd.id, kind: sd.kind, label: sd.title, pos: lm(sd.at), mission: sd });
   }
   // gates
   for (const g of GATES[realm] || []) {
-    if (s && s.gate === g.to && s.realm === realm && s.at === g.at) continue;
     const pos = lm(g.at); if (g.offset) pos.add(V(...g.offset));
     const poi = addPOI({ id: 'gate_' + g.to + '_' + g.at, kind: 'gate', label: g.label, pos, gateTo: g.to, radius: 5 });
     gateVisual(g.kind, poi.pos);
@@ -172,6 +172,8 @@ function spawnWave(enc, wave) {
     const B = World.bounds; if (B) { pos.x = Math.max(B.minX + 4, Math.min(B.maxX - 4, pos.x)); pos.z = Math.max(B.minZ + 4, Math.min(B.maxZ - 4, pos.z)); }
     const opts = o ? { ...o } : undefined;
     if (opts && opts.rogue) { const cu = defaultCustom('soul_reaper'); cu.name = opts.name; opts.custom = cu; }
+    if (opts && opts.look) { const cu = defaultCustom(opts.look); cu.name = opts.name; opts.custom = cu; }
+    if (opts && opts.cast && !opts.custom) opts.custom = castCustom(opts.cast);
     const fall = enc.kind === 'breach' && type !== 'menos';
     pos.y = groundAt(pos.x, pos.z, 60) + (fall ? 14 + Math.random() * 6 : 0);
     const e = spawnEnemy(type, pos, opts); scaleEnemy(e); if (fall) { e.onGround = false; e.vel.set(0, -2, 0); }
@@ -181,10 +183,11 @@ function spawnWave(enc, wave) {
 }
 function startEncounter(poi, immediate) {
   const m = poi.mission; const enc = { poi, kind: poi.kind, waves: m.waves, waveI: 0, delay: immediate ? 0.4 : 1.2, enemies: [], center: poi.pos.clone(), t: 0, story: poi.kind === 'story' };
+  if (enc.story) { const pl = G.player; if (pl && pl.pos.distanceTo(enc.center) > 20) enc.center.copy(pl.pos); }
   OW.encounter = enc;
   panic(enc.center.x, enc.center.z, 70, 40);
   if (poi.marker) poi.marker.visible = false;
-  if (enc.story && m.brief) toast(m.title.toUpperCase(), false, '#ffc84a');
+  if (enc.story && m.brief) toast(String(m.title).toUpperCase(), false, '#ffc84a');
   else if (!immediate) toast(m.title.toUpperCase(), true, poi.color);
   setMusic({ inCombat: true, intensity: 1 });
   return enc;
@@ -194,6 +197,7 @@ function clearEncounter(destroy) {
   if (destroy) { for (const e of enc.enemies) if (!e.dead) { e.destroy(); const i = G.enemies.indexOf(e); if (i >= 0) G.enemies.splice(i, 1); } }
   if (enc.crack) { World.group.remove(enc.crack); }
   if (enc.poi && enc.poi.marker) enc.poi.marker.visible = true;
+  if (enc.poi && enc.poi.mission && enc.poi.mission.story) enc.poi.triggered = false;
   OW.encounter = null;
 }
 function tickEncounter(dt) {
@@ -216,26 +220,35 @@ function completeEncounter(enc) {
   const poi = enc.poi, w = prof();
   clearEncounter(false);
   setMusic({ inCombat: false, intensity: 0 });
-  const xp = enc.kind === 'story' ? 300 : enc.kind === 'menos' ? 260 : enc.kind === 'breach' ? 160 : 120;
+  const xp = enc.kind === 'story' ? 300 + ((poi && poi.mission && poi.mission.node && poi.mission.node.act) || 1) * 100 : enc.kind === 'menos' ? 260 : enc.kind === 'breach' ? 160 : 120;
+  if (enc.kind !== 'story') addMerit(enc.kind === 'menos' ? 20 : 10);
   grantXP(xp); toast((enc.kind === 'breach' ? 'BREACH SEALED' : enc.kind === 'story' ? 'MISSION COMPLETE' : 'CLEARED') + ` · +${xp} XP`, false, '#ffd24a');
   if (poi && OW.pois.includes(poi)) removePOI(poi);
-  if (enc.kind === 'story') {
-    const m = poi.mission; w.story++; writeSave(G.profile);
-    if (m.final) { OW.hooks.onFinale && OW.hooks.onFinale(); return; }
-    OW.hooks.onStory && OW.hooks.onStory(m, STORY[w.story]);
-    setTimeout(() => { if (OW.realm) { addNextStory(); refreshObjective(true); } }, 2500);
-  } else if (poi && poi.mission && poi.mission.repeat) { w.cd[poi.mission.id] = Date.now() / 1000 + poi.mission.repeat; writeSave(G.profile); }
+  if (enc.kind === 'story') { completeNode(); }
+  else if (poi && poi.mission && poi.mission.repeat) { w.cd[poi.mission.id] = Date.now() / 1000 + poi.mission.repeat; writeSave(G.profile); }
   refreshObjective(true);
 }
-function addNextStory() {
-  const s = STORY[prof().story]; if (!s) return;
-  if (s.realm !== OW.realm) { const gate = OW.pois.find((o) => o.gateTo === s.realm); OW.trackedId = gate ? gate.id : null; return; }
-  if (OW.pois.some((o) => o.id === s.id)) return;
-  const poi = addPOI({ id: s.id, kind: s.gate ? 'gate' : 'story', label: s.title, pos: lm(s.at), mission: s, color: KIND_COL.story });
-  if (s.gate) { poi.gateTo = s.gate; poi.radius = 5; gateVisual(s.gate === 'hell' ? 'hell' : 'garganta', poi.pos); if (s.spawnGate) { impactFrame(2); sfxPlay('roar'); } }
-  OW.trackedId = poi.id;
-  if (s.brief) toast('NEW MISSION — ' + s.title.toUpperCase(), false, '#ffc84a');
+function addStoryPOI(s) { return addPOI({ id: s.id, kind: 'story', label: s.title, pos: lm(s.at), mission: s, color: KIND_COL.story, radius: s.sceneOnly ? 8 : 14 }); }
+// the story moved on: drop old story markers and place the next one (or point at the gate to its realm)
+export function addNextStory() {
+  for (const o of OW.pois.filter((x) => x.mission && x.mission.story)) removePOI(o);
+  const s = currentStory(); if (!s || s.auto) { refreshObjective(true); return; }
+  if (s.realm !== OW.realm) { const gate = OW.pois.find((o) => o.gateTo === s.realm); OW.trackedId = gate ? gate.id : null; refreshObjective(true); return; }
+  const poi = addStoryPOI(s); OW.trackedId = poi.id;
+  if (s.brief) toast('NEW MISSION — ' + String(s.title).toUpperCase(), false, '#ffc84a');
+  refreshObjective(true);
 }
+// trigger the current story node where the player stands (new game opening)
+export function startStoryHere() {
+  const s = currentStory(); if (!s) return;
+  let poi = OW.pois.find((o) => o.id === s.id); if (!poi) poi = addStoryPOI(s);
+  triggerStory(poi);
+}
+function triggerStory(o) {
+  if (o.triggered) return; o.triggered = true; if (o.marker) o.marker.visible = false;
+  beginNode(() => { if (OW.realm) startEncounter(o, true); });
+}
+
 function tutorialHint(i) {
   const T = OW.hooks.touch && OW.hooks.touch();
   if (i === 0) hint(T ? 'Tap <b>ATTACK</b> to strike — hold it for a heavy blow' : '<b>J</b> / left click to attack — <b>K</b> / right click for a heavy blow', 7);
@@ -292,7 +305,7 @@ function refreshObjective(force) {
   const s = currentStory();
   let text = '';
   if (tr) { const d = G.player ? Math.round(tr.pos.distanceTo(G.player.pos)) : 0; text = (tr.mission && tr.mission.brief ? tr.mission.brief + '  ' : '') + `▸ ${tr.label} · ${d} m`; if (tr.gateTo && d < 8) text = `Press [B] — ${tr.label}`; }
-  else if (s && s.realm !== OW.realm) text = `Return to ${REALM_INFO[s.realm].title} to continue the story [B]`;
+  else if (s && s.realm !== OW.realm) text = `${s.title}: travel to ${REALM_INFO[s.realm].title} [B]`;
   else text = 'Free roam — hunt Hollows, answer breaches, explore';
   if (text !== OW.objective) { OW.objective = text; setObjective(text); }
 }
@@ -356,6 +369,7 @@ export function respawn() {
   try { snapCamera(); } catch (e) { /* ignore */ }
   setMusic({ inCombat: false, intensity: 0 });
   // reopen any mission marker that was mid-fight
+  for (const o of OW.pois) if (o.triggered && o.mission && o.mission.story) { o.triggered = false; if (o.marker) o.marker.visible = true; }
   refreshObjective(true);
 }
 
@@ -374,7 +388,8 @@ export function updateOpenWorld(dt) {
   tickPacks(dt, p);
   // POI triggers
   if (!OW.encounter) for (const o of OW.pois) {
-    if (!o.active || o.gateTo || !o.mission || !o.mission.waves) continue;
+    if (!o.active || o.gateTo || !o.mission || o.triggered || (!o.mission.waves && !o.mission.story)) continue;
+    if (o.mission.story) { if (o.pos.distanceTo(p.pos) < o.radius) { triggerStory(o); break; } continue; }
     if (o.pos.distanceTo(p.pos) < o.radius) { startEncounter(o); break; }
   }
   // the director: random Garganta breaches when things are quiet

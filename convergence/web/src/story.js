@@ -8,6 +8,7 @@ import { G } from './game.js';
 import { buildCharacter, applyPose, lerpPose, POSES, defaultCustom } from './character.js';
 import { World } from './world.js';
 import { sfxPlay, setMusic } from './audio.js';
+import * as HUD from './hud.js';
 import { wipe, hudVisible, snapshot, headCam } from './hud.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -50,7 +51,8 @@ export function playScene(shots, ctx, onDone) {
   root.innerHTML = `<div class="bars"><i></i><i></i></div><div class="cap"></div><div class="dlg"><div class="pt"><canvas width="220" height="220"></canvas><i></i></div><div class="body"><div class="who"></div><div class="txt"></div></div><div class="next">▼</div></div><button class="skip">SKIP ▸▸</button>`;
   ui.appendChild(root); document.body.classList.add('cutscene'); hudVisible(false);
   G.paused = true; G.camOverride = true; window.__actors = ctx.actors;
-  const S = { i: -1, t: 0, line: -1, shown: 0, full: '', done: false };
+  const S = { i: -1, t: 0, line: -1, shown: 0, full: '', done: false, choosing: false };
+  window.__scene = { advance: () => advance(), skip: () => skip(), pick: (i) => (root.querySelector(`.choices button[data-i="${i}"]`) || root.querySelectorAll('.ink-choices .ch')[i])?.click(), state: () => ({ shot: S.i, of: shots.length, line: S.line, choosing: S.choosing, who: S.who, text: S.full }) };
   const $ = (s) => root.querySelector(s);
   const finish = () => {
     if (S.done) return; S.done = true; active = null;
@@ -70,7 +72,7 @@ export function playScene(shots, ctx, onDone) {
   const nextLine = () => {
     const sh = shots[S.i]; S.line++;
     const L = (sh.lines || [])[S.line];
-    if (!L) { $('.dlg').classList.remove('on'); if (!sh.dur) nextShot(); return; }
+    if (!L) { $('.dlg').classList.remove('on'); if (sh.choice) return askChoice(sh); if (!sh.dur) nextShot(); return; }
     const [who, text] = L; S.who = who; S.lineT = S.t; const c = (ctx.colors || {})[who] || '#ffd24a';
     $('.dlg').classList.add('on'); $('.who').textContent = who; $('.dlg').style.setProperty('--c', c);
     // portrait framing: a live close-up of the speaker, re-rendered for each line
@@ -81,16 +83,41 @@ export function playScene(shots, ctx, onDone) {
     L[2] && L[2](ctx);
     sfxPlay('ui');
   };
+  // ---- branching choices (never skipped). HUD.showChoices if ui2 provides it, else a built-in list
+  const askChoice = (sh) => {
+    if (S.choosing) return; S.choosing = true; root.classList.add('choosing');
+    const pick = (i) => { if (!S.choosing) return; S.choosing = false; root.classList.remove('choosing'); sfxPlay('uiOk'); const more = sh.onPick ? sh.onPick(i) : null; if (more && more.length) { shots.splice(S.i + 1, shots.length, ...more); } nextShot(); };
+    const opts = sh.options || [];
+    if (HUD.showChoices) { Promise.resolve(HUD.showChoices(opts, { prompt: sh.choice.prompt })).then((i) => { i = i | 0; if (i < 0 || (opts[i] && opts[i].locked)) { S.choosing = false; return askChoice(sh); } pick(i); }); return; }
+    const box = document.createElement('div'); box.className = 'choices';
+    box.style.cssText = 'position:absolute;right:6vw;top:22vh;display:flex;flex-direction:column;gap:10px;max-width:min(560px,80vw);z-index:3';
+    box.innerHTML = (sh.choice.prompt ? `<div style="font:italic 900 20px sans-serif;letter-spacing:.1em;color:#fff;text-shadow:0 2px 8px #000;transform:skewX(-8deg)">${esc(sh.choice.prompt)}</div>` : '') +
+      opts.map((o, i) => `<button data-i="${i}" ${o.locked ? 'disabled' : ''} style="text-align:left;cursor:${o.locked ? 'not-allowed' : 'pointer'};padding:10px 18px 10px 14px;background:${o.locked ? 'rgba(20,18,24,.7)' : 'rgba(250,246,236,.95)'};color:${o.locked ? '#77727f' : '#111'};border:0;border-left:6px solid ${({ gotei: '#1a1a1a', quincy: '#2a6fd8', arrancar: '#c8202a' })[o.faction] || '#c8202a'};font:600 16px/1.35 sans-serif;clip-path:polygon(0 0,100% 0,97% 100%,0 100%);box-shadow:4px 4px 0 rgba(0,0,0,.5)">${o.tag ? `<b style="display:block;font:900 12px sans-serif;letter-spacing:.16em;opacity:.7">${esc(o.tag)}${o.locked ? ' · LOCKED' : ''}</b>` : ''}${esc(o.text)}${o.locked && o.hint ? `<small style="display:block;font-size:12px;opacity:.8">${esc(o.hint)}</small>` : ''}</button>`).join('');
+    root.appendChild(box);
+    box.querySelectorAll('button[data-i]').forEach((b) => (b.onclick = (e) => { e.stopPropagation(); box.remove(); pick(+b.dataset.i); }));
+    box.addEventListener('pointerdown', (e) => e.stopPropagation());
+  };
+  // skip: jump to the next choice (running skipped beats silently so the state stays right), or finish
+  const skip = () => {
+    if (S.done || S.choosing) return;
+    ctx.skipping = true;
+    let j = S.i; const cur = shots[S.i];
+    if (cur && cur.lines) for (let l = Math.max(0, S.line + 1); l < cur.lines.length; l++) cur.lines[l][2] && cur.lines[l][2](ctx);
+    while (++j < shots.length && !shots[j].choice) { const s2 = shots[j]; s2.enter && s2.enter(ctx); for (const L2 of s2.lines || []) L2[2] && L2[2](ctx); }
+    ctx.skipping = false;
+    if (j >= shots.length) return finish();
+    S.i = j - 1; S.full = ''; S.shown = 0; nextShot();
+  };
   const advance = () => {
-    if (S.done) return;
+    if (S.done || S.choosing) return;
     const sh = shots[S.i];
     if (S.shown < S.full.length) { S.shown = S.full.length; $('.txt').textContent = S.full; return; }
     if (sh.lines && S.line < sh.lines.length) nextLine();
     else if (!sh.dur || S.t >= sh.dur * 0.5) nextShot();
   };
   root.addEventListener('pointerdown', (e) => { if (e.target.closest('.skip')) return; advance(); });
-  $('.skip').onclick = (e) => { e.stopPropagation(); finish(); };
-  const keyH = (e) => { if (!active) return removeEventListener('keydown', keyH); if (['Space', 'Enter', 'KeyJ'].includes(e.code)) { e.preventDefault(); advance(); } if (e.code === 'Escape') finish(); };
+  $('.skip').onclick = (e) => { e.stopPropagation(); skip(); };
+  const keyH = (e) => { if (!active) return removeEventListener('keydown', keyH); if (S.choosing) { const n = parseInt(e.key, 10); if (n >= 1 && root.querySelector(`.choices button[data-i="${n - 1}"]:not([disabled])`)) root.querySelector(`.choices button[data-i="${n - 1}"]`).click(); return; } if (['Space', 'Enter', 'KeyJ'].includes(e.code)) { e.preventDefault(); advance(); } if (e.code === 'Escape') skip(); };
   addEventListener('keydown', keyH);
   active = (dt) => {
     if (S.done) return;
@@ -109,20 +136,24 @@ export function playScene(shots, ctx, onDone) {
     if (sh.dof) { const f = sh.dof.from !== undefined ? sh.dof.from + (sh.dof.to - sh.dof.from) * k : typeof sh.dof.focus === 'function' ? sh.dof.focus(ctx, k) : sh.dof.focus ?? R.camera.position.distanceTo(look); setDof(true, f, sh.dof.aperture ?? 0.6); }
     else setDof(false);
     if (S.speaker && (S.portraitT -= dt) <= 0) { S.portraitT = 0.5; const a = S.speaker; a.char.root.updateMatrixWorld(true); const hc = headCam({ char: a.char, yaw: a.yaw }, 0.8, 0.18); snapshot(null, hc.pos, hc.look, $('.pt canvas'), 24); }
-    sh.tick && sh.tick(ctx, S.t, dt);
+    sh.tick && sh.tick(ctx, S.t, dt); ctx.tickExtra && ctx.tickExtra(dt);
     for (const a of Object.values(ctx.actors || {})) a.tick && a.tick(dt);
     if (S.shown < S.full.length) { S.shown = Math.min(S.full.length, S.shown + dt * 55); $('.txt').textContent = S.full.slice(0, Math.floor(S.shown)); }
     $('.next').style.opacity = S.shown >= S.full.length && S.line >= 0 && S.line < (sh.lines || []).length ? 1 : 0;
-    if (sh.dur && S.t >= sh.dur && (!sh.lines || S.line >= sh.lines.length)) nextShot();
+    if (!S.choosing && sh.dur && S.t >= sh.dur && (!sh.lines || S.line >= sh.lines.length)) nextShot();
   };
   nextShot();
 }
 export function updateScene(dt) { if (active) active(dt); }
 function setDof(on, f, a) { if (RN.setDOF) RN.setDOF(on, f, a); else if (on) FX.dof = { on: true, focus: f, aperture: a }; else if (FX.dof) FX.dof.on = false; }
+// world-space head height of an actor (head bone when the rig has one)
+const _hv = new THREE.Vector3();
+export function headY(a) { const J = a.char && a.char.joints; if (J && J.head && a.char.root.visible !== undefined) { a.char.root.updateMatrixWorld(true); J.head.getWorldPosition(_hv); if (_hv.y > a.pos.y + 0.6 && _hv.y < a.pos.y + 3) return _hv.y + 0.08; } return a.pos.y + 1.6 * (a.char.custom?.height || 1); }
 // camera move helpers for scripts
 export const shotKit = {
   // slow push-in on an actor's face (character close-up)
-  closeUp: (a, side = 0.3, d0 = 1.5, d1 = 1.2) => (ctx, k) => { const f = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), s = new THREE.Vector3(f.z, 0, -f.x); const d = d0 + (d1 - d0) * k; const h = a.pos.y + 1.68 * (a.char.custom?.height || 1); return [a.pos.clone().addScaledVector(f, d).addScaledVector(s, side).setY(h + 0.08), a.pos.clone().setY(h + 0.02).addScaledVector(s, -0.12)]; },
+  // the camera sits at eye level, a little above the face, so the face lands in the upper-middle of the frame above the dialogue band
+  closeUp: (a, side = 0.3, d0 = 1.5, d1 = 1.2) => (ctx, k) => { const f = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw)), s = new THREE.Vector3(f.z, 0, -f.x); const d = d0 + (d1 - d0) * k; const h = headY(a); return [a.pos.clone().addScaledVector(f, d).addScaledVector(s, side).setY(h + 0.02), a.pos.clone().setY(h - 0.16).addScaledVector(s, -0.12)]; },
   // orbit around a point
   orbit: (center, r, h, a0, a1, lookY = 1.4) => (ctx, k) => { const c = typeof center === 'function' ? center() : center; const a = a0 + (a1 - a0) * k; return [new THREE.Vector3(c.x + Math.sin(a) * r, c.y + h, c.z + Math.cos(a) * r), c.clone().setY(c.y + lookY)]; },
 };
@@ -141,6 +172,17 @@ function actor(char, pos, yaw, temp = true) {
   return a;
 }
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+export const makeActor = actor;
+export { skyCrack };
+// a gate opening (Senkaimon / Garganta / Quincy light pillar) that delivers an actor: onArrive fires mid-way
+export function gateFx(kind, pos, yaw, onArrive) {
+  const door = gate(kind, pos.clone().add(new THREE.Vector3(Math.sin(yaw) * -0.6, 0, Math.cos(yaw) * -0.6)), yaw); sfxPlay(kind === 'garganta' ? 'garganta' : 'senkaimon');
+  let t = 0, arrived = false; const iv = setInterval(() => { t += 0.05; door.scale.setScalar(Math.min(1, t * 1.6));
+    door.traverse((o) => { if (o.userData.door) o.position.x = o.userData.door * (0.65 + Math.min(1.4, Math.max(0, t - 0.6) * 1.4)); });
+    if (t > 1.0 && !arrived) { arrived = true; onArrive && onArrive(); wipe(true); impactFrame(2); }
+    if (t > 1.9) door.scale.setScalar(Math.max(0.01, 1 - (t - 1.9) * 2));
+    if (t > 2.5) { clearInterval(iv); World.group.remove(door); } }, 50);
+}
 
 // ---------- scripts ----------
 const ALLY_LINES = {
@@ -219,8 +261,20 @@ export function bridge(lines, captions, onDone, opts = {}) {
   const colors = { ...(opts.colors || {}), [n]: p.custom.colors.glow };
   // captions: slow orbit around the player, alternating direction, with a gentle rack focus
   const shots = captions.map((c, i) => ({ caption: c, dur: 4, fov: [46, 40], dof: { from: 9, to: 6, aperture: 0.35 }, pose: (ctx, k) => shotKit.orbit(p.pos, 7 - k * 1.2, 2.2 + i * 0.6 - k * 0.4, i * 2 + 1, i * 2 + 1 + (i % 2 ? -0.5 : 0.5), 1.45)(ctx, k) }));
-  if (lines && lines.length) shots.push({ cam: () => [p.pos.clone().add(V([Math.sin(p.yaw) * 3, 1.6, Math.cos(p.yaw) * 3])), p.pos.clone().setY(1.55)], to: () => [p.pos.clone().add(V([Math.sin(p.yaw + 0.3) * 2.6, 1.6, Math.cos(p.yaw + 0.3) * 2.6])), p.pos.clone().setY(1.55)], move: 8, fov: 34, lines });
-  playScene(shots, { actors: { me }, colors, speakers: { [n]: me } }, () => { p.syncVisual(); onDone && onDone(); });
+  // optional ally standing beside the player for its lines (opts.ally = custom, opts.allyKey = speaker name)
+  const actors = { me }, speakers = { [n]: me };
+  if (opts.ally && opts.allyKey) {
+    const side = V([Math.cos(p.yaw), 0, -Math.sin(p.yaw)]);
+    const al = actor(buildCharacter(opts.ally), p.pos.clone().addScaledVector(side, 1.4).add(V([Math.sin(p.yaw) * 0.8, 0, Math.cos(p.yaw) * 0.8])), 0);
+    al.yaw = face(al.pos, p.pos); actors.ally = al; speakers[opts.allyKey] = al;
+  }
+  if (lines && lines.length) {
+    const al = actors.ally;
+    shots.push(al
+      ? { pose: (ctx, k, who) => shotKit.closeUp(who === opts.allyKey ? al : me, who === opts.allyKey ? 0.35 : -0.35, 1.7, 1.35)(ctx, k), perLine: true, move: 5, fov: 36, dof: { from: 1.0, to: 2.0, aperture: 0.5 }, lines }
+      : { cam: () => [p.pos.clone().add(V([Math.sin(p.yaw) * 3, 1.6, Math.cos(p.yaw) * 3])), p.pos.clone().setY(1.55)], to: () => [p.pos.clone().add(V([Math.sin(p.yaw + 0.3) * 2.6, 1.6, Math.cos(p.yaw + 0.3) * 2.6])), p.pos.clone().setY(1.55)], move: 8, fov: 34, lines });
+  }
+  playScene(shots, { actors, colors, speakers }, () => { p.syncVisual(); onDone && onDone(); });
 }
 
 // ---------- tutorial hints (one short line, bottom-centre, fades) ----------

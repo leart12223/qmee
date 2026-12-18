@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .venv-bpy/
+
+# private fan-made character models (not redistributable; only embedded by `node build.mjs --fan --out ...`)
+models_fan/

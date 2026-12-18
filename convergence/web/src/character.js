@@ -14,6 +14,7 @@ import { buildOutfit } from './rig_garments.js';
 import { buildWeaponMesh, buildMask as maskMesh, buildAccessory as accMesh } from './rig_parts.js';
 import { Springs } from './rig_spring.js';
 import { VRMRig, vrmIsReady, vrmIdFor, vrmReady, vrmHas, vrmWhen, VRM_MODELS } from './rig_vrm.js';
+import { buildFanCharacter, fanHas, fanPending, fanWhen } from './rig_fan.js';
 
 // VRM characters load asynchronously once at startup; await this before building characters
 // (until it resolves buildCharacter falls back to the procedural kit body).
@@ -136,6 +137,15 @@ export function buildCharacter(custom, opts = {}) {
   const c = { ...defaultCustom(custom.race || 'soul_reaper'), ...custom };
   c.colors = { ...DEFAULT_COLORS[c.race || 'soul_reaper'], ...(custom.colors || {}) };
   c.face = { ...defaultCustom(c.race).face, ...(custom.face || {}) };
+  // private fan models (custom.fan, only present in --fan builds); otherwise the normal character
+  if (c.fan && !opts.kit && !opts.nofan) {
+    if (fanHas(c.fan)) { try { return buildFanCharacter(c, c.fan, opts, materialFactory); } catch (e) { console.warn('fan character failed, using the normal body', e); } }
+    else if (fanPending(c.fan) && typeof window !== 'undefined') {
+      const ch = buildCharacter(custom, { ...opts, nofan: true });
+      fanWhen(c.fan).then((ok) => { if (ok) upgradeInPlace(ch, () => buildFanCharacter(ch.custom, c.fan, {}, materialFactory)); });
+      return ch;
+    }
+  }
   const vid = opts.kit ? null : vrmIdFor(c);
   if (vid && vrmHas(vid)) {
     try { return buildVRMCharacter(c, vid, opts); } catch (e) { console.warn('VRM character failed, using the kit body', e); }
@@ -281,9 +291,10 @@ function buildVRMCharacter(c, id, opts) {
 
 // replace a kit character's contents with the VRM version, keeping every object the game holds
 // (char, char.root, char.joints, char.mats)
-function upgradeInPlace(char) {
-  const id = vrmIdFor(char.custom); if (!id) return;
-  let nv; try { nv = buildVRMCharacter(char.custom, id, {}); } catch (e) { console.warn('VRM upgrade failed', e); return; }
+function upgradeInPlace(char, make) {
+  if (char.fan && !make) return; // already upgraded to its fan model
+  const id = make ? 'fan' : vrmIdFor(char.custom); if (!id) return;
+  let nv; try { nv = make ? make() : buildVRMCharacter(char.custom, id, {}); } catch (e) { console.warn('VRM upgrade failed', e); return; }
   const root = char.root;
   for (const o of [...root.children]) root.remove(o);
   for (const o of [...nv.root.children]) root.add(o);
@@ -294,7 +305,7 @@ function upgradeInPlace(char) {
   Object.defineProperty(J, '_ch', { value: nv.joints._ch, enumerable: false, configurable: true });
   const M = char.mats; for (const k of Object.keys(M)) delete M[k]; Object.assign(M, nv.mats);
   const wid = char.weapon && char.weapon.id;
-  Object.assign(char, { weapon: nv.weapon, rig: nv.rig, anim: new Animator(root, nv.kitBones, nv.anim.mixer.getRoot()), springs: nv.springs, vrm: nv.vrm, kitBones: nv.kitBones,
+  Object.assign(char, { weapon: nv.weapon, rig: nv.rig, anim: new Animator(root, nv.kitBones, nv.anim.mixer.getRoot()), springs: nv.springs, vrm: nv.vrm, fan: nv.fan, kitBones: nv.kitBones,
     hipsBase: nv.hipsBase, expW: {}, _sc: nv._sc, faceTex: null, blinkT: nv.blinkT });
   if (wid && rel) char.weapon = buildWeapon(wid, J, nv.joints._ch, M.black);
   char.anim.play('idle', { fade: 0 });

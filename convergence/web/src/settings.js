@@ -10,11 +10,15 @@ export const DEFAULTS = {
   shake: 1.0,           // camera shake scale (0..1.5)
   volume: 0.8,          // master volume
   hints: true,          // on-screen control hints
-  dmgNumbers: true,
+  dmgNumbers: false,     // floating damage numbers were removed (ink HUD); kept so old saves load
+  styleHud: true,       // combo counter + DMC-style rank
+  learned: {},          // control hints already learned: { action: timesUsed } (hints fade out after 3 uses)
   autoLock: true,       // soft lock (attack assist + camera drift toward the current target)
 };
 export const Settings = { ...DEFAULTS };
 try { Object.assign(Settings, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+Settings.dmgNumbers = false;
+Settings.learned = Settings.learned && typeof Settings.learned === 'object' ? { ...Settings.learned } : {};
 const subs = [];
 export function onSettings(fn) { subs.push(fn); }
 export function setSetting(k, v) {

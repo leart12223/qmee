@@ -50,7 +50,7 @@ export function castAbility(caster, a) {
         const d = aimDir(caster, origin).applyAxisAngle(new THREE.Vector3(0, 1, 0), (i - (count - 1) / 2) * 0.08);
         spawnProjectile({ owner: caster, pos: origin.clone(), dir: d, speed: Math.min(g.speed || 45, 90), range, radius: Math.min(g.radius || 1, 5), dmg: dmg / (v.shape === 'arrows' ? Math.sqrt(count) : 1), color: col, color2: col2, shape: v.shape || 'orb', size: inl.size || (v.shape === 'crescent' || v.shape === 'slash' ? 1 : 0.6), moveId: a.id, style, status, pierce: inl.pierce || v.shape === 'crescent' || v.shape === 'slash' || hits > 1, hitsLeft: hits, explode: inl.explode, flat: v.shape === 'crescent' || v.shape === 'slash', homing: v.shape === 'arrows' && G.lock ? 4 : 0, launch: inl.launch });
       }
-      if (dmg > 200) { impactFrame(2); shake(0.2); }
+      if (dmg > 320) { impactFrame(2); shake(0.25); } else if (dmg > 150) shake(0.15);
       break;
     }
     case 'beam': {
@@ -61,7 +61,7 @@ export function castAbility(caster, a) {
         if (e.dead) continue; const to = e.center(new THREE.Vector3()).sub(origin); const along = to.dot(d);
         if (along > 0 && along < range && to.addScaledVector(d, -along).length() < rad + e.radius) { for (let h = 0; h < Math.min(hits, 4); h++) setTimeout(() => !e.dead && damageEnemy(e, dmg / Math.min(hits, 4), hitOpts(e)), h * 80); n++; }
       }
-      credit(n); shake(0.3); if (dmg > 150) impactFrame(3);
+      credit(n); shake(n ? 0.3 : 0.18); if (dmg > 300 || a.id === 'ult') impactFrame(3);
       break;
     }
     case 'melee': {
@@ -89,7 +89,7 @@ export function castAbility(caster, a) {
       setTimeout(() => {
         const tgt = enemiesIn(center, rad);
         for (const e of tgt) for (let h = 0; h < Math.min(hits, 8); h++) setTimeout(() => !e.dead && damageEnemy(e, dmg / Math.min(hits, 8) * (type === 'summon' ? 1.2 : 1), { ...hitOpts(e), dir: yawTo(center, e.pos), launch: inl.launch || (sh === 'pillar' ? 3 : 0) }), h * 90);
-        credit(tgt.length); shake(0.4); if (dmg > 150) impactFrame(3);
+        credit(tgt.length); shake(0.32); if (dmg > 300 || a.id === 'ult') impactFrame(3);
       }, delay);
       break;
     }
@@ -168,12 +168,15 @@ export function spawnProjectile(o) {
 function orient(p) {
   p.mesh.lookAt(p.mesh.position.clone().add(p.dir));
 }
-export function updateProjectiles(dt) {
+// ws: world time scale for ENEMY projectiles (Reiraku slow motion slows them, not the player's)
+export function updateProjectiles(dt0, ws = 1) {
   const pl = G.player;
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i];
+    const dt = p.enemy ? dt0 * ws : dt0;
     if (p.delay > 0) { p.delay -= dt; if (p.delay > 0) continue; p.mesh.visible = true; }
-    if (p.homing && !p.enemy && G.lock && !G.lock.dead) { const want = G.lock.center(new THREE.Vector3()).sub(p.mesh.position).normalize(); p.dir.lerp(want, Math.min(1, p.homing * dt)).normalize(); orient(p); }
+    const ht = !p.enemy && p.homing ? (G.lock && !G.lock.dead ? G.lock : G.soft && !G.soft.dead ? G.soft : null) : null;
+    if (ht) { const want = ht.center(new THREE.Vector3()).sub(p.mesh.position).normalize(); p.dir.lerp(want, Math.min(1, p.homing * dt)).normalize(); orient(p); }
     const step = p.speed * dt; p.mesh.position.addScaledVector(p.dir, step); p.dist += step;
     if (p.shape === 'orb' || p.shape === 'beam') p.mesh.rotation.z += dt * 10;
     let dead = p.dist > p.range;
@@ -194,7 +197,7 @@ export function updateProjectiles(dt) {
             const owner = p.owner;
             damageEnemy(e, p.dmg, { dir: Math.atan2(p.dir.x, p.dir.z), push: 2.5, heavy: p.dmg > 140, color: p.color, status: p.status, launch: p.launch, stun: 22 });
             if (owner && owner.style) { owner.style.hit(p.moveId || 'proj', p.style || 6, { airTarget: !e.onGround, airSelf: !owner.onGround }); emit('style'); owner.comboHits++; owner.comboT = 2.2; emit('combo', owner.comboHits); owner.awaken = Math.min(100, owner.awaken + 0.8); if (owner.race === 'hollow') owner.res = Math.min(owner.maxRes, owner.res + 1); }
-            G.hitstop = Math.max(G.hitstop, p.dmg > 140 ? 5 : 2);
+            G.hitstop = Math.max(G.hitstop, p.dmg > 140 ? 5 : 3);
             if (p.explode) { explode(p); dead = true; break; }
             if (!p.pierce) { dead = true; break; }
           }

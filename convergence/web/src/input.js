@@ -3,11 +3,17 @@
 // plus a move vector. Edges are buffered by the combat layer (input buffer).
 export const ACTIONS = ['light', 'heavy', 'special', 'jump', 'dash', 'guard', 'lock', 'wheel', 'formL', 'formR', 'assist1', 'assist2', 'release', 'taunt', 'pause', 'skills', 'w0', 'w1', 'w2', 'w3', 'fly', 'garganta', 'confirm', 'back', 'assistAny'];
 
+// Keyboard + mouse first (DMC / Bayonetta on PC): WASD move, mouse look, LMB light, RMB heavy
+// (hold = launcher), Shift dodge / flash step (hold = sprint), Space jump, Q signature special,
+// E/R/F/G technique slots (hold a kidō to chant), C guard, Tab hard lock, V release.
+// The old J/K/L/I/1-4 bindings stay as aliases.
 const KEYMAP = {
-  KeyJ: 'light', KeyK: 'heavy', KeyL: 'special', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyI: 'guard', KeyQ: 'guard', Tab: 'lock', KeyF: 'lock',
-  KeyR: 'wheel', KeyZ: 'formL', KeyC: 'formR', KeyT: 'assist1', KeyG: 'assist2', KeyV: 'release', KeyX: 'taunt', Escape: 'pause', KeyP: 'pause', KeyO: 'skills',
-  Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', KeyE: 'fly', KeyB: 'garganta', Enter: 'confirm', Backspace: 'back',
+  KeyJ: 'light', KeyK: 'heavy', KeyL: 'special', KeyQ: 'special', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'guard', KeyI: 'guard', Tab: 'lock',
+  KeyE: 'w0', KeyR: 'w1', KeyF: 'w2', KeyG: 'w3', KeyZ: 'formR', KeyT: 'assistAny', KeyV: 'release', KeyX: 'taunt', Escape: 'pause', KeyP: 'pause', KeyO: 'skills',
+  Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', KeyH: 'fly', KeyB: 'garganta', Enter: 'confirm', Backspace: 'back',
 };
+// labels for HUD glyphs / hints (hud.js can read these instead of hardcoding)
+export const KEY_LABELS = { light: 'LMB', heavy: 'RMB', launcher: 'Hold RMB', special: 'Q', jump: 'Space', dash: 'Shift', guard: 'C', lock: 'Tab', release: 'V', w: ['E', 'R', 'F', 'G'], assist: 'T', assistAny: 'T', taunt: 'X', formR: 'Z', fly: 'H', pause: 'Esc', skills: 'O', garganta: 'B' };
 // Standard gamepad: 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,8 Back,9 Start,10 L3,11 R3,12 Up,13 Down,14 Left,15 Right
 // Arena-fighter layout: face = jump/special/light/heavy, RT = flash step (hold to sprint), LT = guard,
 // LB + face = technique wheel, RB = assist, R3 = lock-on, L3 = release, d-pad = assists / form switch.
@@ -26,16 +32,16 @@ export function initInput(canvas) {
   addEventListener('keydown', (e) => {
     if (e.target && e.target.tagName === 'INPUT') return;
     const a = KEYMAP[e.code]; Input.mode = 'kb';
-    if (a) { keyDown(a); if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); }
+    if (a) { keyDown(a); if (e.code === 'Tab' || e.code === 'Space' || (Input.locked && /^Key[QEFRG]$/.test(e.code))) e.preventDefault(); }
     Input._down['k_' + e.code] = true;
   });
   addEventListener('keyup', (e) => { const a = KEYMAP[e.code]; if (a) keyUp(a); Input._down['k_' + e.code] = false; });
   canvas.addEventListener('mousedown', (e) => {
     Input.mode = 'kb';
-    if (e.button === 0) keyDown('light'); if (e.button === 2) keyDown('heavy'); if (e.button === 1) keyDown('lock');
+    if (e.button === 0) keyDown('light'); if (e.button === 2) keyDown('heavy'); if (e.button === 1) { keyDown('lock'); e.preventDefault(); } if (e.button === 3 || e.button === 4) { keyDown('guard'); e.preventDefault(); }
     if (!Input.touchOn && document.pointerLockElement !== canvas && Input.wantLock) canvas.requestPointerLock?.();
   });
-  canvas.addEventListener('mouseup', (e) => { if (e.button === 0) keyUp('light'); if (e.button === 2) keyUp('heavy'); if (e.button === 1) keyUp('lock'); });
+  canvas.addEventListener('mouseup', (e) => { if (e.button === 0) keyUp('light'); if (e.button === 2) keyUp('heavy'); if (e.button === 1) keyUp('lock'); if (e.button === 3 || e.button === 4) { keyUp('guard'); e.preventDefault(); } });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('mousemove', (e) => { if (document.pointerLockElement === canvas) { Input._mouseDX += e.movementX; Input._mouseDY += e.movementY; } });
   addEventListener('wheel', (e) => { Input._wheel = (Input._wheel || 0) + Math.sign(e.deltaY); });

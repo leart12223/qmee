@@ -2,6 +2,7 @@
 // Every option is free to combine — a Quincy with a hollow mask, an Arrancar in a
 // haori, etc. The quiz generates the player's own Zanpakutō / Schrift / Resurrección.
 import * as THREE from 'three';
+import { inkWipe, initInk } from './ui/ink.js';
 import { R, toonMat } from './render.js';
 import { World } from './world.js';
 import { buildCharacter, applyPose, POSES, lerpPose, OPTIONS, defaultCustom, DEFAULT_COLORS, setFace, charactersReady, VRM_MODELS, vrmIdFor } from './character.js';
@@ -104,6 +105,7 @@ const STEPS = [
   { id: 'name', t: 'Name', cam: 'full', pose: 'taunt' },
 ];
 
+const STEP_KJ = { origin: '魂', body: '体', face: '顔', hair: '髪', outfit: '装', colours: '色', weapon: '刃', spirit: '霊', name: '名' };
 const BG_VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.9999, 1.0); }';
 const BG_FRAG = `uniform float t; uniform vec3 c1; uniform vec3 c2; uniform float dim; uniform vec2 ctr; uniform float aspect; varying vec2 vUv;
 float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -119,13 +121,14 @@ void main(){
 }`;
 
 export function openCreator(onDone, preset) {
+  initInk();
   const ui = document.getElementById('ui');
   let C = preset ? JSON.parse(JSON.stringify(preset)) : defaultCustom('soul_reaper');
   C.face = { ...defaultCustom(C.race).face, ...(C.face || {}) }; C.shape = { ...defaultCustom(C.race).shape, ...(C.shape || {}) };
   if (!preset) C.name = randName(C.race);
   let step = 0, quizI = 0, scores = {}, colCh = 'hair', reveal = 0;
   const root = document.createElement('div'); root.id = 'creator'; root.className = 'screen';
-  root.innerHTML = `<div class="stagearea"><div class="drag"></div><div class="plate"><b></b><span></span></div><div class="flash"></div></div>
+  root.innerHTML = `<div class="stagearea"><div class="stepkj"></div><div class="drag"></div><div class="plate"><b></b><span></span></div><div class="flash"></div></div>
     <div class="rail">${STEPS.map((s, i) => `<button class="pip" data-step="${i}"><i>${i + 1}</i><span>${s.t}</span></button>`).join('')}</div>
     <div class="sheet"><div class="sh"><div class="stitle"><small></small><b></b></div><button class="ghost" id="cRand" title="Randomise">⟳</button></div>
     <div class="content"></div>
@@ -216,6 +219,7 @@ export function openCreator(onDone, preset) {
   const draw = (dir = 1) => {
     const S = STEPS[step], r = C.race;
     $('.stitle small').textContent = `${step + 1} / ${STEPS.length}`; $('.stitle b').textContent = S.t;
+    const kj = $('.stepkj'); if (kj.textContent !== STEP_KJ[S.id]) { kj.textContent = STEP_KJ[S.id] || ''; kj.classList.remove('in'); void kj.offsetWidth; kj.classList.add('in'); }
     root.querySelectorAll('.pip').forEach((p, i) => { p.classList.toggle('on', i === step); p.classList.toggle('done', i < step); });
     let h = '';
     if (S.id === 'origin') {
@@ -355,12 +359,10 @@ export function openCreator(onDone, preset) {
   return { tick, alive: () => true };
 }
 
-// diagonal ink-slash screen transition (cb runs while the screen is covered)
+// brush ink-wipe screen transition (cb runs while the screen is covered); reveal=true only uncovers
 export function slash(cb, reveal = false) {
-  const el = document.createElement('div'); el.className = 'slash' + (reveal ? ' rev' : '');
-  el.innerHTML = '<i></i><i></i><i></i>'; document.getElementById('ui').appendChild(el);
-  if (cb) setTimeout(cb, 380);
-  setTimeout(() => el.remove(), reveal ? 520 : 900);
+  if (reveal) { const el = document.createElement('div'); el.className = 'inkreveal'; document.getElementById('ui').appendChild(el); setTimeout(() => el.remove(), 700); return; }
+  inkWipe(cb);
 }
 function topElement(s) { const e = Object.entries(s).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : 'spirit'; }
 function powerText(race, p) {
