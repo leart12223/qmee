@@ -157,7 +157,7 @@ export function updateCamera(dt) {
   const ph = (p.height || 1.8) * (0.86 - 0.05 * CAM.fightW); // head-height pivot while exploring
   tmpA.set(p.pos.x, p.pos.y + ph, p.pos.z);
   if (CAM.firstFrame || CAM.pivot.distanceTo(tmpA) > 14) { CAM.pivot.copy(tmpA); CAM.firstFrame = false; }
-  const kh = damp(G.mode === 'clash' ? 6 : 16, dt), kv = damp(p.onGround ? 10 : 5, dt);
+  const kh = damp(G.mode === 'clash' ? 6 : 16, dt), kv = damp(p.onGround ? 10 : CAM.fightW > 0.5 ? 8 : 5, dt);
   CAM.pivot.x += (tmpA.x - CAM.pivot.x) * kh; CAM.pivot.z += (tmpA.z - CAM.pivot.z) * kh; CAM.pivot.y += (tmpA.y - CAM.pivot.y) * kv;
 
   // ---- clash: tight side-on two-shot that slowly dollies in
@@ -203,6 +203,8 @@ export function updateCamera(dt) {
       if (CAM.lastManual > 0.9) c.pitch += (wantPitch - c.pitch) * damp(1.6, dt) * CAM.softW;
       look.lerp(tc, Math.min(0.32, 0.14 + sep * 0.012) * CAM.softW);
       look.y = Math.max(look.y, CAM.pivot.y - 0.35);
+      // juggles: frame the air combo from slightly below, both fighters in shot
+      if (!p.onGround && !tgt.onGround) { look.y += (tc.y - look.y) * 0.45 * CAM.softW; if (CAM.lastManual > 0.9) c.pitch += (0.04 - c.pitch) * damp(2.5, dt); extra += 0.8; }
       extra = Math.min(6, Math.max(0, sep - 3) * 0.32 + spread * 0.28 + tall * 0.35 + (tgt.radius || 0.5) * 0.4) * CAM.softW;
     }
   } else if (nn && CAM.fightW > 0.01) extra = Math.min(4, spread * 0.28) * CAM.fightW;

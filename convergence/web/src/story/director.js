@@ -6,7 +6,7 @@ import * as HUD from '../hud.js';
 import { R, FX, impactFrame, shake } from '../render.js';
 import { G, emit } from '../game.js';
 import { buildCharacter, POSES } from '../character.js';
-import { World, groundAt } from '../world.js';
+import { World, groundAt, collidersNear } from '../world.js';
 import { sfxPlay, setMusic } from '../audio.js';
 import { playScene, shotKit, makeActor, skyCrack, gateFx, headY } from '../story.js';
 import { CAST, castCustom, castColor, castShort, assistDef } from '../cast.js';
@@ -31,7 +31,7 @@ function roleId(role, node, c) {
 // ---------------------------------------------------------------- current node → mission (for openworld)
 export function currentNodeId() { const s = saga(); return s ? s.node : null; }
 export function nodeMission(id = currentNodeId()) {
-  const n = NODES[id]; if (!n) return null; const c = ctxOf();
+  const n = NODES[id]; if (!n || storyOff) return null; const c = ctxOf();
   const fight = n.fight ? buildWaves(n, c) : null;
   return { id, story: true, node: n, realm: val(n.realm, c) || 'karakura', at: val(n.at, c) || 'bridge', title: val(n.title, c), brief: val(n.brief, c) || '', waves: fight, sceneOnly: !fight, auto: !!n.auto, final: !!n.final, tutorial: !!n.tutorial, gate: null };
 }
@@ -68,17 +68,42 @@ function chainFx(pos, life = 2.4) {
 const fxTicks = [];
 function tickFx(dt) { for (let i = fxTicks.length - 1; i >= 0; i--) if (fxTicks[i](dt)) fxTicks.splice(i, 1); }
 
-// a dark void set for Muken: black dome, pale floor disc, a cone of light, seal bands
+// a dark void set for Muken: black dome, pale floor disc, a faint cone of light; the prisoner is bound by
+// seal straps and rings fitted around wherever he stands (bindPrisoner)
 function mukenSet(pos) {
   const g = new THREE.Group(); g.position.copy(pos);
   const dome = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 16), new THREE.MeshBasicMaterial({ color: '#030206', side: THREE.BackSide, fog: false })); g.add(dome);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 40), new THREE.MeshBasicMaterial({ color: '#15131c' })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.01; g.add(floor);
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 3.4, 14, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#d8d0ff', transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-  cone.position.set(0, 7, 2.6); g.add(cone);
-  for (let i = 0; i < 5; i++) { const band = new THREE.Mesh(new THREE.BoxGeometry(0.06, 3.2, 1.4), new THREE.MeshBasicMaterial({ color: '#f2eee6' })); band.position.set(Math.cos(i * 1.25) * 1.1, 1.6, 2.6 + Math.sin(i * 1.25) * 1.1); band.rotation.y = i * 1.25; g.add(band); }
   g.traverse((o) => (o.userData.noOutline = true)); R.scene.add(g); return g;
 }
+function bindPrisoner(set, a, facing) {
+  const g = new THREE.Group(); g.position.copy(a.pos).sub(set.position); set.add(g);
+  const white = new THREE.MeshBasicMaterial({ color: '#f2eee6' }), red = new THREE.MeshBasicMaterial({ color: '#a8202a' });
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 2.2, 12, 24, 1, true), new THREE.MeshBasicMaterial({ color: '#d8d0ff', transparent: true, opacity: 0.035, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); cone.position.y = 6; g.add(cone);
+  for (const [y, r] of [[0.95, 0.36], [1.25, 0.4], [0.55, 0.3]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(r, 0.03, 6, 28), white); t.rotation.x = Math.PI / 2; t.position.y = y * (a.char.custom?.height || 1); g.add(t); }
+  for (let i = 0; i < 7; i++) { // tall seal posts in a half ring behind him, red tags on each
+    const ang = facing + Math.PI + (i / 6 - 0.5) * Math.PI * 1.1;
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.6, 0.07), white); post.position.set(Math.sin(ang) * 1.2, 1.3, Math.cos(ang) * 1.2); g.add(post);
+    const tag = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.42, 0.02), red); tag.position.set(Math.sin(ang) * 1.16, 1.9, Math.cos(ang) * 1.16); tag.rotation.y = ang; g.add(tag);
+  }
+  g.traverse((o) => (o.userData.noOutline = true));
+}
 
+// the most open direction from a point (no tall colliders along the ray): actors line up along it,
+// the camera looks down it
+function solid(x, z) { return collidersNear(x, z).some((c) => c.h > 2.2 && x > c.minX - 0.6 && x < c.maxX + 0.6 && z > c.minZ - 0.6 && z < c.maxZ + 0.6); }
+function openYaw(at, pref) {
+  let best = pref, bs = -1;
+  for (let i = 0; i < 16; i++) {
+    const a = pref + (i / 16) * Math.PI * 2; let sc = 0;
+    for (const d of [3, 6, 9, 13, 18]) { const x = at.x + Math.sin(a) * d, z = at.z + Math.cos(a) * d; if (solid(x, z)) break; sc++; }
+    // behind (where the camera sits) must be open too
+    for (const d of [4, 9, 14]) { const x = at.x - Math.sin(a) * d, z = at.z - Math.cos(a) * d; if (solid(x, z)) break; sc += 0.8; }
+    sc -= i === 0 ? 0 : 0.05 * Math.min(i, 16 - i);
+    if (sc > bs) { bs = sc; best = a; }
+  }
+  return best;
+}
 export function runScene(sceneId, node, onDone) {
   const sc = SCENES[sceneId]; if (!sc) { onDone && onDone(); return; }
   const c = ctxOf(), p = G.player;
@@ -88,6 +113,7 @@ export function runScene(sceneId, node, onDone) {
   if (sc.set === 'muken') { anchor = p.pos.clone().add(V(0, 260, 0)); yaw = 0; }
   else if (at && (!sc.realm || sc.realm === World.realm)) { anchor = at.clone(); anchor.y = groundAt(anchor.x, anchor.z, anchor.y + 3); yaw = Math.atan2(World.spawn.x - anchor.x, World.spawn.z - anchor.z); if (!isFinite(yaw)) yaw = p.yaw; }
   else { anchor = p.pos.clone(); yaw = p.yaw; }
+  if (!sc.set && World.grid) { try { yaw = openYaw(anchor, yaw); } catch (e) { /* no collision grid */ } }
   const set = sc.set === 'muken' ? mukenSet(anchor) : null;
   const restore = { pos: p.pos.clone(), yaw: p.yaw };
   // ---- actors: player + cast in an arc in front
@@ -109,6 +135,7 @@ export function runScene(sceneId, node, onDone) {
     actors[id] = a; byId[id] = a; speakers[castShort(id)] = a; colors[castShort(id)] = castColor(id);
   });
   if (!colors.ENRA) colors.ENRA = castColor('enra');
+  if (set && byId.aizen) bindPrisoner(set, byId.aizen, byId.aizen.yaw);
   const cast0 = ids.map((id) => byId[id]);
   p.pos.copy(anchor); p.yaw = yaw; p.syncVisual && p.syncVisual();
   if ((sc.hidden || []).includes('me')) me.char.root.visible = false;
@@ -169,9 +196,9 @@ export function runScene(sceneId, node, onDone) {
     for (let i = 0; i < list.length; i++) {
       const b = list[i];
       if (Array.isArray(b) && b[0] === 'cap') {
-        flush(); const pre = take(); const hi = firstCap; firstCap = false; const a0 = shots.length * 1.3 + 0.6;
+        flush(); const pre = take(); const hi = firstCap; firstCap = false; const a0 = Math.PI + (shots.length % 2 ? 0.55 : -0.55);
         shots.push({ caption: fill(b[1], c), dur: 4.2, fov: [46, 40], enter: pre, dof: { from: 9, to: 6, aperture: 0.35 },
-          pose: (cc, k) => (hi && !set ? [anchor.clone().add(V(Math.sin(yaw + Math.PI) * (46 - k * 12), 62 - k * 16, Math.cos(yaw + Math.PI) * (46 - k * 12))), anchor.clone().addScaledVector(fwd, 10).setY(anchor.y + 2)] : shotKit.orbit(centroid(), 9 - k * 1.5, 3.2 - k * 0.8, a0 + yaw, a0 + yaw + 0.45, 1.3)(cc, k)) });
+          pose: (cc, k) => (hi && !set ? [anchor.clone().addScaledVector(fwd, -(13 - k * 4)).addScaledVector(side, 2.2).setY(anchor.y + 7.5 - k * 5), anchor.clone().addScaledVector(fwd, 8).setY(anchor.y + 2.2 + (1 - k) * 4)] : shotKit.orbit(centroid(), 8 - k * 1.5, 3.0 - k * 0.8, a0 + yaw, a0 + yaw - Math.sign(a0 - Math.PI) * 0.4, 1.3)(cc, k)) });
       } else if (Array.isArray(b)) {
         const [who, text] = b; const lbl = labelOf(who);
         if (!cur) cur = { pose: lineCam, move: 5, perLine: true, fov: 36, dof: { from: 1.1, to: 2.2, aperture: 0.55 }, lines: [] };
@@ -211,6 +238,8 @@ export function runScene(sceneId, node, onDone) {
 
 // ---------------------------------------------------------------- node flow
 let hooks = {};
+let storyOff = false; // ?auto test boots: no story markers or scenes
+export function setStoryOff(v) { storyOff = !!v; }
 export function initDirector(h) { hooks = h || {}; G.allies = (saga()?.allies || []).map(assistDef).filter(Boolean); }
 export function syncAllies() { const s = saga(); if (s) G.allies = s.allies.map(assistDef).filter(Boolean); }
 
@@ -239,7 +268,7 @@ const BARKS = { rukia: ['Keep your guard up!', 'Don\'t fall behind, {n}!'], renj
   grimmjow: ['Tch. Kill faster!', 'Ha! Now THIS is a fight!'], nel: ['Stay close, {n}.', 'Don\'t let them surround you!'], ichigo: ['I\'ve got your back!', 'Don\'t hold back!'] };
 function bark(n) {
   if (!HUD.say) return; const c = ctxOf(); const id = c.faction ? allyOf[c.faction][0] : RACE_ALLY[c.race]; const L = BARKS[id]; if (!L) return;
-  setTimeout(() => { if (G.mode === 'play') HUD.say({ who: castShort(id), text: fill(L[Math.floor(Math.random() * L.length)], c), color: castColor(id), ms: 2600 }); }, 2500);
+  setTimeout(() => { if (G.mode === 'play' && !document.getElementById('scene') && !document.querySelector('.ink-mission')) HUD.say({ who: castShort(id), text: fill(L[Math.floor(Math.random() * L.length)], c), color: castColor(id), ms: 2600 }); }, 7000);
 }
 // called by openworld when the player reaches the story POI (or immediately for auto nodes)
 export function beginNode(startFight) {

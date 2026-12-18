@@ -432,6 +432,8 @@ export class Player extends Actor {
     const mv = this.moves;
     if (!this.onGround && !this.flying) {
       if (mv.launcher && this.can('launcher') && !mv.heavy.arrows && this.vel.y > 2 && G.frame - (this.jumpF ?? -99) < 16) { this.startMove({ ...mv.launcher, rising: true }); return; }
+      // too close to the ground for a helm splitter (e.g. jump+heavy without the launcher unlocked): plain heavy
+      if (this.pos.y - groundAt(this.pos.x, this.pos.z, this.pos.y) < 1.2) { this.startMove(mv.heavy); this.combo = 0; return; }
       if (mv.helm) this.startMove(mv.helm); return;
     }
     if (dir === 'back' && G.lock && !mv.heavy.arrows && this.can('launcher')) { this.startMove(mv.launcher); return; }

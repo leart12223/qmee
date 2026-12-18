@@ -310,7 +310,7 @@ function refreshObjective(force) {
   const tr = OW.pois.find((o) => o.id === OW.trackedId) || null;
   const s = currentStory();
   let text = '';
-  if (tr) { const d = G.player ? Math.round(tr.pos.distanceTo(G.player.pos)) : 0; text = (tr.mission && tr.mission.brief ? tr.mission.brief + '  ' : '') + `▸ ${tr.label} · ${d} m`; if (tr.gateTo && d < 8) text = `Press [B] — ${tr.label}`; }
+  if (tr) { const d = G.player ? Math.round(tr.pos.distanceTo(G.player.pos)) : 0; text = (tr.mission && tr.mission.brief ? tr.mission.brief + '  ' : tr.gateTo && s && s.realm === tr.gateTo ? `${s.title}: ` : '') + `▸ ${tr.label} · ${d} m`; if (tr.gateTo && d < 8) text = `Press [B] — ${tr.label}`; }
   else if (s && s.realm !== OW.realm) text = `${s.title}: travel to ${REALM_INFO[s.realm].title} [B]`;
   else text = 'Free roam — hunt Hollows, answer breaches, explore';
   if (text !== OW.objective) { OW.objective = text; setObjective(text); }

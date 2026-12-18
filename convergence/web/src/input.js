@@ -10,10 +10,10 @@ export const ACTIONS = ['light', 'heavy', 'special', 'jump', 'dash', 'guard', 'l
 const KEYMAP = {
   KeyJ: 'light', KeyK: 'heavy', KeyL: 'special', KeyQ: 'special', Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'guard', KeyI: 'guard', Tab: 'lock',
   KeyE: 'w0', KeyR: 'w1', KeyF: 'w2', KeyG: 'w3', KeyZ: 'formR', KeyT: 'assistAny', KeyV: 'release', KeyX: 'taunt', Escape: 'pause', KeyP: 'pause', KeyO: 'skills',
-  Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', KeyH: 'fly', KeyB: 'garganta', Enter: 'confirm', Backspace: 'back',
+  Digit1: 'w0', Digit2: 'w1', Digit3: 'w2', Digit4: 'w3', KeyY: 'fly', KeyB: 'garganta', Enter: 'confirm', Backspace: 'back',
 };
 // labels for HUD glyphs / hints (hud.js can read these instead of hardcoding)
-export const KEY_LABELS = { light: 'LMB', heavy: 'RMB', launcher: 'Hold RMB', special: 'Q', jump: 'Space', dash: 'Shift', guard: 'C', lock: 'Tab', release: 'V', w: ['E', 'R', 'F', 'G'], assist: 'T', assistAny: 'T', taunt: 'X', formR: 'Z', fly: 'H', pause: 'Esc', skills: 'O', garganta: 'B' };
+export const KEY_LABELS = { light: 'LMB', heavy: 'RMB', launcher: 'Hold RMB', special: 'Q', jump: 'Space', dash: 'Shift', guard: 'C', lock: 'Tab', release: 'V', w: ['E', 'R', 'F', 'G'], assist: 'T', assistAny: 'T', taunt: 'X', formR: 'Z', fly: 'Y', pause: 'Esc', skills: 'O', garganta: 'B' };
 // Standard gamepad: 0 A,1 B,2 X,3 Y,4 LB,5 RB,6 LT,7 RT,8 Back,9 Start,10 L3,11 R3,12 Up,13 Down,14 Left,15 Right
 // Arena-fighter layout: face = jump/special/light/heavy, RT = flash step (hold to sprint), LT = guard,
 // LB + face = technique wheel, RB = assist, R3 = lock-on, L3 = release, d-pad = assists / form switch.

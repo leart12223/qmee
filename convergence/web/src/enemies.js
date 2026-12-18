@@ -252,7 +252,8 @@ export class Enemy extends Actor {
   dissolve(o = {}) {
     if (this.dissolving) return; this.dissolving = true; this.deadT = 0;
     const mats = new Set();
-    this.vis.root.traverse((m) => { if (m.isMesh && m.material) { if (m.userData.isOutline) { m.visible = false; return; } m.material = m.material.clone(); m.material.transparent = true; mats.add(m.material); } });
+    const cl = (x) => { const c = x.clone(); c.transparent = true; mats.add(c); return c; }; // VRM meshes carry material arrays
+    this.vis.root.traverse((m) => { if (m.isMesh && m.material) { if (m.userData.isOutline) { m.visible = false; return; } m.material = Array.isArray(m.material) ? m.material.map(cl) : cl(m.material); } });
     this.fadeMats = [...mats];
     const c = this.center(new THREE.Vector3()); const big = this.height > 3;
     const col = this.char ? (this.char.custom.colors.glow || '#bfe9ff') : this.type === 'togabito' ? '#ff6a2a' : '#cfe8ff';

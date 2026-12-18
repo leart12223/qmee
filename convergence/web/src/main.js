@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { initRenderer, renderFrame, R, fxUpdate, FX, impactFrame, shake } from './render.js';
 import { buildCharacter, defaultCustom, applyPose, POSES } from './character.js';
 import { initInput, buildTouch, pollInput, endFrame, consume, Input } from './input.js';
-import { G, on, emit, Player, stepGame, updateCamera, grantXP, slowmo } from './game.js';
+import { G, on, emit, Player, stepGame, updateCamera, grantXP, slowmo, killEnemy } from './game.js';
 import { spawnEnemy, clearEnemies, randomArrancar } from './enemies.js';
 import { clearProjectiles, castAbility } from './abilities.js';
 import { updateFx, clearFx, aura, ring, burst, afterimage } from './vfx.js';
@@ -17,7 +17,7 @@ import { prologue, bridge, hint, updateHints, updateScene, inScene } from './sto
 import { fanCredits } from './rig_fan.js';
 import * as TITLE from './title.js';
 import { addNextStory, startStoryHere } from './openworld.js';
-import { initDirector, syncAllies, jumpTo, NODES } from './story/director.js';
+import { initDirector, syncAllies, jumpTo, NODES, setStoryOff } from './story/director.js';
 import { saga } from './story/state.js';
 import { ensure as ensureProgression, openTree, initProgression } from './progression.js';
 
@@ -105,6 +105,7 @@ function startGame(profile) {
   G.allies = ALLY_DEFS[profile.custom.race];
   saga(profile); ensureProgression(profile); if (profile.bonusHp) { G.player.maxHp += profile.bonusHp; G.player.hp = G.player.maxHp; }
   initDirector({ onNewNode: () => addNextStory(), onStoryEnd: storyEnd });
+  setStoryOff(!!Q.get('auto') && !Q.get('prologue') && !Q.get('story')); // ?auto=… boots straight into free roam for tests
   if (Q.get('story') && NODES[Q.get('story')]) { const f = Q.get('faction'); if (f) { saga().faction = f; saga().allies = { gotei: ['rukia', 'renji'], quincy: ['uryu', 'orihime'], arrancar: ['grimmjow', 'nel'] }[f]; } jumpTo(Q.get('story')); }
   syncAllies(); if (!G.allies || !G.allies.length) G.allies = ALLY_DEFS[profile.custom.race];
   try { G.checkpoint && G.checkpoint.setSafePointHandler && G.checkpoint.setSafePointHandler(respawn); } catch (e) { /* optional */ }
@@ -189,5 +190,5 @@ if (Q.get('auto') && !FXTEST) {
   startGame(prof);
 }
 if (!FXTEST) requestAnimationFrame(frame);
-window.__story2 = { jumpTo, saga: () => saga(), start: () => startStoryHere(), next: () => addNextStory() };
+window.__story2 = { killAll: () => { for (const e of G.enemies) if (!e.dead) { try { killEnemy(e, { finisher: true }); } catch (err) { console.error(err); e.dead = true; } } }, jumpTo, saga: () => saga(), start: () => startStoryHere(), next: () => addNextStory() };
 window.__G = G; window.__R = R; window.__OW = OW; window.__W = World; window.__travel = travel;

@@ -177,7 +177,7 @@ export { skyCrack };
 // a gate opening (Senkaimon / Garganta / Quincy light pillar) that delivers an actor: onArrive fires mid-way
 export function gateFx(kind, pos, yaw, onArrive) {
   const door = gate(kind, pos.clone().add(new THREE.Vector3(Math.sin(yaw) * -0.6, 0, Math.cos(yaw) * -0.6)), yaw); sfxPlay(kind === 'garganta' ? 'garganta' : 'senkaimon');
-  let t = 0, arrived = false; const iv = setInterval(() => { t += 0.05; door.scale.setScalar(Math.min(1, t * 1.6));
+  const t0 = performance.now(); let t = 0, arrived = false; const iv = setInterval(() => { t = (performance.now() - t0) / 1000; door.scale.setScalar(Math.min(1, t * 1.6));
     door.traverse((o) => { if (o.userData.door) o.position.x = o.userData.door * (0.65 + Math.min(1.4, Math.max(0, t - 0.6) * 1.4)); });
     if (t > 1.0 && !arrived) { arrived = true; onArrive && onArrive(); wipe(true); impactFrame(2); }
     if (t > 1.9) door.scale.setScalar(Math.max(0.01, 1 - (t - 1.9) * 2));
@@ -283,6 +283,6 @@ export function hint(text, secs = 5) {
   if (!hintEl) { hintEl = document.createElement('div'); hintEl.id = 'hint'; document.getElementById('ui').appendChild(hintEl); }
   hintEl.innerHTML = text; hintEl.classList.add('on'); hintT = secs;
 }
-export function updateHints(dt) { if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hintEl) hintEl.classList.remove('on'); } }
+export function updateHints(dt) { if (hintEl) hintEl.style.visibility = document.body.classList.contains('cutscene') ? 'hidden' : ''; if (hintT > 0) { hintT -= dt; if (hintT <= 0 && hintEl) hintEl.classList.remove('on'); } }
 // debug handle for automated tests
 if (typeof window !== 'undefined') window.__story = { testPrologue() { const d = G.allies[0]; prologue(G.player.race, d, (x) => { const c = defaultCustom(x.custom.race); const col = c.colors; Object.assign(c, x.custom); c.colors = { ...col, ...x.custom.colors }; c.name = x.name; return c; }, () => {}); } };
