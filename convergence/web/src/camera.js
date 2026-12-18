@@ -24,7 +24,7 @@ export const ease = {
 // camera state that is not part of G.cam (G.cam keeps yaw/pitch/dist/pos/look for compatibility)
 export const CAM = {
   pivot: V3(), look: V3(), lastManual: 99, lockW: 0, softW: 0, dist: 6, collDist: 99, fov: 62, fovKick: 0, roll: 0,
-  cine: null, blend: null, t: 0, shoulder: 0.4, firstFrame: true, sprint: 0, clashA: 0, fightW: 0,
+  cine: null, blend: null, t: 0, shoulder: 0.32, firstFrame: true, sprint: 0, clashA: 0, fightW: 0,
 };
 
 // ------------------------------------------------------------------ collision
@@ -151,7 +151,7 @@ export function updateCamera(dt) {
   c.yaw += dyaw; c.pitch = Math.max(-0.5, Math.min(1.15, c.pitch + dpitch));
   const manual = Math.abs(dyaw) + Math.abs(dpitch) > 0.0008;
   CAM.lastManual = manual ? 0 : CAM.lastManual + dt;
-  if (Input._wheel) { c.dist = Math.max(2.4, Math.min(9, c.dist + Input._wheel * 0.4)); Input._wheel = 0; }
+  if (Input._wheel) { c.dist = Math.max(3.5, Math.min(10, c.dist + Input._wheel * 0.4)); Input._wheel = 0; }
 
   // ---- pivot (spring follow: snappy horizontally, softer vertically so jumps don't yank the frame)
   const ph = (p.height || 1.8) * (0.86 - 0.05 * CAM.fightW); // head-height pivot while exploring
@@ -194,17 +194,9 @@ export function updateCamera(dt) {
       look.y = Math.max(look.y, CAM.pivot.y - 0.2) + Math.min(tall * 0.25, 4) * CAM.lockW;
       extra = Math.min(7, 0.6 + (tgt.radius || 0.5) * 0.7 + Math.max(0, sep - 3) * 0.38 + tall * 0.35 + spread * 0.15) * CAM.lockW;
     } else {
-      // soft lock auto-frame: the mouse always wins; after ~0.5 s without mouse input the camera eases
-      // back toward framing (with a dead zone, so it never swings on every small step)
-      const w = CAM.lastManual < 0.5 ? 0 : Math.min(1, (CAM.lastManual - 0.5) / 0.8);
-      const off = ad(desired, c.yaw), dz = 0.32;
-      if (Math.abs(off) > dz) c.yaw += (off - Math.sign(off) * dz) * damp(2.6, dt) * CAM.softW * w;
-      const wantPitch = 0.2 + Math.min(0.18, spread * 0.015) + Math.min(0.3, tall * 0.02) - Math.min(0.12, Math.max(0, tc.y - p.pos.y - 1.5) * 0.04);
-      if (CAM.lastManual > 0.9) c.pitch += (wantPitch - c.pitch) * damp(1.6, dt) * CAM.softW;
-      look.lerp(tc, Math.min(0.32, 0.14 + sep * 0.012) * CAM.softW);
-      look.y = Math.max(look.y, CAM.pivot.y - 0.35);
-      // juggles: frame the air combo from slightly below, both fighters in shot
-      if (!p.onGround && !tgt.onGround) { look.y += (tc.y - look.y) * 0.45 * CAM.softW; if (CAM.lastManual > 0.9) c.pitch += (0.04 - c.pitch) * damp(2.5, dt); extra += 0.8; }
+      // soft lock: NO automatic rotation or re-aiming (user found it annoying); the camera only
+      // pulls back so you and your target fit. Hard lock (Tab) is the only thing that turns the camera.
+      if (!p.onGround && !tgt.onGround) extra += 0.8;
       extra = Math.min(6, Math.max(0, sep - 3) * 0.32 + spread * 0.28 + tall * 0.35 + (tgt.radius || 0.5) * 0.4) * CAM.softW;
     }
   } else if (nn && CAM.fightW > 0.01) extra = Math.min(4, spread * 0.28) * CAM.fightW;
@@ -213,12 +205,12 @@ export function updateCamera(dt) {
   const sprint = p.sprinting ? 1 : 0; CAM.sprint += (sprint - CAM.sprint) * damp(4, dt);
   const fw = CAM.fightW;
   const zoom = c.dist; // mouse wheel zoom (exploring distance)
-  const baseDist = (zoom + fw * 1.7) * (p.release === 2 ? 1.08 : 1) * (G.bossActive ? 1.12 : 1) * (cam.aspect < 1 ? 1.3 : 1);
+  const baseDist = (zoom + fw * 1.4) * (p.release === 2 ? 1.08 : 1) * (G.bossActive ? 1.12 : 1) * (cam.aspect < 1 ? 1.3 : 1);
   const dist = baseDist + extra + CAM.sprint * 0.7 + (p.flying ? 1.2 : 0);
   // shoulder offset (camera right): wide while exploring so the character sits left-of-centre and large,
   // narrower in fights, fading while hard-locked (the two-shot is centred by the yaw offset instead)
   right.set(Math.cos(c.yaw), 0, -Math.sin(c.yaw));
-  const sh = (CAM.shoulder + (1 - fw) * 0.22) * (1 - CAM.lockW * 0.6);
+  const sh = (CAM.shoulder + (1 - fw) * 0.1) * (1 - CAM.lockW * 0.6);
   look.addScaledVector(right, sh);
   // pad players get a gentle chase camera while running and exploring (mouse players steer it themselves)
   if (Input.mode === 'pad' && fw < 0.3 && CAM.lastManual > 1.2 && Math.hypot(p.vel.x, p.vel.z) > 4 && !tgt) {

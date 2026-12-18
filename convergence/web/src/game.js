@@ -24,7 +24,7 @@ const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 
 export const G = {
   frame: 0, time: 0, hitstop: 0, timeScale: 1, slowT: 0, witchT: 0, mode: 'play', player: null, enemies: [], allies: [],
-  cam: { yaw: Math.PI, pitch: 0.16, dist: 3.3, pos: new THREE.Vector3(), look: new THREE.Vector3(), shakeOff: new THREE.Vector3() },
+  cam: { yaw: Math.PI, pitch: 0.2, dist: 5.4, pos: new THREE.Vector3(), look: new THREE.Vector3(), shakeOff: new THREE.Vector3() },
   lock: null, listeners: {}, profile: null, clash: null, combatT: 0, paused: false, stats: { maxCombo: 0, dmg: 0, kills: 0 },
 };
 export function on(ev, fn) { (G.listeners[ev] ||= []).push(fn); }
