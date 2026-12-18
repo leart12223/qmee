@@ -13,8 +13,8 @@ export const TREES = {
   soul_reaper: [
     { id: 'zan', name: 'Zanjutsu', kanji: '斬術', nodes: [
       N('sr_z0', 'Asauchi Basics', 'move', 'Light string and heavy strike.', 0, 0, 0, { root: true }),
-      N('sr_z1', 'Tsukiage', 'move', 'Hold heavy (or heavy after a jump) to launch a foe into the air.', 1, 0, 1, { req: ['sr_z0'], grant: { moves: ['launcher'] } }),
-      N('sr_z2', 'Tenkū Renzan', 'move', 'Air combo: chain light strikes in the air after a launcher.', 1, 0, 2, { req: ['sr_z1'], grant: { moves: ['air_combo'] } }),
+      N('sr_z1', 'Iron Wrist', 'passive', 'Launchers and heavies bite deeper: +2 Strength, +60 max HP.', 1, 0, 1, { req: ['sr_z0'], grant: { stats: { str: 2 }, hp: 60 } }),
+      N('sr_z2', 'Tenkū Renzan', 'passive', 'Sky-cutting discipline: +3 Strength.', 1, 0, 2, { req: ['sr_z1'], grant: { stats: { str: 3 } } }),
       N('sr_z3', 'Kesagiri', 'tech', 'A fast diagonal three-hit technique.', 1, 1, 1, { req: ['sr_z0'], grant: { abilities: ['zan_kesagiri'] } }),
       N('sr_z4', 'Tsuki', 'tech', 'Guard-piercing lunge that staggers.', 1, 1, 2, { req: ['sr_z3'], grant: { abilities: ['zan_tsuki'] } }),
       N('sr_z5', 'Iaidō: Battō', 'tech', 'A sheathed charge into a lightning-fast draw cut.', 2, 1, 3, { req: ['sr_z4'], grant: { abilities: ['zan_iai'] } }),
@@ -31,7 +31,7 @@ export const TREES = {
     ] },
     { id: 'hoho', name: 'Hohō', kanji: '歩法', nodes: [
       N('sr_h1', 'Shunpo', 'move', 'Flash-step dodge with afterimages.', 0, 0, 0, { root: true, grant: { abilities: ['shunpo'], moves: ['dodge'] } }),
-      N('sr_h2', 'Utsusemi Instinct', 'move', 'Perfect dodge: slip a blow at the last instant to slow time.', 1, 0, 1, { req: ['sr_h1'], grant: { moves: ['perfect_dodge'] } }),
+      N('sr_h2', 'Utsusemi Instinct', 'passive', 'Honed reflexes: +8 Defence.', 1, 0, 1, { req: ['sr_h1'], grant: { stats: { def: 8 } } }),
       N('sr_h3', 'Senka', 'move', 'Dodge chains: flash-step again straight out of a dodge.', 2, 0, 2, { req: ['sr_h2'], grant: { moves: ['dodge_chain'] } }),
       N('sr_h4', 'Tempered Soul', 'passive', '+12 Defence, +150 max HP.', 1, 1, 1, { req: ['sr_h1'], grant: { stats: { def: 12 }, hp: 150 } }),
     ] },
@@ -53,8 +53,8 @@ export const TREES = {
     ] },
     { id: 'hiren', name: 'Hirenkyaku', kanji: '飛廉脚', nodes: [
       N('q_h0', 'Hirenkyaku', 'move', 'Glide-dash on a Reishi current.', 0, 0, 0, { root: true, grant: { abilities: ['hirenkyaku'], moves: ['dodge'] } }),
-      N('q_h1', 'Reishi Platform', 'move', 'Launcher plus an air combo from a platform of light.', 1, 0, 1, { req: ['q_h0'], grant: { moves: ['launcher', 'air_combo'] } }),
-      N('q_h2', 'Perfect Evasion', 'move', 'A last-instant dodge that slows time.', 1, 1, 1, { req: ['q_h0'], grant: { moves: ['perfect_dodge'] } }),
+      N('q_h1', 'Reishi Platform', 'passive', 'Stand on gathered Reishi: +2 Rei, +60 max HP.', 1, 0, 1, { req: ['q_h0'], grant: { abilities: ['reishi_platform'], stats: { rei: 2 }, hp: 60 } }),
+      N('q_h2', 'Perfect Evasion', 'passive', 'Honed reflexes: +8 Defence.', 1, 1, 1, { req: ['q_h0'], grant: { stats: { def: 8 } } }),
       N('q_h3', 'Schatten Step', 'move', 'Dodge chains through shadow.', 2, 1, 2, { req: ['q_h2'], story: 'a2_muken', grant: { moves: ['dodge_chain'] } }),
     ] },
     { id: 'arts', name: 'Quincy Arts', kanji: '滅却術', nodes: [
@@ -74,8 +74,8 @@ export const TREES = {
   hollow: [
     { id: 'pred', name: 'Predator', kanji: '捕食', nodes: [
       N('h_p0', 'Hollow Claw', 'move', 'Light string and heavy rends.', 0, 0, 0, { root: true, grant: { abilities: ['hollow_claw'] } }),
-      N('h_p1', 'Upheaval', 'move', 'Launcher: rip a foe skyward.', 1, 0, 1, { req: ['h_p0'], grant: { moves: ['launcher'] } }),
-      N('h_p2', 'Sky Hunt', 'move', 'Air combo after a launcher.', 1, 0, 2, { req: ['h_p1'], grant: { moves: ['air_combo'] } }),
+      N('h_p1', 'Upheaval', 'passive', 'Heavier rending blows: +2 Strength, +60 max HP.', 1, 0, 1, { req: ['h_p0'], grant: { stats: { str: 2 }, hp: 60 } }),
+      N('h_p2', 'Sky Hunt', 'passive', 'Predator\'s instinct in the air: +3 Strength.', 1, 0, 2, { req: ['h_p1'], grant: { stats: { str: 3 } } }),
       N('h_p3', 'Devour', 'tech', 'Bite and drain a staggered foe.', 1, 1, 1, { req: ['h_p0'], grant: { abilities: ['devour'] } }),
       N('h_p4', 'Tail Sweep', 'tech', 'A sweeping tail strike around you.', 2, 1, 2, { req: ['h_p3'], grant: { abilities: ['hollow_tail'] } }),
       N('h_p5', 'Hunger', 'passive', '+4 Strength.', 1, 0, 3, { req: ['h_p2'], grant: { stats: { str: 4 } } }),
@@ -89,7 +89,7 @@ export const TREES = {
     ] },
     { id: 'son', name: 'Sonído', kanji: '響転', nodes: [
       N('h_s0', 'Hollow Leap', 'move', 'Burst-dodge with afterimages.', 0, 0, 0, { root: true, grant: { abilities: ['hollow_leap'], moves: ['dodge'] } }),
-      N('h_s1', 'Predator Sense', 'move', 'Perfect dodge: slip blows at the last instant to slow time.', 1, 0, 1, { req: ['h_s0'], grant: { moves: ['perfect_dodge'] } }),
+      N('h_s1', 'Predator Sense', 'passive', 'Honed reflexes: +8 Defence.', 1, 0, 1, { req: ['h_s0'], grant: { stats: { def: 8 } } }),
       N('h_s2', 'Gemelos Step', 'move', 'Dodge chains: Sonído again out of a dodge.', 2, 0, 2, { req: ['h_s1'], grant: { moves: ['dodge_chain'] } }),
       N('h_s3', 'Hierro', 'passive', 'Steel skin: +12 Defence, +150 max HP.', 1, 1, 1, { req: ['h_s0'], grant: { stats: { def: 12 }, hp: 150 } }),
     ] },
@@ -100,6 +100,7 @@ export const TREES = {
     ] },
   ],
 };
+export const CORE_MOVES = ['dodge', 'launcher', 'air_combo', 'perfect_dodge'];
 export const STORY_LABEL = { a1_night: 'Complete Act I: Night of Chains', a2_muken: 'Meet the prisoner of Muken (Act II)', a2_haschwalth: 'Defeat the Fourth Shackle (end of Act II)' };
 
 // ---------------------------------------------------------------- faction ranks
@@ -116,6 +117,7 @@ function allNodes(race) { return (TREES[race] || TREES.soul_reaper).flatMap((b) 
 export function ensure(p = prof()) {
   if (!p) return;
   p.moves ||= []; p.stats ||= { str: 10, rei: 10, def: 40 };
+  for (const m of CORE_MOVES) if (!p.moves.includes(m)) p.moves.push(m); // core moves are always owned (migrates old saves)
   if (!p.tree) { p.tree = []; for (const n of allNodes(p.custom.race)) if (n.root) { p.tree.push(n.id); grant(n, p, true); } }
   p.moves ||= [];
   if (p.releaseMax === undefined) p.releaseMax = p.level >= 8 ? 2 : p.level >= 3 ? 1 : 0; // old saves keep what they had

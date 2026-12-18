@@ -67,7 +67,7 @@ on('assist', (i) => {
 // After the prologue the player is free in Karakura. Story missions, side fights, Garganta
 // breaches and realm gates all live in the world (openworld.js); B opens a nearby gate or the travel menu.
 let hintFlags = {};
-on('kill', () => { if (G.profile && !G.profile.tutDone && !hintFlags.dash) { hintFlags.dash = 1; hint(Input.touchOn ? '<b>»</b> dashes — hold it to guard' : '<b>Shift</b> dashes — hold <b>Q</b> to guard', 6); } });
+on('kill', () => { if (G.profile && !G.profile.tutDone && !hintFlags.dash) { hintFlags.dash = 1; hint(Input.touchOn ? '<b>»</b> dashes — hold it to guard' : '<b>Shift</b> dashes — hold <b>C</b> to guard', 6); } });
 on('portal', () => onPortal());
 function travelMenu() {
   if (G.mode !== 'play') return;
