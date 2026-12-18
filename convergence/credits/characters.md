@@ -46,3 +46,11 @@ These were all made for this game and are not taken from any other game or media
 - The procedural v2 kit bodies, hair, faces and props (`tools/blender_v2/`, `models_v2/*.glb`).
 - Garments, weapons and accessories (`web/src/rig_*.js`).
 - The animation clips (`web/src/anim.js`).
+
+## Private fan models (not part of the repository or the public build)
+
+Only a private build made with `node web/build.mjs --fan --out <file outside the repo>` includes these. Their files are in `models_fan/`, which git ignores. The default build and the committed `index.html` don't contain them, and the game falls back to the normal characters without them. They are used for personal, non-commercial play only. We don't redistribute them, and the textures are not recoloured (only resized and recompressed).
+
+- **Ishida Uryū (Sternritter outfit)** with **Heilig Bogen**, from "Uryu Ishida Pack" by **FridaUchiha** (MMD). Edited by FridaUchiha. The model's own credits list Up Body by ES 嘆きの舞P, Coat by Stekino Mai, Hair by MijumaruNr1 and Head by SirKnightThomas.
+- **Jugram Haschwalth (Blood War)**, from "Quincy Pack" by **FridaUchiha** (MMD). Edited by FridaUchiha. The model's own credits list Up Body by ES 嘆きの舞P, Coat by Stekino Mai, Hair by Agahat and TDA and Head by SirKnightThomas.
+- Converted from pmx to glb (skeleton, textures and face morphs kept). The bones are mapped to the game's humanoid rig and driven by the game's own animation clips.

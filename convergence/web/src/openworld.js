@@ -13,6 +13,7 @@ import { World, buildKarakura, buildHueco, buildHell, buildSoulSociety, groundAt
 import { districtAt } from './karakura.js';
 import { writeSave } from './data.js';
 import { setObjective, toast, realmCard, wipe, letterbox } from './hud.js';
+import * as HUD from './hud.js';
 import { hint } from './story.js';
 import { initCity, panic, City } from './npc.js';
 import { SIDE, GATES, REALM_INFO, KIND_COL, makeMarker, tickMarker, mapSnapshot } from './missions.js';
@@ -224,7 +225,12 @@ function completeEncounter(enc) {
   if (enc.kind !== 'story') addMerit(enc.kind === 'menos' ? 20 : 10);
   grantXP(xp); toast((enc.kind === 'breach' ? 'BREACH SEALED' : enc.kind === 'story' ? 'MISSION COMPLETE' : 'CLEARED') + ` · +${xp} XP`, false, '#ffd24a');
   if (poi && OW.pois.includes(poi)) removePOI(poi);
-  if (enc.kind === 'story') { completeNode(); }
+  if (enc.kind === 'story') {
+    const m = poi.mission, st = G.stats || {}, RK = ['D', 'C', 'B', 'A', 'S', 'SS', 'SSS'];
+    const best = G.player && G.player.style ? RK[Math.max(0, Math.min(6, G.player.style.best ?? G.player.style.rank ?? 0))] : '';
+    if (HUD.missionComplete) { G.mode = 'cutscene'; HUD.missionComplete({ title: String(m.title).toUpperCase(), sub: m.node && m.node.act ? `ACT ${m.node.act}` : '', rank: best, rows: [['Enemies purified', st.kills || 0], ['Max combo', st.maxCombo || 0]], rewards: [`+${xp} XP`, m.node && m.node.merit ? `+${m.node.merit} merit` : ''].filter(Boolean), button: 'Continue', onDone: () => { G.mode = 'play'; completeNode(); } }); }
+    else completeNode();
+  }
   else if (poi && poi.mission && poi.mission.repeat) { w.cd[poi.mission.id] = Date.now() / 1000 + poi.mission.repeat; writeSave(G.profile); }
   refreshObjective(true);
 }

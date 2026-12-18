@@ -130,7 +130,7 @@ function showTitle() {
     try {
       const save = loadSave();
       const newGame = () => { screen = 'creator'; creator = openCreator((custom) => { creator = null; startGame(newProfile(custom)); }); };
-      TITLE.runTitle({ renderer: R.renderer, scene: R.scene, save, onNew: () => { initAudio(); newGame(); }, onContinue: () => { initAudio(); startGame(save); }, onHelp: () => { initAudio(); helpOverlay(); } });
+      TITLE.runTitle({ renderer: R.renderer, scene: R.scene, save, footer: fanCredits().join(' · '), onNew: () => { initAudio(); newGame(); }, onContinue: () => { initAudio(); startGame(save); }, onHelp: () => { initAudio(); helpOverlay(); } });
       return;
     } catch (e) { console.error('runTitle failed, using fallback title', e); }
   }
@@ -152,7 +152,7 @@ function showTitle() {
 // ---------------- pause ----------------
 function togglePause() {
   if (document.pointerLockElement) document.exitPointerLock();
-  togglePauseMenu({ onRestart: () => respawn(), onTitle: () => { writeSave(G.profile); location.search = ''; location.reload(); } });
+  togglePauseMenu({ onSkills: () => { G.paused = true; openTree(() => { G.paused = false; }); }, onRestart: () => respawn(), onTitle: () => { writeSave(G.profile); location.search = ''; location.reload(); } });
 }
 
 // ---------------- main loop ----------------

@@ -234,6 +234,13 @@ function actCard(act, cb) {
   setTimeout(() => (el.style.opacity = 0), 2400); setTimeout(() => { el.remove(); cb && cb(); }, 3000);
 }
 
+// in-fight barks from the partner (ui2's say(); skipped if unavailable)
+const BARKS = { rukia: ['Keep your guard up!', 'Don\'t fall behind, {n}!'], renji: ['Oi! Leave some for me!', 'Hah! Not bad, rookie!'], uryu: ['Watch their footwork.', 'Precision, {n}. Not brute force.'], orihime: ['I\'ll cover you! Santen Kesshun!', 'Be careful, {n}!'],
+  grimmjow: ['Tch. Kill faster!', 'Ha! Now THIS is a fight!'], nel: ['Stay close, {n}.', 'Don\'t let them surround you!'], ichigo: ['I\'ve got your back!', 'Don\'t hold back!'] };
+function bark(n) {
+  if (!HUD.say) return; const c = ctxOf(); const id = c.faction ? allyOf[c.faction][0] : RACE_ALLY[c.race]; const L = BARKS[id]; if (!L) return;
+  setTimeout(() => { if (G.mode === 'play') HUD.say({ who: castShort(id), text: fill(L[Math.floor(Math.random() * L.length)], c), color: castColor(id), ms: 2600 }); }, 2500);
+}
 // called by openworld when the player reaches the story POI (or immediately for auto nodes)
 export function beginNode(startFight) {
   const s = saga(), n = NODES[s.node]; if (!n) return;
@@ -241,6 +248,7 @@ export function beginNode(startFight) {
     if (n.fight) {
       checkpoint(n);
       emit('storyFight', { id: s.node, boss: !!n.fight.boss });
+      bark(n);
       startFight();
     } else completeNode();
   };
